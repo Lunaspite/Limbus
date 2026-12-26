@@ -117,5 +117,22 @@
     begin();
     return Object.freeze({snapshot,step,auto});
   }
-  root.RuleEngine=Object.freeze({validate,create,vocabulary});
+  // A profile is a ruleset implementation, not a second UI. Native v1 stays unchanged.
+  const profiles = new Map();
+  function registerProfile(id, implementation) {
+    if (!id || id === 'native' || profiles.has(id) || typeof implementation?.validate !== 'function' || typeof implementation?.create !== 'function') throw new Error('规则配置档注册无效');
+    profiles.set(id, Object.freeze(implementation));
+  }
+  function profileOf(input) {
+    const id = input?.profile || (typeof input?.version === 'string' && Array.isArray(input?.units) ? 'legacy-round' : 'native');
+    if (id === 'native') return null;
+    if (!profiles.has(id)) fail('profile','未安装规则配置档 '+id);
+    return profiles.get(id);
+  }
+  root.RuleEngine=Object.freeze({
+    validate: input => (profileOf(input)?.validate || validate)(input),
+    create: (input, seed) => (profileOf(input)?.create || create)(input, seed),
+    vocabulary, registerProfile, profiles: () => ['native', ...profiles.keys()],
+    profileVocabulary: id => profiles.get(id)?.vocabulary || (id === 'native' ? vocabulary : null)
+  });
 })(globalThis);

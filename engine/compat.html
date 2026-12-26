@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回合 · 完整回合规则</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="compat.css">
+<script defer src="../js/constants.js"></script><script defer src="../js/core_logic.js"></script><script defer src="../js/battle_system.js"></script>
+<script defer src="core.js"></script><script defer src="formula-guard.js"></script><script defer src="legacy-profile.js"></script><script defer src="compat-ui.js"></script>
+</head>
+<body>
+<header class="topbar">
+<a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">◇</span><span>回合<span class="brand-sub">规则工作台</span></span></a>
+<nav aria-label="工作区"><a class="mode-link" href="index.html">基础规则</a><button data-view="battle" aria-current="page">完整回合</button><button data-view="editor">规则库</button><button data-view="vocab">规则字典</button></nav>
+<a class="legacy" href="../index.html">旧版实验台 ↗</a>
+</header>
+<main>
+<div class="workspace-title"><div><p class="eyebrow">完整规则配置档</p><h1 id="compat-title">完整回合</h1><p id="compat-description">声明双方行动后结算整回合，沿用原有规则与数据字段。</p></div><div class="pack-control"><label for="compat-seed">随机种子</label><input type="number" id="compat-seed" step="1" value="42"><span id="compat-pack-name"></span></div></div>
+<div id="compat-notice" class="notice" role="status" hidden></div>
+<section id="compat-battle">
+<div class="battle-grid">
+<div class="battle-main">
+<section class="panel arena"><header class="panel-head"><div><p class="eyebrow">编队状态</p><h2 id="compat-round">准备回合</h2></div><strong id="compat-phase"></strong></header><div class="teams" id="compat-teams"></div></section>
+<section class="panel"><header class="panel-head"><div><p class="eyebrow">指令声明</p><h2>双方行动</h2></div><button type="button" id="compat-auto-plan">恢复自动选择</button></header><div id="compat-commands"></div><div class="command-footer"><button id="compat-step" class="primary">结算回合</button><button id="compat-finish">模拟至结束</button><button id="compat-reset">重置战斗</button></div></section>
+</div>
+<aside class="panel log-panel"><header class="panel-head"><div><p class="eyebrow">事件流水</p><h2>战斗记录</h2></div><button id="compat-log-export">导出结果</button></header><div id="compat-resources" class="resource-summary"></div><div id="compat-log" class="log" role="log" aria-live="off" tabindex="0"></div></aside>
+</div>
+</section>
+<section id="compat-editor" hidden>
+<div class="editor-grid">
+<aside class="panel editor-sidebar"><h2>规则包操作</h2><button id="compat-import">导入旧版或规则包 JSON</button><input type="file" id="compat-file" accept=".json,application/json" hidden><button id="compat-export">导出完整规则包</button><button id="compat-export-old">导出旧格式规则库</button><button id="compat-example">恢复原创示例</button><p class="footnote">从旧版数据中心导出 JSON 即可在这里导入，不覆盖任何旧存档。</p></aside>
+<div class="battle-main"><section class="panel"><header class="panel-head"><h2>配置出战编队</h2><button class="primary" id="compat-apply">校验并应用</button></header><div class="field-grid"><label class="field">规则包名称<input id="compat-name"></label><label class="field">回合上限<input id="compat-max" type="number" min="1" max="500"></label></div><div id="compat-roster" class="teams roster"></div><p class="footnote">可在双方重复选用同一个模板；技能与条件引用保持原有结构。</p></section>
+<section class="panel"><header class="panel-head"><h2>完整规则数据</h2><button id="compat-json-apply">解析 JSON 草稿</button></header><label for="compat-json">高级配置：单位、嵌套技能、状态、恐慌、被动、数值模式及扩展字段</label><textarea id="compat-json" spellcheck="false"></textarea><p class="footnote">此处保存原有字段，不通过基础规则表单转换。规则字典列出可用动作、触发器及参数；大批量规则也可继续用旧版可视化编辑器制作后导入。</p></section></div>
+</div>
+</section>
+<section id="compat-vocab" hidden><section class="panel"><header class="panel-head"><div><p class="eyebrow">运行时注册表</p><h2>规则字典</h2></div><input id="compat-search" type="search" placeholder="搜索规则名称或 ID" aria-label="搜索规则名称或 ID"></header><p class="footnote">字典直接读取旧内核注册表；已登记但未实现的时点不代表新增支持。</p><div id="compat-catalog"></div></section></section>
+</main>
+<footer>纯前端 · 可复现随机 · 旧数据无损保留 <span>完整规则配置档 v1</span></footer>
+</body></html>

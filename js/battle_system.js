@@ -49,6 +49,8 @@ window.startCombat = async () => {
         allyTeam.forEach(u => { if (!u._combatStartDone) { u._combatStartDone = true; triggerAllEvents('combat_start', u, null); } });
         enemyTeam.forEach(u => { if (!u._combatStartDone) { u._combatStartDone = true; triggerAllEvents('combat_start', u, null); } });
 
+        // Generic aura convention: once per round, before turn-start events, living sources only.
+        allUnits.filter(isAlive).forEach(u => triggerAllEvents('aura', u, null));
         allyTeam.forEach(u => processTurnStart(u, null));
         enemyTeam.forEach(u => processTurnStart(u, null));
 
@@ -1813,6 +1815,18 @@ function decayStatus(unit) {
         const potencyOn = rt ? rt.dims.potency.on : true;
         const countOn = rt ? rt.dims.count.on : true;
         const prevCount = st.count;
+        const prevPotency = st.potency;
+        const expire = () => {
+            const ended = countOn ? prevCount > 0 && st.count <= 0 : potencyOn && prevPotency > 0 && st.potency <= 0;
+            if (!ended || !rt) return;
+            const events = (window.getStatusDef(id)?.events || []).filter(e => e.trigger === 'onExpire');
+            if (!rt.onExpire && !events.length) return;
+            log(`[${window.statusName(rt.id)}] ${unit.name} 的效果解除`, 'warn');
+            const context = {status_id:id, previousCount:prevCount, previousPotency:prevPotency, reason:'turn_end'};
+            if (rt.onExpire) window.executeAction(rt.onExpire, unit, null, context);
+            // Only the status that expired fires; other active statuses must not receive its expiration.
+            for (const ev of events) if (window.checkCondition(ev.condition, prevCount, prevPotency, unit, null, context)) window.executeAction(ev, unit, null, context);
+        };
 
         // ★★★ 回合结束的特殊结算 (如[充能力场]→转化为[充能]并解除) ★★★
         if (rt && rt.turnEnd && st.count > 0) {
@@ -1827,7 +1841,7 @@ function decayStatus(unit) {
                 unit.shield = Math.max(0, (unit.shield || 0) - granted);
                 if (unit._statusShield) unit._statusShield[id] = 0;
             }
-            if (te.removeSelf) { st.count = 0; if (potencyOn) st.potency = 0; continue; }
+            if (te.removeSelf) { st.count = 0; if (potencyOn) st.potency = 0; expire(); continue; }
         }
 
         if (mode === 'clear_turn_end') {
@@ -1845,10 +1859,7 @@ function decayStatus(unit) {
         // mode === 'none' → 不衰减 (储备资源/标记)
 
         // ★★★ 状态解除时触发 (如[痛觉阻断]: 解除时使该单位立刻阵亡) ★★★
-        if (rt && rt.onExpire && prevCount > 0 && st.count <= 0) {
-            log(`[${window.statusName(rt.id)}] ${unit.name} 的效果解除`, 'warn');
-            window.executeAction(rt.onExpire, unit, null, {});
-        }
+        expire();
         // ★★★ 清理 0/0 空壳状态 (防止残留与"看似未消去"的观感) ★★★
         // ★★★ 修复: normalizeStatusDef 不透传 isGlobal, 导致 rt.isGlobal 恒为 undefined,
         //     「全局资源(血宴)不会因 0/0 被当作空壳删除」这条规则从不生效。
@@ -1861,6 +1872,7 @@ function decayStatus(unit) {
 }
 function handleKill(k,v) { log(`<span class="log-icon iu2-c-enemy">${window.icon('skull')}</span><strong>${v.name} 阵亡!</strong>`, 'warn');
     triggerAllEvents('on_kill', k, v);
+    if (k) triggerAllEvents('on_target_killed', k, v);
     // ★★★ #34 SP 经济数据驱动化 (2026-09-29) ★★★
     //   ① 击杀+10 不再硬编码 —— on_kill 已在上面派发(k=击杀者, t=受害者), 由击杀者 spRules 的
     //     「击杀敌方单位时，若击杀的敌方单位等级不低于自身，则增加10」规则结算 (等级门槛用

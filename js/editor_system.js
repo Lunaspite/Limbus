@@ -1283,32 +1283,6 @@ window.loadPanicData = function() {
     } catch (e) { }
     window.registerCustomPanicTypes();
 };
-window.registerCustomPanicTypes = function() {
-    if (typeof PANIC_TYPES === 'undefined') return;
-    const fxTable = (typeof PANIC_FX !== 'undefined') ? PANIC_FX : null;
-    // 首次调用时记下内置类型名, 之后禁止自定义类型覆盖内置 id
-    if (!window._builtinPanicKeys) window._builtinPanicKeys = Object.keys(PANIC_TYPES);
-    // ★★★ 先撤销上一轮注册的键 ★★★
-    //   原实现只做"叠加注册", 于是「改内部ID」与「删除恐慌类型」都会在 PANIC_TYPES / PANIC_FX
-    //   里留下幽灵条目 —— 单位编辑器的「恐慌类型」下拉框会继续列出已经删掉的类型。
-    for (const k of (window._registeredCustomPanicKeys || [])) {
-        if (window._builtinPanicKeys.includes(k)) continue;   // 绝不误删内置类型
-        delete PANIC_TYPES[k];
-        if (fxTable) delete fxTable[k];
-    }
-    const keys = [];
-    window.customPanicDatabase.forEach((p) => {
-        if (!p || !p.id) return;
-        if (window._builtinPanicKeys.includes(p.id)) return;  // id 与内置撞名 → 不覆盖, 也不登记
-        PANIC_TYPES[p.id] = { name: p.name || p.id, low: p.lowDesc || null, panic: p.panicDesc || null };
-        if (fxTable) fxTable[p.id] = {
-            low: JSON.parse(JSON.stringify(p.low || {})),
-            panic: JSON.parse(JSON.stringify(p.panic || {})),
-        };
-        keys.push(p.id);
-    });
-    window._registeredCustomPanicKeys = keys;
-};
 window.ensurePanicSection = function() {
     if (document.getElementById('panic-list-section')) return;
     const host = document.querySelector('.container') || document.body;
