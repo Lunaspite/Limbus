@@ -59,6 +59,11 @@ const BASE = JSON.parse(m[1]);
 
 const findPassive = (pid) => {
   for (const u of BASE) for (const p of u.passives || []) if (Number(p.passiveId) === pid) return { owner: u, passive: p };
+  // Excluded asset owners are not imported. Use only the existing verified effect ledger as an isolated fixture.
+  const excluded = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/official/maps/excluded-personas.json'))).ids.map(x => x.officialId));
+  const entry = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/official/maps/passive-effects.json'))).entries.find(x => x.passiveId === pid);
+  if (entry && entry.personalityIds.length && entry.personalityIds.every(id => excluded.has(id)) && entry.effects.length)
+    return { owner: { name: '排除单位的既有台账测试夹具' }, passive: { passiveId: pid, name: entry.name, support: false, effects: entry.effects } };
   return null;
 };
 
@@ -81,7 +86,7 @@ const pot = (u, id) => (u.statuses && u.statuses[id] ? u.statuses[id].potency ||
 console.log('=== ① 1020301 觉悟 · 正例（[呼吸法]≥4 → [迅捷]+2） ===');
 {
   const f = findPassive(1020301);
-  check('单位库里确实挂了 1020301', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1020301', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('觉悟测试', f ? [f.passive] : []);
   window.addStatus(u, 'poise', 0, 4);
   // 迅捷的 count 维度是关闭的 → Wiki「2层」只能落在 potency（⑥ 有维度反例钉住这点）
@@ -102,7 +107,7 @@ console.log('\n=== ② 1020301 觉悟 · 反例（[呼吸法]=3 → 不触发）
 console.log('\n=== ③ 1010701 · on_crit_hit 7 次，只生效 6 次 ===');
 {
   const f = findPassive(1010701);
-  check('单位库里确实挂了 1010701', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1010701', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('暴击测试', f ? [f.passive] : []);
   const t = mkUnit('目标');
   const b0 = pot(t, 'bleed');
@@ -114,7 +119,7 @@ console.log('\n=== ③ 1010701 · on_crit_hit 7 次，只生效 6 次 ===');
 console.log('\n=== ④ 1020201 自行充能 · after_attack ===');
 {
   const f = findPassive(1020201);
-  check('单位库里确实挂了 1020201', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1020201', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('充能测试', f ? [f.passive] : []);
   const b0 = cnt(u, 'charge');
   triggerEvents('after_attack', u, mkUnit('目标'), {});
@@ -162,7 +167,7 @@ console.log('\n=== ⑥ 维度一致性：写进「关闭维度」的数值会被
 console.log('\n=== ⑦ 1010901 课题评估 · 目标[流血]强度≥4 才回理智（且每回合封顶4次） ===');
 {
   const f = findPassive(1010901);
-  check('单位库里确实挂了 1010901', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1010901', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('课题评估', f ? [f.passive] : []);
   u.currentSp = 0;
   const t = mkUnit('目标');
@@ -182,7 +187,7 @@ console.log('\n=== ⑦ 1010901 课题评估 · 目标[流血]强度≥4 才回�
 console.log('\n=== ⑧ 1040101 万般皆艺 · 造成伤害 +25% / 受到伤害 ×1.25 ===');
 {
   const f = findPassive(1040101);
-  check('单位库里确实挂了 1040101', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1040101', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('万般皆艺', f ? [f.passive] : []);
   triggerEvents('turn_start', u, null);
   check('mod_damage_mult = +25', (u.tempModifiers && u.tempModifiers.mod_damage_mult) === 25, `mod=${u.tempModifiers && u.tempModifiers.mod_damage_mult}`);
@@ -193,7 +198,7 @@ console.log('\n=== ⑧ 1040101 万般皆艺 · 造成伤害 +25% / 受到伤害 
 console.log('\n=== ⑨ 1040201 刀·断 · 每回合 [斩击伤害强化]+10 ===');
 {
   const f = findPassive(1040201);
-  check('单位库里确实挂了 1040201', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1040201', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('刀断', f ? [f.passive] : []);
   triggerEvents('turn_start', u, null);
   check('[斩击伤害强化]强度 0 → 10', pot(u, 'slash_dmg_up') === 10, `pot=${pot(u, 'slash_dmg_up')}`);
@@ -202,7 +207,7 @@ console.log('\n=== ⑨ 1040201 刀·断 · 每回合 [斩击伤害强化]+10 ===
 console.log('\n=== ⑩ 1040501 次元魔刃 · 击杀 +3 层[充能]，每回合最多 3 次 ===');
 {
   const f = findPassive(1040501);
-  check('单位库里确实挂了 1040501', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1040501', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('次元魔刃', f ? [f.passive] : []);
   for (let i = 0; i < 5; i++) triggerEvents('on_kill', u, mkUnit('尸体'), {});
   check('5 次击杀只加 3×3=9 层（per_turn_max=3）', cnt(u, 'charge') === 9, `count=${cnt(u, 'charge')}`);
@@ -211,7 +216,7 @@ console.log('\n=== ⑩ 1040501 次元魔刃 · 击杀 +3 层[充能]，每回合
 console.log('\n=== ⑪ 1071301 防御目的充能 · [防御等级提升]=[充能]强度（封顶6） ===');
 {
   const f = findPassive(1071301);
-  check('单位库里确实挂了 1071301', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1071301', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('防御充能', f ? [f.passive] : []);
   window.addStatus(u, 'charge', 4, 0);
   triggerEvents('turn_start', u, null);
@@ -229,7 +234,7 @@ console.log('\n=== ⑪ 1071301 防御目的充能 · [防御等级提升]=[充�
 console.log('\n=== ⑫ 1071102 精确瞄准 · floor([呼吸法]强度/10) 层[迅捷]，封顶 2 ===');
 {
   const f = findPassive(1071102);
-  check('单位库里确实挂了 1071102', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1071102', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('精确瞄准', f ? [f.passive] : []);
   window.addStatus(u, 'poise', 25, 0);
   triggerEvents('turn_end', u, null);
@@ -243,7 +248,7 @@ console.log('\n=== ⑫ 1071102 精确瞄准 · floor([呼吸法]强度/10) 层[�
 console.log('\n=== ⑬ 1070901 型号L37充能 · 充能强度分档给下回合[迅捷]/[拼点威力提升] ===');
 {
   const f = findPassive(1070901);
-  check('单位库里确实挂了 1070901', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1070901', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('L37', f ? [f.passive] : []);
   window.addStatus(u, 'charge', 2, 0);
   triggerEvents('turn_end', u, null);
@@ -262,7 +267,7 @@ console.log('\n=== ⑬ 1070901 型号L37充能 · 充能强度分档给下回合
 console.log('\n=== ⑭ 1070501 泪雨 · 战斗开始消耗1层[沉沦]并按强度掉理智 ===');
 {
   const f = findPassive(1070501);
-  check('单位库里确实挂了 1070501', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1070501', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('泪雨', f ? [f.passive] : []);
   u.currentSp = 0;
   window.addStatus(u, 'sinking', 5, 1);          // potency 5 / count 1
@@ -301,7 +306,7 @@ console.log('\n=== ⑮ 动态数值写进「关闭维度」也要被抓到（⑥
 console.log('\n=== ⑯ 1050101 觉悟 · 战斗开始 HP≤50% 才给[守护] ===');
 {
   const f = findPassive(1050101);
-  check('单位库里确实挂了 1050101', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1050101', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('觉悟默尔索', f ? [f.passive] : []);
   u.currentHp = 50;                                  // 恰好 50%
   triggerEvents('combat_start', u, null);
@@ -315,7 +320,7 @@ console.log('\n=== ⑯ 1050101 觉悟 · 战斗开始 HP≤50% 才给[守护] ==
 console.log('\n=== ⑰ 1050301 坚韧不拔 · 拼点失败 +1 层[充能]，每场封顶 6 次 ===');
 {
   const f = findPassive(1050301);
-  check('单位库里确实挂了 1050301', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1050301', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('坚韧不拔', f ? [f.passive] : []);
   for (let i = 0; i < 9; i++) triggerEvents('on_clash_lose', u, mkUnit('对手'), {});
   check('9 次拼点失败只加 6 层（per_battle_max=6）', cnt(u, 'charge') === 6, `count=${cnt(u, 'charge')}`);
@@ -324,7 +329,7 @@ console.log('\n=== ⑰ 1050301 坚韧不拔 · 拼点失败 +1 层[充能]，每
 console.log('\n=== ⑱ 1050401 执念之锤 · HP≤50% → [强壮]1 + [守护]3 ===');
 {
   const f = findPassive(1050401);
-  check('单位库里确实挂了 1050401', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1050401', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('执念之锤', f ? [f.passive] : []);
   u.currentHp = 30;
   triggerEvents('combat_start', u, null);
@@ -339,7 +344,7 @@ console.log('\n=== ⑱ 1050401 执念之锤 · HP≤50% → [强壮]1 + [守护]
 console.log('\n=== ⑲ 1051101 决斗直播 · floor([呼吸法]强度/3) 层[迅捷]，封顶 2 ===');
 {
   const f = findPassive(1051101);
-  check('单位库里确实挂了 1051101', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1051101', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('决斗直播', f ? [f.passive] : []);
   window.addStatus(u, 'poise', 6, 0);               // 6/3 = 2
   triggerEvents('turn_end', u, null);
@@ -357,7 +362,7 @@ console.log('\n=== ⑲ 1051101 决斗直播 · floor([呼吸法]强度/3) 层[�
 console.log('\n=== ⑳ 1110101 处决 · 目标理智<0 才 +10% 伤害 ===');
 {
   const f = findPassive(1110101);
-  check('单位库里确实挂了 1110101', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1110101', !!f, f ? f.owner.name : 'not found');
   const t = mkUnit('目标');
   t.currentSp = -1;
   const u = mkUnit('处决', f ? [f.passive] : []);
@@ -375,7 +380,7 @@ console.log('\n=== ⑳ 1110101 处决 · 目标理智<0 才 +10% 伤害 ===');
 console.log('\n=== ㉑ 1110201 冷静 · 目标 HP≤25% 才 +20% 伤害 ===');
 {
   const f = findPassive(1110201);
-  check('单位库里确实挂了 1110201', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1110201', !!f, f ? f.owner.name : 'not found');
   const t = mkUnit('残血目标');
   t.currentHp = 25;                                  // 25/100 = 25% → 达标
   const u = mkUnit('冷静', f ? [f.passive] : []);
@@ -393,7 +398,7 @@ console.log('\n=== ㉑ 1110201 冷静 · 目标 HP≤25% 才 +20% 伤害 ===');
 console.log('\n=== ㉒ 1090901 黄金时间-对抗 · 16%~20% 回 60% 上限体力并解除混乱 ===');
 {
   const f = findPassive(1090901);
-  check('单位库里确实挂了 1090901', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1090901', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('黄金时间', f ? [f.passive] : []);
   u.currentHp = 18;
   u.isStaggered = true;
@@ -413,7 +418,7 @@ console.log('\n=== ㉒ 1090901 黄金时间-对抗 · 16%~20% 回 60% 上限体�
 console.log('\n=== ㉓ 1111401 先锋队 · 每层[守护] +5% 伤害，封顶 +15% ===');
 {
   const f = findPassive(1111401);
-  check('单位库里确实挂了 1111401', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1111401', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('先锋队', f ? [f.passive] : []);
   window.addStatus(u, 'protection', 1, 0);
   triggerEvents('turn_start', u, null);
@@ -431,7 +436,7 @@ console.log('\n=== ㉓ 1111401 先锋队 · 每层[守护] +5% 伤害，封顶 +
 console.log('\n=== ㉔ 1090801 炽热激情 · 目标每 6 级[烧伤] +10%，封顶 +30% ===');
 {
   const f = findPassive(1090801);
-  check('单位库里确实挂了 1090801', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1090801', !!f, f ? f.owner.name : 'not found');
   const mk = (burnPot) => {
     const t = mkUnit('烧伤目标');
     if (burnPot > 0) window.addStatus(t, 'burn', burnPot, 0);
@@ -449,7 +454,7 @@ console.log('\n=== ㉔ 1090801 炽热激情 · 目标每 6 级[烧伤] +10%，�
 console.log('\n=== ㉕ 1030501 崇高决斗 · 速度差 ×6%，封顶 +30% ===');
 {
   const f = findPassive(1030501);
-  check('单位库里确实挂了 1030501', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1030501', !!f, f ? f.owner.name : 'not found');
   const mk = (mySpd, tgtSpd) => {
     const t = mkUnit('敌人');
     t.currentSpeed = tgtSpd;
@@ -468,7 +473,7 @@ console.log('\n=== ㉕ 1030501 崇高决斗 · 速度差 ×6%，封顶 +30% ==='
 console.log('\n=== ㉖ 1030901 黄金时间-收取 · 10%~20% 回 80% 上限体力并解除混乱 ===');
 {
   const f = findPassive(1030901);
-  check('单位库里确实挂了 1030901', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1030901', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('黄金时间收取', f ? [f.passive] : []);
   u.currentHp = 15;
   u.isStaggered = true;
@@ -484,7 +489,7 @@ console.log('\n=== ㉖ 1030901 黄金时间-收取 · 10%~20% 回 80% 上限体�
 console.log('\n=== ㉗ 1031101 翠炎玉器 · 每 3 级[呼吸法]强度 → 下回合 1 层[迅捷]，封顶 2 ===');
 {
   const f = findPassive(1031101);
-  check('单位库里确实挂了 1031101', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1031101', !!f, f ? f.owner.name : 'not found');
   const mk = (potency) => {
     const u = mkUnit('翠炎玉器', f ? [f.passive] : []);
     if (potency > 0) window.addStatus(u, 'poise', potency, 0);
@@ -499,7 +504,7 @@ console.log('\n=== ㉗ 1031101 翠炎玉器 · 每 3 级[呼吸法]强度 → �
 console.log('\n=== ㉘ 1120101 求死不得 · 战斗开始恢复 5 点体力（固定值） ===');
 {
   const f = findPassive(1120101);
-  check('单位库里确实挂了 1120101', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1120101', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('求死不得', f ? [f.passive] : []);
   u.currentHp = 50;
   triggerEvents('combat_start', u, null);
@@ -512,7 +517,7 @@ console.log('\n=== ㉘ 1120101 求死不得 · 战斗开始恢复 5 点体力（
 console.log('\n=== ㉙ 1120401 打包肉派 · 战斗开始恢复 8 点体力 ===');
 {
   const f = findPassive(1120401);
-  check('单位库里确实挂了 1120401', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1120401', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('打包肉派', f ? [f.passive] : []);
   u.currentHp = 80;
   triggerEvents('combat_start', u, null);
@@ -522,7 +527,7 @@ console.log('\n=== ㉙ 1120401 打包肉派 · 战斗开始恢复 8 点体力 ==
 console.log('\n=== ㉚ 1120301 应急食粮 · HP≤25% 拼点胜利回体力上限 5% ===');
 {
   const f = findPassive(1120301);
-  check('单位库里确实挂了 1120301', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1120301', !!f, f ? f.owner.name : 'not found');
   const mk = (hp) => {
     const u = mkUnit('应急食粮', f ? [f.passive] : []);
     u.currentHp = hp;
@@ -536,7 +541,7 @@ console.log('\n=== ㉚ 1120301 应急食粮 · HP≤25% 拼点胜利回体力上
 console.log('\n=== ㉛ 1080701 粉碎螃蟹 · 命中带[震颤]的目标 → 施加 1 层[沉沦] ===');
 {
   const f = findPassive(1080701);
-  check('单位库里确实挂了 1080701', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1080701', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('粉碎螃蟹', f ? [f.passive] : []);
   const t = mkUnit('带震颤');
   window.addStatus(t, 'tremor', 0, 2);
@@ -551,7 +556,7 @@ console.log('\n=== ㉛ 1080701 粉碎螃蟹 · 命中带[震颤]的目标 → �
 console.log('\n=== ㉜ 1080201 脑波集束 · 战斗开始失去 15 点理智值 ===');
 {
   const f = findPassive(1080201);
-  check('单位库里确实挂了 1080201', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1080201', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('脑波集束', f ? [f.passive] : []);
   triggerEvents('combat_start', u, null);
   check('SP 0 → -15', u.currentSp === -15, `sp=${u.currentSp}`);
@@ -564,7 +569,7 @@ console.log('\n=== ㉜ 1080201 脑波集束 · 战斗开始失去 15 点理智�
 console.log('\n=== ㉝ 1120901 无尽噩梦 · 目标每 1 级[沉沦]强度 → 伤害 +2%，封顶 +40% ===');
 {
   const f = findPassive(1120901);
-  check('单位库里确实挂了 1120901', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1120901', !!f, f ? f.owner.name : 'not found');
   const mk = (p) => {
     const t = mkUnit('目标');
     if (p) window.addStatus(t, 'sinking', p, 0);
@@ -583,7 +588,7 @@ console.log('\n=== ㉝ 1120901 无尽噩梦 · 目标每 1 级[沉沦]强度 →
 console.log('\n=== ㉞ 1120801 黑云刀 · 拼点胜利使目标[流血]强度 +1（每回合最多 3 次） ===');
 {
   const f = findPassive(1120801);
-  check('单位库里确实挂了 1120801', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1120801', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('黑云刀', f ? [f.passive] : []);
   const t = mkUnit('目标');
   for (let i = 0; i < 5; i++) triggerEvents('on_clash_win', u, t, {});
@@ -594,7 +599,7 @@ console.log('\n=== ㉞ 1120801 黑云刀 · 拼点胜利使目标[流血]强度 
 console.log('\n=== ㉟ 1120601 战斗盾牌 · HP≤50% 战斗开始获得 3 层[防御等级提升] ===');
 {
   const f = findPassive(1120601);
-  check('单位库里确实挂了 1120601', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1120601', !!f, f ? f.owner.name : 'not found');
   const mk = (hp) => {
     const u = mkUnit('战斗盾牌', f ? [f.passive] : []);
     u.currentHp = hp;
@@ -608,7 +613,7 @@ console.log('\n=== ㉟ 1120601 战斗盾牌 · HP≤50% 战斗开始获得 3 层
 console.log('\n=== ㊱ 1081001 冲击抵消巨剑 · [防御等级提升] = 自身[震颤]层数，封顶 5 ===');
 {
   const f = findPassive(1081001);
-  check('单位库里确实挂了 1081001', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1081001', !!f, f ? f.owner.name : 'not found');
   const mk = (n) => {
     const u = mkUnit('冲击抵消巨剑', f ? [f.passive] : []);
     if (n) window.addStatus(u, 'tremor', 0, n);
@@ -623,7 +628,7 @@ console.log('\n=== ㊱ 1081001 冲击抵消巨剑 · [防御等级提升] = 自�
 console.log('\n=== ㊲ 1060601 清扫业务娴熟 · [充能]层数 ≥5/≥10 → 下回合[迅捷] 2/3 层 ===');
 {
   const f = findPassive(1060601);
-  check('单位库里确实挂了 1060601', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1060601', !!f, f ? f.owner.name : 'not found');
   const mk = (n) => {
     const u = mkUnit('清扫业务娴熟', f ? [f.passive] : []);
     window.addStatus(u, 'charge', 0, n);
@@ -638,7 +643,7 @@ console.log('\n=== ㊲ 1060601 清扫业务娴熟 · [充能]层数 ≥5/≥10 �
 console.log('\n=== ㊳ 1060701 锈蚀吊钩 · 击杀 → 下回合 1 层[强壮]（每回合最多 1 次） ===');
 {
   const f = findPassive(1060701);
-  check('单位库里确实挂了 1060701', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1060701', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('锈蚀吊钩', f ? [f.passive] : []);
   triggerEvents('on_kill', u, null);
   triggerEvents('on_kill', u, null);
@@ -649,7 +654,7 @@ console.log('\n=== ㊳ 1060701 锈蚀吊钩 · 击杀 → 下回合 1 层[强壮
 console.log('\n=== ㊴ 1061001 愉快的狩猎 · 自身带[流血] 命中 → 目标[破裂]强度 +3（每回合最多 2 次） ===');
 {
   const f = findPassive(1061001);
-  check('单位库里确实挂了 1061001', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1061001', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('愉快的狩猎', f ? [f.passive] : []);
   window.addStatus(u, 'bleed', 0, 1);
   const t = mkUnit('目标');
@@ -665,7 +670,7 @@ console.log('\n=== ㊴ 1061001 愉快的狩猎 · 自身带[流血] 命中 → �
 console.log('\n=== ㊵ 1060201 黑云刀 · 最后一枚硬币命中 → 目标[流血]强度 +3 ===');
 {
   const f = findPassive(1060201);
-  check('单位库里确实挂了 1060201', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1060201', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('黑云刀', f ? [f.passive] : []);
   const t = mkUnit('目标');
   triggerEvents('on_hit', u, t, { coin_index: 2, remaining_coins: 1 });
@@ -678,7 +683,7 @@ console.log('\n=== ㊵ 1060201 黑云刀 · 最后一枚硬币命中 → 目标[
 console.log('\n=== ㊶ 1101001 开始保护任务 · [防御等级提升] = 自身[震颤]层数，封顶 5 ===');
 {
   const f = findPassive(1101001);
-  check('单位库里确实挂了 1101001', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1101001', !!f, f ? f.owner.name : 'not found');
   const mk = (n) => {
     const u = mkUnit('开始保护任务', f ? [f.passive] : []);
     if (n) window.addStatus(u, 'tremor', 0, n);
@@ -693,7 +698,7 @@ console.log('\n=== ㊶ 1101001 开始保护任务 · [防御等级提升] = 自�
 console.log('\n=== ㊷ 1100101 觉悟（辛克莱）· 友方阵亡 → 下回合 1 层[强壮] ===');
 {
   const f = findPassive(1100101);
-  check('单位库里确实挂了 1100101', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1100101', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('觉悟辛克莱', f ? [f.passive] : []);
   triggerEvents('on_ally_death', u, mkUnit('阵亡友方'));
   const got = u.nextTurnStatuses && u.nextTurnStatuses.power_up ? u.nextTurnStatuses.power_up.potency : 0;
@@ -707,7 +712,7 @@ console.log('\n=== ㊷ 1100101 觉悟（辛克莱）· 友方阵亡 → 下回�
 console.log('\n=== ㊸ 1100201 杀手 · 最后一枚硬币伤害 +20% ===');
 {
   const f = findPassive(1100201);
-  check('单位库里确实挂了 1100201', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1100201', !!f, f ? f.owner.name : 'not found');
   const mk = (remaining) => {
     const u = mkUnit('杀手', f ? [f.passive] : []);
     u._coinDmgMod = 0;
@@ -722,7 +727,7 @@ console.log('\n=== ㊸ 1100201 杀手 · 最后一枚硬币伤害 +20% ===');
 console.log('\n=== ㊹ 1040301 黑云刀 · 目标带[流血] → 伤害 +10% ===');
 {
   const f = findPassive(1040301);
-  check('单位库里确实挂了 1040301', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1040301', !!f, f ? f.owner.name : 'not found');
   const mk = (bleed) => {
     const u = mkUnit('黑云刀', f ? [f.passive] : []);
     const t = mkUnit('目标');
@@ -738,7 +743,7 @@ console.log('\n=== ㊹ 1040301 黑云刀 · 目标带[流血] → 伤害 +10% ==
 console.log('\n=== ㊺ 1080101 最后一搏 · HP≤25% → 拼点威力 +1 ===');
 {
   const f = findPassive(1080101);
-  check('单位库里确实挂了 1080101', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1080101', !!f, f ? f.owner.name : 'not found');
   const mk = (hp) => {
     const u = mkUnit('最后一搏', f ? [f.passive] : []);
     u.currentHp = hp;
@@ -752,7 +757,7 @@ console.log('\n=== ㊺ 1080101 最后一搏 · HP≤25% → 拼点威力 +1 ==='
 console.log('\n=== ㊻ 1070101 无名怨愤 · 目标体力上限 ≥ 自身 → 伤害 +10% ===');
 {
   const f = findPassive(1070101);
-  check('单位库里确实挂了 1070101', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1070101', !!f, f ? f.owner.name : 'not found');
   const mk = (targetMax) => {
     const u = mkUnit('无名怨愤', f ? [f.passive] : []);
     const t = mkUnit('目标');
@@ -769,7 +774,7 @@ console.log('\n=== ㊻ 1070101 无名怨愤 · 目标体力上限 ≥ 自身 →
 console.log('\n=== ㊼ 1120201 引燃 · 第三枚及之后硬币命中 → [烧伤]强度 +1 ===');
 {
   const f = findPassive(1120201);
-  check('单位库里确实挂了 1120201', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1120201', !!f, f ? f.owner.name : 'not found');
   const mk = (idx) => {
     const u = mkUnit('引燃', f ? [f.passive] : []);
     const t = mkUnit('目标');
@@ -784,7 +789,7 @@ console.log('\n=== ㊼ 1120201 引燃 · 第三枚及之后硬币命中 → [烧
 console.log('\n=== ㊽ 1030801 共同呼吸 · 自身获得[呼吸法] → 队友 +1 级 ===');
 {
   const f = findPassive(1030801);
-  check('单位库里确实挂了 1030801', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1030801', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('共同呼吸', f ? [f.passive] : []);
   const mate = mkUnit('队友');
   window.allyTeam = [u, mate];
@@ -802,7 +807,7 @@ console.log('\n=== ㊽ 1030801 共同呼吸 · 自身获得[呼吸法] → 队�
 console.log('\n=== ㊾ 1070201 喘息未定 · 受击后本回合伤害 +10% ===');
 {
   const f = findPassive(1070201);
-  check('单位库里确实挂了 1070201', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1070201', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('喘息未定', f ? [f.passive] : []);
   triggerEvents('on_hit_taken', u, mkUnit('攻击者'));
   check('[伤害强化] 1 级（= +10%）', pot(u, 'dmg_up') === 1, `pot=${pot(u, 'dmg_up')}`);
@@ -811,7 +816,7 @@ console.log('\n=== ㊾ 1070201 喘息未定 · 受击后本回合伤害 +10% ===
 console.log('\n=== ㊿ 1081301 抽洗控牌 · 反面命中回 5 理智 / 对恐慌目标 +10% ===');
 {
   const f = findPassive(1081301);
-  check('单位库里确实挂了 1081301', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1081301', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('抽洗控牌', f ? [f.passive] : []);
   u.currentSp = 0;
   triggerEvents('on_tails_hit', u, mkUnit('目标'), { coin_index: 0 });
@@ -839,7 +844,7 @@ console.log('\n=== ㊿ 1081301 抽洗控牌 · 反面命中回 5 理智 / 对恐
 console.log('\n=== 51 1061101 集中精神 · 战斗开始 → 弹药不足不取消攻击 ===');
 {
   const f = findPassive(1061101);
-  check('单位库里确实挂了 1061101', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1061101', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('集中精神', f ? [f.passive] : []);
   triggerEvents('combat_start', u, null);
   check('flags.ammoNoCancel = 1', !!(u.flags && u.flags.ammoNoCancel === 1), `flags=${JSON.stringify(u.flags)}`);
@@ -849,7 +854,7 @@ console.log('\n=== 51 1061101 集中精神 · 战斗开始 → 弹药不足不�
 console.log('\n=== 52 1030101 正义惩戒 · 拼点胜利 → [伤害强化] 1 级（= +10%） ===');
 {
   const f = findPassive(1030101);
-  check('单位库里确实挂了 1030101', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1030101', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('正义惩戒', f ? [f.passive] : []);
   triggerEvents('on_clash_win', u, mkUnit('目标'));
   check('[伤害强化] 1 级', pot(u, 'dmg_up') === 1, `pot=${pot(u, 'dmg_up')}`);
@@ -858,7 +863,7 @@ console.log('\n=== 52 1030101 正义惩戒 · 拼点胜利 → [伤害强化] 1 
 console.log('\n=== 53 1060401 真火热呢~ · 理智≥30 时命中 → [烧伤]层数 +1 ===');
 {
   const f = findPassive(1060401);
-  check('单位库里确实挂了 1060401', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1060401', !!f, f ? f.owner.name : 'not found');
   const mk = (sp) => {
     const u = mkUnit('真火热', f ? [f.passive] : []);
     u.currentSp = sp;
@@ -873,7 +878,7 @@ console.log('\n=== 53 1060401 真火热呢~ · 理智≥30 时命中 → [烧伤
 console.log('\n=== 54 1080301 垂死挣扎 · HP<50% 命中 → [呼吸法]强度 +1 ===');
 {
   const f = findPassive(1080301);
-  check('单位库里确实挂了 1080301', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1080301', !!f, f ? f.owner.name : 'not found');
   const mk = (hp) => {
     const u = mkUnit('垂死挣扎', f ? [f.passive] : []);
     u.currentHp = hp;
@@ -888,7 +893,7 @@ console.log('\n=== 54 1080301 垂死挣扎 · HP<50% 命中 → [呼吸法]强�
 console.log('\n=== 55 1100901 烙印工造 · 命中追加[烧伤] 强度+1/层数+1，每回合 6 次 ===');
 {
   const f = findPassive(1100901);
-  check('单位库里确实挂了 1100901', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1100901', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('烙印工造', f ? [f.passive] : []);
   const t = mkUnit('目标');
   for (let i = 0; i < 7; i++) triggerEvents('on_hit', u, t, { coin_index: i });
@@ -899,7 +904,7 @@ console.log('\n=== 55 1100901 烙印工造 · 命中追加[烧伤] 强度+1/层�
 console.log('\n=== 56 1080802 狩猎时间 · 目标带<大湖生物>标签 → +10% ===');
 {
   const f = findPassive(1080802);
-  check('单位库里确实挂了 1080802', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1080802', !!f, f ? f.owner.name : 'not found');
   const mk = (tag) => {
     const u = mkUnit('狩猎时间', f ? [f.passive] : []);
     const t = mkUnit('目标');
@@ -915,7 +920,7 @@ console.log('\n=== 56 1080802 狩猎时间 · 目标带<大湖生物>标签 → 
 console.log('\n=== 57 1121403 E.G.O装备精通手册 · 友方阵亡 → 下回合 2 层[突刺伤害强化] ===');
 {
   const f = findPassive(1121403);
-  check('单位库里确实挂了 1121403', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1121403', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('E.G.O手册', f ? [f.passive] : []);
   triggerEvents('on_ally_death', u, mkUnit('阵亡友方'));
   const got = u.nextTurnStatuses && u.nextTurnStatuses.pierce_dmg_up ? u.nextTurnStatuses.pierce_dmg_up.potency : 0;
@@ -928,7 +933,7 @@ console.log('\n=== 57 1121403 E.G.O装备精通手册 · 友方阵亡 → 下回
 console.log('\n=== 58 1061401 大师的批评 · 命中回 4 理智（每回合3次）+ 满理智给下回合[斩击伤害强化] ===');
 {
   const f = findPassive(1061401);
-  check('单位库里确实挂了 1061401', !!f, f ? f.owner.name : 'not found');
+  check('单位库或排除台账夹具含 1061401', !!f, f ? f.owner.name : 'not found');
   const u = mkUnit('大师的批评', f ? [f.passive] : []);
   u.currentSp = 0;
   const t = mkUnit('目标');

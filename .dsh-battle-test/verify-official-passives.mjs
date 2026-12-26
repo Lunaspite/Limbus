@@ -134,6 +134,7 @@ console.log('\n=== ⑧ 单位库被动 = 台账 approved/partial（不多不少�
   const ACTIONS = caseSet('switch (evt.action)');
   const CONDS = caseSet('switch (condObj.type)');
 
+  const excluded = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/official/maps/excluded-personas.json'))).ids.map(x => Number(x.officialId)));
   const allowed = new Map();   // `${officialId}|${passiveId}` → effects
   let badStatus = 0; let badEvidence = 0; let badAction = 0; let badCond = 0; let noEffectsField = 0;
   for (const e of pe.entries) {
@@ -146,7 +147,7 @@ console.log('\n=== ⑧ 单位库被动 = 台账 approved/partial（不多不少�
       const ct = ef.condition && ef.condition.type;
       if (ct && ct !== 'none' && ct !== 'any' && ct !== 'all' && !CONDS.has(ct)) badCond++;
     }
-    for (const pid of e.personalityIds || []) allowed.set(pid + '|' + e.passiveId, e.effects);
+    for (const pid of e.personalityIds || []) if (!excluded.has(Number(pid))) allowed.set(pid + '|' + e.passiveId, e.effects);
   }
 
   const actual = new Map();

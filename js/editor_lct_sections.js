@@ -237,9 +237,9 @@
         // 05 能力值：派生攻防等级（只读，随 level / 修正值联动）
         var derived = fieldRow(
             '<div class="input-group"><label title="等级 + 攻击等级修正">攻击等级（派生）</label>'
-            + '<input id="lct-off-level" readonly value="0"></div>'
+            + '<input id="lct-off-level" type="number" readonly value="0"></div>'
             + '<div class="input-group"><label title="等级 + 防御等级修正">防御等级（派生）</label>'
-            + '<input id="lct-def-level" readonly value="0"></div>'
+            + '<input id="lct-def-level" type="number" readonly value="0"></div>'
         );
         // 插到 HP/Lv 之后（LCT 05 顺序：等级/体力 → 攻防等级 → 速度 → 混乱阈值）
         var hpBlock = Array.from(shells['05'].children).find(function (n) { return labelText(n) === 'HP'; });

@@ -69,9 +69,14 @@ check('基线是数组', Array.isArray(BASE));
 // 分批期间文件是"累积到 --through"的部分态 —— 断言依据 META 自述，而不是硬编码 196；
 // through=4 才是最终态，见 ⑧ 的 196 断言。
 const THROUGH = (META && META.through) || 4;
-const EXPECTED = (THROUGH === 4) ? 196 : (META && META.count);
-check('规模与 META.count 一致', BASE.length === EXPECTED, BASE.length + ' vs ' + EXPECTED + ' (through=' + THROUGH + ')');
-check('through=4 时恰好 196', THROUGH !== 4 || BASE.length === 196, String(BASE.length));
+const excluded = new Set(JSON.parse(fs.readFileSync('data/official/maps/excluded-personas.json')).ids.map(x => Number(x.officialId)));
+const linked = new Set(link.map(x => Number(x.officialId)));
+const eligible = norm.items.filter(x => !excluded.has(Number(x.officialId)) && !linked.has(Number(x.officialId)));
+const batchOf = x => Math.ceil(x.characterId / 3) || 1;
+const expectedIds = eligible.filter(x => batchOf(x) <= THROUGH).map(x => Number(x.officialId)).sort((a,b)=>a-b);
+const EXPECTED = expectedIds.length;
+check('规模与 META.count 一致', BASE.length === EXPECTED && BASE.length === META.count, BASE.length + ' vs ' + EXPECTED + ' (through=' + THROUGH + ')');
+check('基线 ID 集合与源表减去明确排除项一致', JSON.stringify(BASE.map(x=>Number(x.officialId)).sort((a,b)=>a-b)) === JSON.stringify(expectedIds));
 check('officialId 唯一', new Set(BASE.map((u) => u.officialId)).size === BASE.length);
 check('全部 _src=official', BASE.every((u) => u._src === 'official'));
 check('名称非空且唯一', BASE.every((u) => u.name && u.name.trim()) && new Set(BASE.map((u) => u.name)).size === BASE.length);
@@ -84,7 +89,7 @@ console.log('\n=== ①b 非可玩人格标记（序章剧情形态） ===');
   const marked = BASE.filter((u) => u._nonPlayable);
   const meta = (META && META.nonPlayable) || {};
   const ids = (arr) => arr.map((x) => Number(x)).sort((a, b) => a - b);
-  check('META.nonPlayable.count = 12', meta.count === 12, String(meta.count));
+  check('非可玩计数与排除台账一致', meta.count === eligible.filter(x => x.officialId >= 400025 && x.officialId <= 400036).length, String(meta.count));
   check('基线标记数 = META.count', marked.length === meta.count, marked.length + ' vs ' + meta.count);
   check('标记 id 集合与 META.ids 完全一致',
     JSON.stringify(ids(marked.map((u) => u.officialId))) === JSON.stringify(ids(meta.ids || [])),
@@ -95,7 +100,7 @@ console.log('\n=== ①b 非可玩人格标记（序章剧情形态） ===');
   check('未标记项不含 _nonPlayable 字段', BASE.filter((u) => !u._nonPlayable).every((u) => u._nonPlayable === undefined));
   // 反向：正式人格绝不能被误标（rank1 的 10101/10201… 也在 400000 段之外，此处兜底）
   const formal = BASE.filter((u) => u.officialId < 400000);
-  check('正式人格 184 条无一条被误标', formal.length === 184 && formal.every((u) => !u._nonPlayable),
+  check('正式单位无误标', formal.length === expectedIds.filter(id=>id<400000).length && formal.every((u) => !u._nonPlayable),
     formal.length + ' 条正式 / 误标 ' + formal.filter((u) => u._nonPlayable).length);
 }
 
@@ -327,7 +332,15 @@ console.log('\n=== ⑦ 效果策略：只生成 approved 文法 ===');
   check('approved 文法只有 12 个（不多不少）', approved.size === 12, String(approved.size));
   check('效果只在 on_hit / on_use / on_clash_win 等已注册触发器上',
     Object.keys(byEvent).every((k) => evEvents.has(k)), Object.keys(byEvent).join(','));
-  check('unresolved.scripts 仍是全量台账（1338 个脚本名）', !!unresolved.scripts && unresolved.scripts.count === 1338,
+  check('unresolved.scripts 与纳入源表的脚本引用逐项一致', !!unresolved.scripts && (() => {
+    const raw = JSON.parse(fs.readFileSync('data/official/index/skills.merged.json')).skills;
+    const counts = new Map();
+    for (const p of eligible) for (const id of [...(p.skillSlots||[]).map(s=>s.skillId), ...(p.defenseSkillIdList||[])]) {
+      const sk = raw[String(id)]; if (!sk) continue;
+      for (const a of [...(sk.abilityScriptList||[]), ...(sk.coinList||[]).flatMap(c=>c.abilityScriptList||[])]) if(a?.scriptName) counts.set(a.scriptName,(counts.get(a.scriptName)||0)+1);
+    }
+    return unresolved.scripts.count === counts.size && unresolved.scripts.byFrequency.length === counts.size && unresolved.scripts.byFrequency.every(x=>counts.get(x.scriptName)===x.refs);
+  })(),
     unresolved.scripts ? String(unresolved.scripts.count) : '缺失');
   check('台账每条都带 generated 计数', (unresolved.scripts.byFrequency || []).every((x) => typeof x.generated === 'number'));
   check('台账按频次降序', (unresolved.scripts.byFrequency || []).every((x, i, a) => i === 0 || a[i - 1].refs >= x.refs));
@@ -336,8 +349,8 @@ console.log('\n=== ⑦ 效果策略：只生成 approved 文法 ===');
 console.log('\n=== ⑧ 分批 ===');
 {
   const meta = META && META.batchCount;
-  check('META 记录了四批计数（合计 196）', !!meta && meta[1] + meta[2] + meta[3] + meta[4] === 196, JSON.stringify(meta));
-  check('B1=49 / B2=47 / B3=52 / B4=48', meta[1] === 49 && meta[2] === 47 && meta[3] === 52 && meta[4] === 48,
+  check('META 四批计数与纳入源表一致', !!meta && meta[1] + meta[2] + meta[3] + meta[4] === eligible.length, JSON.stringify(meta));
+  check('各批计数按源表角色组核对', [1,2,3,4].every(b => meta[b] === eligible.filter(x=>batchOf(x)===b).length),
     `${meta[1]}/${meta[2]}/${meta[3]}/${meta[4]}`);
   if (BATCH) {
     const inBatch = BASE.filter((u) => u.officialBatch === BATCH);

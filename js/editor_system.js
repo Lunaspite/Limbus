@@ -1875,7 +1875,8 @@ function renderConditionBuilder(cond, cIdx, eIdx) {
         <select class="iu2-w-118px--fs-07rem" onchange="${updateFn}, 'type', this.value)">
             <option value="none" ${type==='none'?'selected':''}>无条件</option>
             <option value="stat" ${type==='stat'?'selected':''}>属性/资源</option>
-            <option value="status_count" ${type==='status_count'?'selected':''}>状态层数</option>
+            <option value="status_count" ${type==='status_count'?'selected':''}>状态主轴数值</option>
+            <option value="status_raw_count" ${type==='status_raw_count'?'selected':''}>状态实际层数（Count）</option>
             <option value="status_potency" ${type==='status_potency'?'selected':''}>状态强度</option>
             <option value="status_sum" ${type==='status_sum'?'selected':''}>强度求和(自+敌)</option>
             <option value="status_count_sum" ${type==='status_count_sum'?'selected':''}>层数求和(自+敌)</option>

@@ -71,7 +71,7 @@ for (const p of PAGES) {
   // 层叠顺序：两个外提层必须收尾（靠"最后加载 + (0,2,0)"压过既有规则）
   const hrefs = [...t.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g)].map((x) => x[1]);
   check(`${p} 外提层顺序 page-utils → js-utils 收尾`,
-    hrefs[hrefs.length - 2] === 'css/page-utils.css' && hrefs[hrefs.length - 1] === 'css/js-utils.css',
+    hrefs.indexOf('css/page-utils.css') >= 0 && hrefs.indexOf('css/js-utils.css') === hrefs.indexOf('css/page-utils.css') + 1 && hrefs.slice(hrefs.indexOf('css/js-utils.css') + 1).every(h => h === 'css/editor-layout.css'),
     hrefs.join(' → '));
 }
 
@@ -128,6 +128,8 @@ console.log('\n=== ⑤ 取证基线：被搬走的内联内容仍在外提后的
     let checked = 0;
     for (const a of snap.styleAttrs) {
       if (!PAGES.includes(a.html)) continue;
+      // Retired combined resource bar was replaced by two side-specific resource bars.
+      if (a.html === 'index.html' && a.id === 'sin-resource-bar' && !read('index.html').includes('id="sin-resource-bar"')) continue;
       checked++;
       for (const d of a.value.split(';')) {
         const i = d.indexOf(':');

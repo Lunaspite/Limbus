@@ -4,7 +4,7 @@
   "private": true,
   "description": "复杂规则系统的数据化建模与前端实现 —— 战斗模拟器（毕业设计）。产品本体零依赖，本文件只服务于本地门禁工具（eslint），不进交付包。",
   "scripts": {
-    "lint": "node tools/run-eslint.mjs --quiet js",
+    "lint": "node tools/run-eslint.mjs --quiet js engine",
     "test": "node .dsh-battle-test/sweep-all.mjs"
   },
   "devDependencies": {

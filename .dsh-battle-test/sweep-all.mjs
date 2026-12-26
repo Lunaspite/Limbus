@@ -28,15 +28,15 @@ const bad = (name, extra) => { rows.push(['❌', name, extra || '']); fails.push
 
 // 1) 语法
 {
-  const jsFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js'));
-  const badOnes = jsFiles.filter((f) => !run('--check', [path.join('js', f)]).ok);
+  const jsFiles = ['js','engine'].flatMap(dir=>fs.readdirSync(path.join(ROOT,dir)).filter(f=>f.endsWith('.js')).map(f=>path.join(dir,f)));
+  const badOnes = jsFiles.filter((f) => !run('--check', [f]).ok);
   badOnes.length ? bad('node --check', `${badOnes.length} 个文件语法错: ${badOnes.join(',')}`)
                  : ok('node --check', `${jsFiles.length}/${jsFiles.length}`);
 }
 
 // 1.5) ESLint (笔误级静态检查: 未定义变量/重复键/不可达代码; warn 不挡门禁)
 {
-  const r = run('tools/run-eslint.mjs', ['--quiet', 'js']);
+  const r = run('tools/run-eslint.mjs', ['--quiet', 'js', 'engine']);
   const m = String(r.out).match(/error=(\d+) warning=(\d+)/);
   r.ok && m ? ok('eslint', `error=${m[1]} warning=${m[2]}`)
             : bad('eslint', lastLine(r.out) || '运行失败');
@@ -63,7 +63,7 @@ if (!QUICK) {
     const r = run(path.join('.dsh-battle-test', 'battle-run.mjs'), ['3', String(p)]);
     const u = Number((r.out.match(/未结束:\s*(\d+)/) || [])[1]);
     const a = Number((r.out.match(/异常:\s*(\d+)/) || [])[1]);
-    if (!r.ok || u !== 0 || a !== 0) badPresets.push(`#${p}(未结束=${u || '?'} 异常=${a || '?'})`);
+    if (!r.ok || u !== 0 || a !== 0) badPresets.push(`#${p}(未结束=${Number.isFinite(u) ? u : '?'} 异常=${Number.isFinite(a) ? a : '?'})`);
   });
   badPresets.length ? bad('battle-run 0..6', badPresets.join(' '))
                     : ok('battle-run 0..6', '7/7 未结束=0 异常=0');

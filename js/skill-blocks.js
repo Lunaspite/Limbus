@@ -195,6 +195,7 @@
       //   ('=='→"为0"), 不再吞掉运算符强改为"未带有"。
       return tgt + '的' + st + '数' + w + v;
     }
+    if (t === 'status_raw_count') return tgt + '的' + B(st) + '实际层数' + w + v;
     if (t === 'status_potency') return tgt + '的' + B(st) + '强度' + w + v + '级';
     if (t === 'status_sum') {
       const b = cond.status_id_b ? stName(cond.status_id_b) : st;
@@ -573,7 +574,8 @@
   // ============ 条件编辑（下拉化，Wiki 语序） ============
   const COND_TYPES = [
     { id: 'none', name: '无条件' },
-    { id: 'status_count', name: '状态·数(层数)' },
+    { id: 'status_count', name: '状态·主轴数值' },
+    { id: 'status_raw_count', name: '状态·实际层数（Count）' },
     { id: 'status_potency', name: '状态·强度' },
     { id: 'status_sum', name: '强度求和(自+敌)' },
     { id: 'status_count_sum', name: '层数求和(自+敌)' },
@@ -608,8 +610,8 @@
     let h = '<div class="sb-condpart"' + (depth ? ' style="margin-left:' + (depth * 14) + 'px"' : '') + '>';
     h += '<span class="sb-if">若</span>' +
       sellOptions(COND_TYPES, type, upd('type'), 118);
-    const needTgt = ['status_count', 'status_potency', 'stat', 'trait', 'has_tag'].includes(type);
-    const needSt = ['status_count', 'status_potency', 'status_sum', 'status_count_sum', 'status_diff', 'status_count_diff', 'gained_status', 'consumed_amount'].includes(type);
+    const needTgt = ['status_count', 'status_raw_count', 'status_potency', 'stat', 'trait', 'has_tag'].includes(type);
+    const needSt = ['status_count', 'status_raw_count', 'status_potency', 'status_sum', 'status_count_sum', 'status_diff', 'status_count_diff', 'gained_status', 'consumed_amount'].includes(type);
     const dual = ['status_sum', 'status_count_sum', 'status_diff', 'status_count_diff'].includes(type);
     const boolish = ['ammo_used', 'coin_is_last', 'coin_is_first', 'rupture_dealt', 'skill_uses_ammo', 'skill_uses_minus_coin', 'ammo_is_last', 'coin_ammo_used'].includes(type);
     if (needTgt) {

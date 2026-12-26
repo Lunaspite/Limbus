@@ -58,16 +58,16 @@ function renderSkill(idx = 0) {
   window.editSkillDetail(idx);
   return getEl('editor-area').innerHTML;
 }
-const hasBlockBtn = (html) => html.includes('openBlockEditor(');
+const hasBlockBtn = (html) => html.includes('id="blocks-section" open');
 const hasModeBtn = (html) => html.includes('toggleBlockMode()');
 
-console.log('=== ① 默认必须是普通模式（关）===');
+console.log('=== ① 默认积木模式（展开）===');
 {
   store.clear();
-  check('isBlockMode() 默认 false', window.isBlockMode() === false);
+  check('isBlockMode() 默认 true', window.isBlockMode() === true);
   const html = renderSkill(0);
-  check('默认渲染不含「积木式编辑」入口', !hasBlockBtn(html));
-  check('默认渲染含「积木模式：关」开关', html.includes('积木模式：关'));
+  check('默认展开积木区', hasBlockBtn(html));
+  check('默认渲染显示「表单模式」切换', html.includes('表单模式'));
   check('开关按钮常驻（toggleBlockMode 已接线）', hasModeBtn(html));
 }
 
@@ -78,7 +78,7 @@ console.log('\n=== ② 打开后出现积木入口 ===');
   check('已写入 localStorage', store.get('limbus_ui_block_mode_v1') === '1');
   const html = renderSkill(0);
   check('渲染含「积木式编辑」入口', hasBlockBtn(html));
-  check('渲染含「积木模式：开」', html.includes('积木模式：开'));
+  check('渲染显示「表单模式」切换', html.includes('表单模式'));
 }
 
 console.log('\n=== ③ 记忆跨会话生效（新建 localStorage 视图后仍为开）===');
@@ -170,6 +170,23 @@ console.log('\n=== ⑦ 积木编辑器条件/参数覆盖（任务#12：与引�
         /value="tremor_sear"/.test(html), '');
   check('potency_per_consumed 渲染出多选状态下拉 (select_status_multi, 回填已选项)',
         html.includes('multiple') && html.includes('value="burn" selected'), '');
+}
+
+// Raw count must remain separate from a status's primary axis.
+{
+  const condition={type:'status_raw_count',target:'target',status_id:'fixture',op:'>=',value:4};
+  const unit={statuses:{fixture:{potency:9,count:2}}};
+  const old=window.getStatusRuntime;
+  window.getStatusRuntime=()=>({primary:'potency'});
+  check('主轴值 9 满足阈值',window.checkCondition({...condition,type:'status_count'},0,0,unit,unit));
+  check('实际层数 2 不满足阈值',!window.checkCondition(condition,0,0,unit,unit));
+  unit.statuses.fixture.count=4;
+  check('实际层数 4 满足阈值',window.checkCondition(condition,0,0,unit,unit));
+  window.getStatusRuntime=old;
+  const html=vm.runInThisContext('renderConditionBuilder({type:"status_raw_count",target:"target",status_id:"burn",op:">=",value:4},0,0)');
+  check('普通表单回填实际层数及状态、目标', html.includes('value="status_raw_count" selected')&&html.includes('value="burn" selected')&&html.includes('value="target" selected'));
+  check('积木描述区分实际层数',window.SkillBlocks.conditionSentence(condition).includes('实际层数'));
+  check('积木下拉列出实际层数',getEl('blocks-host').innerHTML.includes('value="status_raw_count"'));
 }
 
 const passed = results.filter(Boolean).length;

@@ -59,13 +59,14 @@ function freshUnit(name) {
   return u;
 }
 
-async function oneBattle(maxMs = 8000, maxTurns = 40) {
+async function oneBattle(maxMs = 8000, maxTurns = 100) {
   const a = freshUnit('浮士德A'), b = freshUnit('浮士德B');
   window.allyTeam = [a]; window.enemyTeam = [b];
   window.battleGlobals = { totalAmmoConsumed: 0 };
   LOGS.length = 0; CAPTURE = true;
   let timedOut = false, turns = 0;
-  const guard = new Promise((res) => setTimeout(() => { timedOut = true; res('TIMEOUT'); }, maxMs));
+  let timer;
+  const guard = new Promise((res) => { timer = setTimeout(() => { timedOut = true; res('TIMEOUT'); }, maxMs); });
   const fight = (async () => {
     // startCombat() 实为"一回合"执行器：循环推进直到一方阵亡或达回合上限
     for (turns = 1; turns <= maxTurns; turns++) {
@@ -75,7 +76,8 @@ async function oneBattle(maxMs = 8000, maxTurns = 40) {
     }
     return 'DONE';
   })();
-  const how = await Promise.race([fight, guard]);
+  let how;
+  try { how = await Promise.race([fight, guard]); } finally { clearTimeout(timer); }
   CAPTURE = false;
   return { how, timedOut, turns, a, b, logs: [...LOGS] };
 }
@@ -84,20 +86,25 @@ const stat = { A胜: 0, B胜: 0, 双亡: 0, 未结束: 0, 异常: 0 };
 const anomalies = [];
 const N = Number(process.argv[2] || 12);
 const VERBOSE = process.argv.includes('verbose');
+const seedArg = process.argv.find(a=>a.startsWith('--seed='));
+const seed = seedArg ? Number(seedArg.slice(7)) : 20261226;
+let rng=(seed>>>0)||1;
+Math.random=()=>{rng^=rng<<13;rng^=rng>>>17;rng^=rng<<5;return (rng>>>0)/4294967296;};
+console.log('  测试种子: '+seed);
 for (let i = 1; i <= N; i++) {
   let r;
   try { r = await oneBattle(); }
   catch (e) { stat.异常++; anomalies.push(`#${i} 抛异常: ${e && e.message}`); continue; }
   const aAlive = r.a.currentHp > 0, bAlive = r.b.currentHp > 0;
-  if (r.timedOut) { stat.未结束++; anomalies.push(`#${i} 未在 4s 内结束（可能死循环）`); }
+  if (r.timedOut) { stat.未结束++; anomalies.push(`#${i} 未在 8s 内结束（可能死循环）`); }
   else if (!aAlive && !bAlive) stat.双亡++;
-  else if (aAlive && bAlive) stat.未结束++;
+  else if (aAlive && bAlive) { stat.未结束++; anomalies.push(`#${i} 达到 100 回合仍存活（HP ${r.a.currentHp}/${r.b.currentHp}）`); }
   else if (aAlive) stat.A胜++; else stat.B胜++;
 
   const bad = r.logs.filter((l) => /NaN|undefined|null|Infinity/.test(l));
   if (bad.length) anomalies.push(`#${i} 日志出现 NaN/undefined (${bad.length} 条): ${bad[0].slice(0, 80)}`);
   const last = r.logs.slice(-3).join(' | ');
-  console.log(`#${String(i).padStart(2)} ${r.timedOut ? 'TIMEOUT' : (aAlive ? 'A胜' : bAlive ? 'B胜' : '双亡')}  turns=${r.turns}  A_HP=${r.a.currentHp} B_HP=${r.b.currentHp}  末尾: ${last.slice(0, 80)}`);
+  console.log(`#${String(i).padStart(2)} ${r.timedOut ? 'TIMEOUT' : (aAlive && bAlive ? '未结束' : aAlive ? 'A胜' : bAlive ? 'B胜' : '双亡')}  turns=${r.turns}  A_HP=${r.a.currentHp} B_HP=${r.b.currentHp}  末尾: ${last.slice(0, 80)}`);
 }
 
 console.log('\n=== 汇总 (' + N + ' 场镜像战) ===');

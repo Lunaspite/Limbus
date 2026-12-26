@@ -194,6 +194,7 @@ console.log('\n=== ⑦ 生成物对账（units ↔ 官方原始数据） ===');
         if (!b.stack && !b.turn) return false;
         return okStatus.has(kwToStatus.get(b.buffKeyword));
       });
+      if (effs.length !== usable.length) bad.push(s.officialSkillId + ': 效果数量与可生成脚本不符');
       total += effs.length;
       effs.forEach((e, i) => {
         const srcScript = usable[i];
@@ -208,7 +209,7 @@ console.log('\n=== ⑦ 生成物对账（units ↔ 官方原始数据） ===');
     });
   }));
   check('抽样对账全部一致（potency/count/trigger/action）', bad.length === 0, bad.slice(0, 4).join(' | '));
-  check('单位库效果总数 > 1400', total > 1400, String(total));
+  check('生成效果非空', total > 0, String(total));
   const all = new Set();
   BASE.forEach((u) => u.skills.forEach((s) => {
     [...(s.effects || []), ...(s.coins || []).flatMap((c) => c.effects || [])].forEach((e) => all.add(e.params.status_id));

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10232e">
+<title>回合 · 规则工作台</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script defer src="core.js"></script>
+<script defer src="packs.js"></script>
+<script defer src="ui.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">◇</span><span>回合<span class="brand-sub">规则工作台</span></span></a>
+  <nav aria-label="工作区"><button type="button" data-view="battle" aria-current="page">战斗实验</button><button type="button" data-view="editor">规则编辑</button><button type="button" data-view="story">叙事实例</button></nav>
+  <a class="legacy" href="../index.html">旧版实验台 ↗</a>
+</header>
+<main>
+  <div class="workspace-title"><div><p class="eyebrow">可配置回合制规则引擎</p><h1 id="page-title">战斗实验</h1><p id="page-description">选择规则包，配置行动并观察每一次规则结算。</p></div><div class="pack-control"><label for="pack-select">当前规则包</label><select id="pack-select"><option value="expedition">雾港远征</option><option value="story">灯塔下的回声</option><option value="custom">自定义规则包</option></select><span id="pack-status" role="status">本地运行 · 无需联网</span></div></div>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <section id="battle-view" aria-label="战斗实验">
+    <div class="battle-grid"><div class="battle-main">
+      <section class="panel arena"><header class="panel-head"><div><p class="eyebrow">战斗现场</p><h2 id="battle-name"></h2></div><div class="round-counter"><span>回合</span><strong id="round-number">01</strong><span id="battle-phase"></span></div></header><div id="teams" class="teams"></div></section>
+      <section class="panel command"><header class="panel-head"><div><p class="eyebrow">行动指令</p><h2 id="actor-name">等待行动</h2></div><span id="actor-resource" class="muted"></span></header><div id="skills" class="skill-grid"></div><div class="command-footer"><label>行动目标<select id="target-select"></select></label><button id="step-btn" class="primary" type="button">执行行动</button><button id="wait-btn" type="button">等待</button></div></section>
+    </div><aside class="panel log-panel"><header class="panel-head"><div><p class="eyebrow">事件流水</p><h2>战斗记录</h2></div><button id="log-export" type="button" class="small">导出</button></header><div id="log" class="log" role="log" aria-live="off" tabindex="0"></div><div class="control-bar"><label>随机种子<input id="seed" type="number" value="42" step="1"></label><button id="reset-btn" type="button">重新开始</button><button id="auto-btn" type="button" class="primary">自动推进</button><button id="finish-btn" type="button">模拟至结束</button></div></aside></div>
+  </section>
+  <section id="editor-view" hidden>
+    <div class="editor-grid"><aside class="panel editor-sidebar"><h2>规则模块</h2><div id="editor-nav"></div><div class="editor-file"><button id="import-btn" type="button">导入 JSON</button><input id="file-input" type="file" accept=".json,application/json" hidden><button id="export-btn" type="button">导出 JSON</button><button id="draft-reset" type="button">放弃草稿</button></div></aside><section class="panel editor-panel"><header class="panel-head"><div><p class="eyebrow">数据建模</p><h2 id="edit-heading"></h2></div><button class="primary" id="apply-btn" type="button">校验并应用</button></header><div id="editor-form"></div></section></div>
+  </section>
+  <section id="story-view" hidden><section class="panel story-panel"><div class="story-illustration" aria-hidden="true"><div class="lightbeam"></div><div class="lighthouse"></div><div class="sea"></div></div><div class="story-copy"><p class="eyebrow">互动叙事 · 原创实例</p><h2 id="story-title"></h2><p id="story-text"></p><button id="story-start" class="primary" type="button">进入遭遇</button><p id="story-result" class="story-result" role="status"></p></div></section><p class="footnote">叙事页面直接使用同一规则内核，战斗结果决定结局；不需要另一套战斗逻辑。</p></section>
+</main>
+<footer>纯前端 · 数据驱动 · 离线可用 <span>规则包格式 v1</span></footer>
+</body></html>

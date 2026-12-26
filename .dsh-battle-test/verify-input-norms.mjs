@@ -71,6 +71,7 @@ const typeOf = (a) => {
 const violations = inputTags.filter((t) => {
   const ty = typeOf(t.attrs);
   if (VALUE_TYPES.includes(ty)) return false;              // 数值/开关/文件 —— 合规
+  if (ty === 'search' && t.file === 'js/sd_picker.js' && t.attrs.includes('id="sd-kw"')) return false; // library filter, not rule parameter
   if (/\blist\s*=/.test(t.attrs)) return false;            // datalist → 名字候选
   if (TEXT_WHITELIST.some((w) => t.attrs.includes(w))) return false;
   return true;

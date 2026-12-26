@@ -222,7 +222,8 @@ console.log('\n=== ⑨ 覆盖台账：无立绘的 12 个教程人格 ===');
   const units = sandbox.window.OFFICIAL_UNIT_BASELINE || [];
   const imported = new Set(units.map((u) => String(u.officialId)));
   const inUnits = miss.filter((id) => imported.has(String(id)));
-  check('缺立绘的人格确实被导入（所以更需要 UI 回退）', inUnits.length === miss.length, `${inUnits.length}/${miss.length}`);
+  const excluded = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/official/maps/excluded-personas.json'))).ids.map(x => String(x.officialId)));
+  check('缺立绘条目明确排除且不在基线', inUnits.length === 0 && miss.every(id => excluded.has(String(id))));
   check('没有用占位图冒充（manifest 里没有 placeholder 类别）', !m.entries.some((e) => /placeholder/i.test(e.rel)));
 }
 
