@@ -57,3 +57,7 @@ console.log(result.units, result.log, result.runtime);
 ## 测试
 
 在仓库根目录运行 `npm ci`、`npm test`。单独运行新内核测试：`node .dsh-battle-test/verify-generic-engine.mjs`。旧版验证仍保留；基础内核独立门禁不要求加载旧版数据。完整规则专项测试为 `verify-legacy-profile*.mjs`，由全量门禁自动发现。
+
+### 2026-12-28 验收修复
+
+完整配置档对单位、技能核心数值及已知状态引用做额外校验；初始状态须引用已登记状态。若共享结算程序抛出异常、报告回合错误或产生非有限生命/理智值，回合恢复到声明前的完整 checkpoint（包括随机数、日志、资源与状态引用），并报告失败，可重新结算。基础模式也对单次 step / auto 建立事务边界。该检查不改变已有规则包格式，不宣称覆盖所有扩展字段的业务语义。

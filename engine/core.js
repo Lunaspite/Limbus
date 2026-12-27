@@ -101,7 +101,13 @@
     }
     function current(){return state.phase==='active'?get(state.order[state.index]):null;}
     function legal(){const u=current();return u?u.skills.filter(s=>skills.get(s).cost<=u.resource):[];}
-    function step(skillId,targetId) {
+    function atomic(run) {
+      const checkpoint=clone(state), previousRng=rng;
+      try{return run();}
+      catch(error){Object.assign(state,checkpoint);rng=previousRng;throw error;}
+    }
+    function step(skillId,targetId) {return atomic(()=>executeStep(skillId,targetId));}
+    function executeStep(skillId,targetId) {
       const u=current();if(!u)fail('行动','战斗已结束');
       const target=targetId==null?null:get(targetId);
       if(targetId!=null&&(!target||!target.hp))fail('行动','目标不可用');
@@ -112,7 +118,7 @@
       if(u.hp>0){if(skill&&u.resource>=skill.cost){u.resource-=skill.cost;record('action',u.name+' 使用 '+skill.name);for(const e of skill.effects)apply(e,u,target);}else record('action',u.name+' 等待');hooks(u,'afterAction');}
       advance();return snapshot();
     }
-    function auto(){const u=current();if(!u)return snapshot();const ids=legal();const pick=ids.length?ids[random(ids.length)]:null;return step(pick);}
+    function auto(){return atomic(()=>{const u=current();if(!u)return snapshot();const ids=legal();const pick=ids.length?ids[random(ids.length)]:null;return executeStep(pick);});}
     function snapshot(){return clone({...state,current:current()?.id||null,legal:legal(),seed:initialSeed});}
     begin();
     return Object.freeze({snapshot,step,auto});

@@ -39,6 +39,30 @@
       c.conds.forEach((v,i)=>checkCondition(v,path+'.conds.'+i));
     }
   }
+  // Clone the whole mutable runtime graph, retaining cycles and callable host helpers.
+  function checkpoint(value, seen=new Map()){
+    if(value===null||typeof value!=='object')return value;
+    if(seen.has(value))return seen.get(value);
+    const copy=Array.isArray(value)?[]:value instanceof Map?new Map():Object.create(Object.getPrototypeOf(value));
+    seen.set(value,copy);
+    if(value instanceof Map){for(const [k,v] of value)copy.set(checkpoint(k,seen),checkpoint(v,seen));}
+    else for(const [k,v] of Object.entries(value))Object.defineProperty(copy,k,{value:checkpoint(v,seen),writable:true,enumerable:true,configurable:true});
+    return copy;
+  }
+  const finite=(value,path,min=-Infinity,max=Infinity)=>{
+    if((typeof value!=='number'&&!(typeof value==='string'&&value.trim()!==''))||!Number.isFinite(Number(value))||Number(value)<min||Number(value)>max)bad(path,'需要有效数值');
+  };
+  function checkReferences(x,path,known){
+    if(!x||typeof x!=='object')return;
+    for(const [k,v] of Object.entries(x)){
+      const q=path+'.'+k;
+      if(/^(?:.*_)?status_id(?:_[ab])?$/.test(k)&&v!==undefined&&v!==null&&v!==''){
+        if(typeof v!=='string'||!known.has(v))bad(q,'未知状态 '+v);
+      }
+      if(k==='to_id'&&typeof v==='string'&&v&&!known.has(v))bad(q,'未知状态 '+v);
+      checkReferences(v,q,known);
+    }
+  }
   function validate(input){
     if(!input||typeof input!=='object'||Array.isArray(input))bad('规则包','需要对象');
     walk(input,'规则包');
@@ -48,10 +72,13 @@
     if(!Array.isArray(p.units)||!p.units.length||p.units.length>1000)bad('units','需要 1–1000 个单位模板');
     p.units.forEach((u,i)=>{
       if(!u||typeof u.name!=='string'||!u.name.trim()||!Array.isArray(u.skills))bad('units.'+i,'单位须包含 name 与 skills');
+      for(const k of ['baseHp','hpGrowth','speedMinBase','speedMaxBase','level','offenseOffset','defenseVar'])if(own(u,k))finite(u[k],'units.'+i+'.'+k,['baseHp','speedMinBase','speedMaxBase','level'].includes(k)?0:-Infinity);
+      if(u.speedMinBase!=null&&u.speedMaxBase!=null&&Number(u.speedMinBase)>Number(u.speedMaxBase))bad('units.'+i,'最低速度大于最高速度');
       if(u.skills.length>200)bad('units.'+i,'技能过多');
       u.skills.forEach((s,j)=>{
         if(!s||typeof s.name!=='string')bad('units.'+i+'.skills.'+j,'技能须有名称');
         if(s.type!==undefined&&!own(SKILL_TYPES,s.type))bad('units.'+i+'.skills.'+j,'未知技能类型 '+s.type);
+        for(const k of ['basePower','coinPower','attackWeight','ammoCost'])if(own(s,k))finite(s[k],'units.'+i+'.skills.'+j+'.'+k);
         if(s.coinCount!==undefined&&(!Number.isInteger(Number(s.coinCount))||Number(s.coinCount)<0||Number(s.coinCount)>100))bad('coinCount','硬币数必须为 0–100');
       });
     });
@@ -61,13 +88,25 @@
       const seen=new Set();
       p[k].forEach((v,i)=>{if(!v||typeof v.id!=='string'||!v.id.trim()||forbidden.has(v.id)||seen.has(v.id))bad(k+'.'+i,'ID 无效或重复');seen.add(v.id);});
     }
+    const known=new Set([...vocabulary.statusIds,...p.statuses.map(x=>x.id)]);
+    checkReferences(p.units,'units',known);checkReferences(p.statuses,'statuses',known);
     p.name=p.name||'兼容规则实验';p.maxRounds=p.maxRounds??100;
     if(!Number.isInteger(p.maxRounds)||p.maxRounds<1||p.maxRounds>500)bad('maxRounds','需要 1–500 的整数');
     p.roster=p.roster??{ally:[{unit:0}],enemy:[{unit:Math.min(1,p.units.length-1)}]};
     for(const side of ['ally','enemy']){
       const entries=p.roster[side];
       if(!Array.isArray(entries)||!entries.length||entries.length>20)bad('roster.'+side,'需要 1–20 个出战单位');
-      entries.forEach((e,i)=>{if(!e||!Number.isInteger(e.unit)||!p.units[e.unit])bad('roster.'+side+'.'+i,'单位索引无效');});
+      entries.forEach((e,i)=>{
+        const at='roster.'+side+'.'+i;
+        if(!e||!Number.isInteger(e.unit)||!p.units[e.unit])bad(at,'单位索引无效');
+        if(e.initial){
+          for(const k of ['currentHp','currentSp'])if(own(e.initial,k))finite(e.initial[k],at+'.initial.'+k,k==='currentHp'?0:-45,k==='currentSp'?45:Infinity);
+          for(const k of ['statuses','nextTurnStatuses'])if(own(e.initial,k)){
+            const states=e.initial[k];if(!states||typeof states!=='object'||Array.isArray(states))bad(at+'.'+k,'需要状态对象');
+            for(const [id,st] of Object.entries(states)){if(!known.has(id))bad(at+'.'+k,'未知状态 '+id);if(!st||typeof st!=='object')bad(at+'.'+k+'.'+id,'需要状态数值');for(const axis of ['count','potency'])if(own(st,axis))finite(st[axis],at+'.'+k+'.'+id+'.'+axis,0);}
+          }
+        }
+      });
     }
     return p;
   }
@@ -158,23 +197,28 @@
       if(!commands||typeof commands!=='object'||Array.isArray(commands))bad('行动','需要单位 ID 到指令的映射');
       const next=new Map();
       for(const [id,command] of Object.entries(commands))next.set(id,normalized(id,command));
-      // Validate the entire plan before touching combat state.
+      // Validate the entire plan before touching combat state, then checkpoint the complete graph.
+      const saved=checkpoint(s);
       for(const u of all().filter(alive)){const command=next.get(u._compatId)||s.plans.get(u._compatId)||{skill:null,target:null};u._selectedSkill=command.skill;u._selectedTarget=command.target;}
       s.plans.clear();s.busy=true;s.round++;s.error=null;
       const exit=enter(s);
-      try{await root.startCombat();if(s.error)throw Error(s.error);}
-      catch(e){s.error=e.message;s.phase='error';throw e;}
-      finally{exit();s.busy=false;}
+      try{await root.startCombat();if(s.error)throw Error(s.error);
+        if(!all().every(u=>Number.isFinite(u.currentHp)&&Number.isFinite(u.hp)&&Number.isFinite(u.currentSp)))throw Error('结算产生无效生命值或理智值');
+      }catch(e){
+        exit();Object.assign(s,saved);throw Error('本回合已回滚：'+e.message,{cause:e});
+      }
+      exit();s.busy=false;
       const a=s.ally.some(alive),b=s.enemy.some(alive);
       if(!a||!b||s.round>=p.maxRounds){s.phase='ended';s.winner=a&&!b?'ally':b&&!a?'enemy':null;}
       return snapshot();
     }
     async function step(skillIdOrNull,targetId){
+      if(s.busy||owner)bad('行动','正在执行其他回合');
       const state=snapshot();if(!state.current)bad('行动','没有待声明的单位');
       // null is explicit wait; undefined invokes the original default selection.
       const c=normalized(state.current,{skill:skillIdOrNull===null?-1:skillIdOrNull,target:targetId});
       s.plans.set(state.current,c);
-      if(all().filter(alive).every(u=>s.plans.has(u._compatId)))return round();
+      if(all().filter(alive).every(u=>s.plans.has(u._compatId))){try{return await round();}catch(e){s.plans.delete(state.current);throw e;}}
       return snapshot();
     }
     return Object.freeze({snapshot,step,round,auto:()=>round(),exportPack:()=>clone(p)});
