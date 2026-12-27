@@ -131,6 +131,7 @@ window.renderTeamSide = function(side) {
     const enemyTeam = side === 'ally' ? (window.enemyTeam || []) : (window.allyTeam || []);
     if (!container) return;
 
+    const rules = window.getBattleRules ? window.getBattleRules() : {clash:true,hitMode:'coins',multiTarget:true};
     let html = '';
     if (team.length === 0) {
         html += `<div class="empty-hint">${window.icon('users')}上方选择框添加单位</div>`;
@@ -172,8 +173,9 @@ window.renderTeamSide = function(side) {
         if (unit.skills && unit.skills.length > 0) {
             skillOpts += unit.skills.map((s, si) => {
                 const egoMark = s.type==='ego' ? ' [EGO]' : '';
-                const wMark = (s.attackWeight||1) > 1 ? ` W${s.attackWeight}` : '';
-                return `<option value="${si}" ${unit._selectedSkill===si?'selected':''}>${s.name} (基础${s.basePower}${(s.coins||[]).some(c=>c&&c.coinType==='minus')?'-':'+'}硬币${s.coinPower}×${s.coinCount})${egoMark}${wMark}</option>`;
+                const wMark = rules.multiTarget && (s.attackWeight||1) > 1 ? ` W${s.attackWeight}` : '';
+                const powerText = rules.hitMode === 'single' ? `基础${s.basePower} · 单次` : `基础${s.basePower}${(s.coins||[]).some(c=>c&&c.coinType==='minus')?'-':'+'}硬币${s.coinPower}×${s.coinCount}`;
+                return `<option value="${si}" ${unit._selectedSkill===si?'selected':''}>${s.name} (${powerText})${egoMark}${wMark}</option>`;
             }).join('');
         }
 
@@ -202,7 +204,7 @@ window.renderTeamSide = function(side) {
             const iTargetIt = (mySel === undefined || mySel === null)
                 ? (getUnitTarget(unit, oppTeamArr) === eu)
                 : (oppTeamArr[mySel] === eu);
-            if (iTargetIt && !clashPair) {
+            if (rules.clash && iTargetIt && !clashPair) {
                 const mySkill = getTeamSkill(unit);
                 const itsSkill = getTeamSkill(eu);
                 const odds = window.estimateClashOdds(mySkill, unit, itsSkill, eu);
@@ -233,7 +235,7 @@ window.renderTeamSide = function(side) {
                 </div>
                 <div class="unit-selects">
                     <select onchange="setUnitSkill('${side}',${idx},this.value)" title="选择使用的技能">${skillOpts}</select>
-                    <select onchange="setUnitTarget('${side}',${idx},this.value)" title="指认攻击目标: 双方互相指认时触发拼点">${targetOpts}</select>
+                    <select onchange="setUnitTarget('${side}',${idx},this.value)" title="${rules.clash ? '指认攻击目标: 双方互相指认时触发拼点' : '选择本次技能目标'}">${targetOpts}</select>
                 </div>
                 <div class="unit-status-mini">${renderStatusChips(unit)}</div>
             </div>

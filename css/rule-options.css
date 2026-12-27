@@ -1,0 +1,25 @@
+.rule-options { margin: 8px 10px 0; border: 1px solid #51452f; border-radius: 5px; background: #15130f; color: #e7d8bb; }
+.rule-options > summary { cursor: pointer; padding: 11px 12px; font-weight: 700; color: #e8c784; }
+.rule-current { float: right; max-width: 67%; font-size: .76rem; font-weight: 400; color: #d3c3a4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rule-content { padding: 10px 12px 13px; border-top: 1px solid #3e3526; }
+.rule-preset-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.rule-preset-row label { font-weight: 600; font-size: .8rem; }
+.rule-preset-row select { flex: 1; min-width: 160px; }
+.rule-content select,.rule-content button { background: #252117; border: 1px solid #6d5a36; border-radius: 4px; color: #f0dfb9; padding: 8px; font: inherit; font-size: .82rem; }
+.rule-content button { cursor: pointer; }
+.rule-content button:hover { border-color: #e8c784; }
+.rule-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.rule-grid label { display: flex; flex-direction: column; gap: 5px; font-size: .8rem; color: #d8cfbc; padding: 8px; border: 1px solid #362e23; background: #1b1914; border-radius: 4px; }
+.rule-grid label.rule-switch { flex-direction: row; align-items: center; min-height: 40px; }
+.rule-switch input { width: 17px; height: 17px; accent-color: #cfaf6c; flex-shrink: 0; }
+.rule-description { color: #efcb85; font-size: .81rem; margin: 12px 0 5px; line-height: 1.5; }
+.rule-note { font-size: .74rem; color: #aaa295; margin: 4px 0 10px; line-height: 1.5; }
+.rule-secondary { color: #b7a17a; font-size: .76rem; text-decoration: none; }
+.rule-content :disabled { opacity: .55; cursor: not-allowed; }
+#battlefield.rules-no-coins #coin-bar { display: none !important; }
+#battlefield.rules-no-clash #clash-panel { display: none !important; }
+@media (max-width: 440px) { .rule-grid { grid-template-columns: 1fr; } .rule-preset-row button { flex-basis: 100%; } }
+
+#battlefield.rules-no-clash .clash-ribbon,
+#battlefield.rules-no-morale .sp-orb,
+#battlefield.rules-no-threshold .hp-tick { display: none !important; }

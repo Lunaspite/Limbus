@@ -2524,6 +2524,7 @@ window.addStatusNext = function(unit, id, pot, count) {
     }
 }
 window.adjustSP = function(unit, amount, opts = {}) {
+    if (window.getBattleRules && !window.getBattleRules().moraleSystem) return;
     if(!unit || unit.type === 'ABNO' || unit.currentHp <= 0) return; // ★★★ 阵亡/异想体不受SP影响 ★★★
     amount = Math.round(amount);
     if(amount === 0) return;
@@ -2663,6 +2664,7 @@ window.getPanicType = function(unit) {
 
 /** 当前档位: 'panic' | 'low' | null */
 window.panicLevelOf = function(unit) {
+    if (window.getBattleRules && !window.getBattleRules().moraleSystem) return null;
     if (!unit || !unit.statuses) return null;
     if (unit.statuses.panic_full) return 'panic';
     if (unit.statuses.panic_low) return 'low';
@@ -2736,6 +2738,7 @@ window.setPanicType = function(unit, newType) {
  * @param level 'low' (士气低落, ≤-20) 或 'panic' (陷入恐慌, =-45)
  */
 window.applyPanicState = function(unit, level) {
+    if (window.getBattleRules && !window.getBattleRules().moraleSystem) return;
     if (!unit || unit.type === 'ABNO') return;                 // 异想体豁免
     const info = (typeof PANIC_LEVELS !== 'undefined') ? PANIC_LEVELS[level] : null;
     if (!info) return;
@@ -3427,7 +3430,7 @@ window.executeAction = function(evt, u, target, context = {}) {
             const aff = p.affinity || 'gluttony';
             const victim = (p.target === 'target' && target) ? target : u;
             let rv = 1.0;
-            if (victim && victim.sinResistances && victim.sinResistances[aff] !== undefined) rv = victim.sinResistances[aff];
+            if ((!window.getBattleRules || window.getBattleRules().affinityResistance) && victim && victim.sinResistances && victim.sinResistances[aff] !== undefined) rv = victim.sinResistances[aff];
             const mult = rv > 1 ? rv - 1 : (rv > 0 ? (rv - 1) * 0.5 : -0.5);
             let sd = Math.round(raw * (1 + mult));
             if (sd < 0) sd = 0;
@@ -3439,6 +3442,7 @@ window.executeAction = function(evt, u, target, context = {}) {
             break;
         }
         case 'set_sp': {
+            if (window.getBattleRules && !window.getBattleRules().moraleSystem) break;
             const sv = calc('value');
             const kind = p.kind || 'forced';
             // 直接设定: 绕过调整量的倍率/下限, 但仍遵守上限与-45下限
@@ -3786,9 +3790,9 @@ window.executeAction = function(evt, u, target, context = {}) {
                 const SIN_KEYS = ['wrath','lust','sloth','gluttony','gloom','pride','envy'];
                 let rv = 1.0;
                 if (SIN_KEYS.includes(p.dmg_type)) {
-                    rv = (target.sinResistances && target.sinResistances[p.dmg_type] !== undefined) ? target.sinResistances[p.dmg_type] : 1.0;
+                    rv = ((!window.getBattleRules || window.getBattleRules().affinityResistance) && target.sinResistances && target.sinResistances[p.dmg_type] !== undefined) ? target.sinResistances[p.dmg_type] : 1.0;
                 } else {
-                    rv = (target.resistances && target.resistances[p.dmg_type] !== undefined) ? target.resistances[p.dmg_type] : 1.0;
+                    rv = ((!window.getBattleRules || window.getBattleRules().physicalResistance) && target.resistances && target.resistances[p.dmg_type] !== undefined) ? target.resistances[p.dmg_type] : 1.0;
                 }
                 dmg *= rv;
             }

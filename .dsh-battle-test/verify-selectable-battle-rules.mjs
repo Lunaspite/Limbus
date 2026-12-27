@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+// 全流程测试，使用自主编写的中立技能数据，避免依赖任何特定角色。
+const errors=[], logs=[], events=[];
+const ctx={console:{log(){},warn(){},error(e){errors.push(String(e));}},document:{getElementById(){return null;}},localStorage:{getItem(){return null;},setItem(){},removeItem(){}}};
+ctx.window=ctx;vm.createContext(ctx);
+for(const f of ['js/constants.js','js/core_logic.js','js/battle_system.js']) vm.runInContext(fs.readFileSync(f,'utf8'),ctx,{filename:f});
+ctx.sleep=()=>Promise.resolve();ctx.icon=()=>'';ctx.clearLog=()=>{};ctx.log=(m)=>logs.push(m);
+for(const k of ['clashPanelStart','clashPanelRound','clashPanelCoinLoss','clashPanelEnd','updateBattleUI','saveTeamsState'])ctx[k]=()=>{};
+const baseTrigger=ctx.triggerEvents;
+ctx.triggerEvents=(trigger,...args)=>{events.push(trigger);return baseTrigger(trigger,...args);};
+vm.runInContext('Math.random=()=>0.01',ctx);
+const make=(name,power,speed,damageType='blunt')=>({
+ name,type:'ABNO',level:1,baseHp:200,hpGrowth:1,speedMin:speed,speedMax:speed,
+ offenseOffset:0,defenseVar:0,resistances:{blunt:1,pierce:1,slash:1},
+ sinResistances:{wrath:1},staggerThresholds:[],passives:[],
+ skills:[{name:'试验攻击',type:'attack',subtype:'normal',dmgType:damageType,affinity:'wrath',basePower:power,coinPower:3,coinCount:3,effects:[],
+ coins:[{coinType:'plus',effects:[]},{coinType:'plus',effects:[]},{coinType:'plus',effects:[]}]}]
+});
+const state=()=>JSON.parse(JSON.stringify(ctx.getBattleRules()));
+const full=state();
+function setup(a=make('A',10,5),b=make('B',7,3)){
+ logs.length=events.length=errors.length=0;
+ ctx.unitDatabase=[a,b];ctx.allyTeam=[];ctx.enemyTeam=[];
+ const x=ctx.addToTeam('ally',0),y=ctx.addToTeam('enemy',1);
+ x._selectedSkill=y._selectedSkill=0;
+ x._selectedTarget=y._selectedTarget=0;
+ return [x,y];
+}
+async function round(){await ctx.startCombat();assert.deepEqual(errors,[]);assert.ok(!logs.some(x=>/NaN|异常/.test(x)));assert.equal(ctx.isBattleRoundRunning(),false);}
+assert.equal(full.clash,true);assert.equal(full.hitMode,'coins');
+let [a,b]=setup();let hp=b.currentHp;await round();
+assert.ok(events.includes('on_clash_win'));assert.ok(b.currentHp<hp);assert.equal(a.currentHp,a.hp);
+const original=JSON.stringify(ctx.unitDatabase);
+ctx.setBattleRules({...full,clash:false});[a,b]=setup();await round();
+assert.ok(!events.includes('on_clash_start'));assert.ok(events.includes('on_coin_toss'));assert.ok(a.currentHp<a.hp && b.currentHp<b.hp);
+ctx.setBattleRules(ctx.getBattleRulePresets().classic);[a,b]=setup();await round();
+assert.ok(!events.includes('on_clash_start') && !events.includes('on_coin_toss') && !events.includes('on_heads_hit') && !events.includes('on_tails_hit') && !events.includes('on_last_coin'));
+assert.equal(events.filter(x=>x==='on_hit').length,2);assert.equal(a.hp-a.currentHp,7);assert.equal(b.hp-b.currentHp,10);
+assert.equal(a.skills[0].coinCount,3);assert.equal(JSON.stringify(ctx.unitDatabase),original);
+ctx.setBattleRules({...ctx.getBattleRulePresets().classic,order:'enemyFirst'});[a,b]=setup();await round();assert.ok(logs.find(x=>x.includes('◆')).includes('B'));
+ctx.setBattleRules({...ctx.getBattleRulePresets().classic,order:'allyFirst'});[a,b]=setup(make('A',10,1),make('B',7,6));await round();assert.ok(logs.find(x=>x.includes('◆')).includes('A'));
+ctx.setBattleRules({...ctx.getBattleRulePresets().classic,physicalResistance:true});const resistant=make('B',7,3);resistant.resistances.blunt=2;[a,b]=setup(make('A',10,5),resistant);await round();assert.equal(b.hp-b.currentHp,20);
+ctx.setBattleRules({...ctx.getBattleRulePresets().classic,physicalResistance:false});[a,b]=setup(make('A',10,5),resistant);await round();assert.equal(b.hp-b.currentHp,10);
+ctx.setBattleRules({...full,hitMode:'fixed',clash:false});vm.runInContext('Math.random=()=>0.99',ctx);[a,b]=setup();await round();assert.equal(b.hp-b.currentHp,48);
+ctx.setBattleRules({...full,hitMode:'single',clash:true});assert.equal(state().clash,false);
+ctx.setBattleRules({hitMode:'bad',order:'bad',clash:'bad'});assert.deepEqual(state(),full);
+ctx.setBattleRules(full);vm.runInContext('Math.random=()=>0.01',ctx);[a,b]=setup();await round();assert.ok(events.includes('on_clash_win'));assert.ok(events.includes('on_coin_toss'));
+console.log('PASS: 完整默认、禁用拼点、单击及触发器、规则恢复、阵营先手、抗性、固定多段、输入验证、原数据不变');
