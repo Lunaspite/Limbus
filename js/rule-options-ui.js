@@ -41,6 +41,7 @@
         battlefield.classList.toggle('rules-no-clash', !rules.clash);
         battlefield.classList.toggle('rules-no-morale', !rules.moraleSystem);
         battlefield.classList.toggle('rules-no-threshold', !rules.thresholdStagger);
+        battlefield.classList.toggle('rules-no-affinity-resources', !rules.affinityResources);
         const start = document.getElementById('start-round-btn');
         start.disabled = running;
         start.textContent = running ? '回合结算中…' : rules.clash ? '开始拼点' : '执行回合';

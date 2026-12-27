@@ -48,4 +48,16 @@ ctx.setBattleRules({...full,hitMode:'fixed',clash:false});vm.runInContext('Math.
 ctx.setBattleRules({...full,hitMode:'single',clash:true});assert.equal(state().clash,false);
 ctx.setBattleRules({hitMode:'bad',order:'bad',clash:'bad'});assert.deepEqual(state(),full);
 ctx.setBattleRules(full);vm.runInContext('Math.random=()=>0.01',ctx);[a,b]=setup();await round();assert.ok(events.includes('on_clash_win'));assert.ok(events.includes('on_coin_toss'));
+// 单段模式主动调用硬币动作仍被拦截；不得因为单段的兼容上下文而误触首/末枚条件。
+ctx.setBattleRules(ctx.getBattleRulePresets().classic);[a,b]=setup();
+assert.equal(ctx.checkCondition({type:'coin_is_first',op:'==',value:1},0,0,a,b,{coin_index:0,first_coin_index:0}),false);
+ctx.executeAction({trigger:'on_use',action:'make_all_coins_indestructible',params:{}},a,b,{});
+assert.ok(a.skills[0].coins.every(c=>!c.isIndestructible));
+a.type='SINNER'; a.currentSp=0; ctx.adjustSP(a,10);assert.equal(a.currentSp,0);
+ctx.setBattleRules({...full,clash:false});ctx.adjustSP(a,10);assert.equal(a.currentSp,10);
+ctx.setBattleRules(ctx.getBattleRulePresets().classic);[a,b]=setup();await round();
+assert.equal(ctx.battleGlobals.allySinResources.wrath,0);assert.equal(ctx.battleGlobals.enemySinResources.wrath,0);
+ctx.setBattleRules({...full,clash:false});[a,b]=setup();await round();assert.equal(ctx.battleGlobals.allySinResources.wrath,1);
+ctx.setBattleRules({...ctx.getBattleRulePresets().classic,criticalHits:false});[a,b]=setup();a.statuses.poise={potency:20,count:3};await round();assert.equal(b.hp-b.currentHp,10);
+ctx.setBattleRules({...ctx.getBattleRulePresets().classic,criticalHits:true});[a,b]=setup();a.statuses.poise={potency:20,count:3};await round();assert.equal(b.hp-b.currentHp,12);
 console.log('PASS: 完整默认、禁用拼点、单击及触发器、规则恢复、阵营先手、抗性、固定多段、输入验证、原数据不变');

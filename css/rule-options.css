@@ -23,3 +23,5 @@
 #battlefield.rules-no-clash .clash-ribbon,
 #battlefield.rules-no-morale .sp-orb,
 #battlefield.rules-no-threshold .hp-tick { display: none !important; }
+
+#battlefield.rules-no-affinity-resources .side-sin-bar { display: none !important; }

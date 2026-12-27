@@ -48,6 +48,7 @@
                     <label class="rule-switch"><input type="checkbox" data-rule="levelScaling">攻防等级差修正</label>
                     <label class="rule-switch"><input type="checkbox" data-rule="physicalResistance">物理类型抗性</label>
                     <label class="rule-switch"><input type="checkbox" data-rule="affinityResistance">属性抗性</label>
+                    <label class="rule-switch"><input type="checkbox" data-rule="affinityResources">属性团队资源获取与消耗</label>
                     <label class="rule-switch"><input type="checkbox" data-rule="thresholdStagger">生命阈值混乱</label>
                     <label class="rule-switch"><input type="checkbox" data-rule="criticalHits">暴击判定</label>
                     <label class="rule-switch"><input type="checkbox" data-rule="multiTarget">群体攻击容量</label>
@@ -155,7 +156,7 @@
     </script>
     <script src="js/constants.js?v=20260913c"></script>
     <script src="js/status-meta.js?v=20261022a"></script>
-    <script src="js/core_logic.js?v=20261228rules"></script>
+    <script src="js/core_logic.js?v=20261228rules2"></script>
     <script src="js/units_honglu.js?v=20260913c"></script>
     <script src="js/units_yukari.js?v=20260913c"></script>
     <!-- ★ 2026-11-09: 追加人格 Cinq协会 南部5科科长 堂吉诃德（10305，effects 补全版跨过基线空壳） -->
@@ -164,9 +165,9 @@
     <script src="js/units_official.js?v=20261018a"></script>
     <!-- ★ P4: 官方素材索引（立绘/技能图标/状态图标/技能框；路径由 manifest 生成，勿硬编码） -->
     <script src="js/official-assets.js?v=20261018a"></script>
-    <script src="js/battle_system.js?v=20261228rules"></script>
+    <script src="js/battle_system.js?v=20261228rules2"></script>
     <script src="js/coin-bar.js?v=20260913c"></script>   <!-- 硬币条可视化(纯渲染, 任务#13) -->
-    <script src="js/editor_system.js?v=20261228rules"></script>
+    <script src="js/editor_system.js?v=20261228rules2"></script>
     <script src="js/music_player.js?v=20260913c"></script>
     <script src="js/main.js?v=20260913c"></script>
     <!-- ★ SD 挑图：点场面小人从 935 张官方素材（art/chibi 等）里挑，或上传本地图（2026-11-09） -->
@@ -175,6 +176,6 @@
     <!-- ★ chibi 人物主体包围盒（tools/official/build-chibi-box.mjs 生成）：站位框等比缩放用 -->
     <script src="js/official-chibi-box.js?v=20261206a"></script>
     <script src="js/stage_view.js?v=20261206a"></script>
-    <script src="js/rule-options-ui.js?v=20261228a"></script>
+    <script src="js/rule-options-ui.js?v=20261228b"></script>
 </body>
 </html>

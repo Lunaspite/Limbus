@@ -9,17 +9,17 @@ const BattleConfig = { CRIT_MULT: 1.2, DMG_PER_STACK: 0.10, MODIFIER_CAP: 1.0, C
 const FULL_BATTLE_RULES = Object.freeze({
     clash: true, hitMode: 'coins', order: 'randomSpeed',
     levelScaling: true, physicalResistance: true, affinityResistance: true,
-    thresholdStagger: true, moraleCoinBias: true, moraleSystem: true, criticalHits: true, multiTarget: true
+    thresholdStagger: true, moraleCoinBias: true, moraleSystem: true, criticalHits: true, multiTarget: true, affinityResources: true
 });
 const BATTLE_RULE_PRESETS = Object.freeze({
     full: FULL_BATTLE_RULES,
     sequential: Object.freeze({...FULL_BATTLE_RULES, clash: false, order: 'fixedSpeed'}),
     classic: Object.freeze({...FULL_BATTLE_RULES, clash: false, hitMode: 'single',
         order: 'fixedSpeed', levelScaling: false, affinityResistance: false,
-        thresholdStagger: false, moraleCoinBias: false, moraleSystem: false}),
+        thresholdStagger: false, moraleCoinBias: false, moraleSystem: false, affinityResources: false}),
     team: Object.freeze({...FULL_BATTLE_RULES, clash: false, hitMode: 'single',
         order: 'allyFirst', levelScaling: false, affinityResistance: false,
-        thresholdStagger: false, moraleCoinBias: false, moraleSystem: false})
+        thresholdStagger: false, moraleCoinBias: false, moraleSystem: false, affinityResources: false})
 });
 let selectedBattleRules = FULL_BATTLE_RULES;
 let activeBattleRules = null;

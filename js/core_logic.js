@@ -2469,13 +2469,14 @@ window.addGlobalResource = function(resourceId, value) {
     if (!window.battleGlobals) return;
     if (resourceId === 'bloodfeast') {
         window.battleGlobals.bloodfeast += (Number(value) || 0);
-    } else if (resourceId && window.battleGlobals.sinResources && resourceId in window.battleGlobals.sinResources) {
+    } else if ((!window.getBattleRules || window.getBattleRules().affinityResources) && resourceId && window.battleGlobals.sinResources && resourceId in window.battleGlobals.sinResources) {
         window.battleGlobals.sinResources[resourceId] = Math.min(99, Math.max(0, window.battleGlobals.sinResources[resourceId] + (Number(value) || 0)));
     }
 };
 
 // 技能使用后根据罪孽属性生成资源
 window.generateSinResource = function(skill, sinPool, unit) {
+    if (window.getBattleRules && !window.getBattleRules().affinityResources) return;
     if (!sinPool) return;
     if (skill && skill.affinity && sinPool[skill.affinity] !== undefined) {
         // ★★★ 官方: E.G.O资源获取量提升 — 使用技能时获得的资源+{0} ★★★
@@ -2486,6 +2487,7 @@ window.generateSinResource = function(skill, sinPool, unit) {
 
 // ★★★ 检查 EGO 罪孽资源消耗是否足够 ★★★
 window.checkSinCost = function(skill, teamSinResources) {
+    if (window.getBattleRules && !window.getBattleRules().affinityResources) return true;
     if (!skill || !skill.sinCost) return true; // 无消耗则通过
     if (!teamSinResources) return false;
     for (const [sinId, cost] of Object.entries(skill.sinCost)) {
@@ -2498,6 +2500,7 @@ window.checkSinCost = function(skill, teamSinResources) {
 
 // ★★★ 消耗罪孽资源 ★★★
 window.consumeSinCost = function(skill, teamSinResources) {
+    if (window.getBattleRules && !window.getBattleRules().affinityResources) return;
     if (!skill || !skill.sinCost || !teamSinResources) return;
     for (const [sinId, cost] of Object.entries(skill.sinCost)) {
         if (cost > 0) {
@@ -3005,6 +3008,10 @@ window._currentSkillOf = _currentSkillOf;
 window.checkCondition = function(condObj, count, potency, self, target, context) {
     if (!condObj || typeof condObj === 'string') return true; 
     context = context || {};
+    const ruleOptions = window.getBattleRules ? window.getBattleRules() : null;
+    if (ruleOptions && ruleOptions.hitMode === 'single' &&
+        ['coin_is_first','coin_is_last','coin_ammo_used','skill_uses_minus_coin'].includes(condObj.type)) return false;
+    if (ruleOptions && !ruleOptions.affinityResources && condObj.type === 'sin_resource') return false;
        let lhs = 0;
     // ★★★ 条件组合 (满足任一/全部) ★★★
     if (condObj.type === 'any') return (condObj.conds || []).some(c => window.checkCondition(c, count, potency, self, target, context));
@@ -3317,6 +3324,12 @@ window.triggerEvents = function(trigger, u, t, context = {}) {
 
 window.executeAction = function(evt, u, target, context = {}) {
     if (!evt) return;
+    const ruleOptions = window.getBattleRules ? window.getBattleRules() : null;
+    if (ruleOptions && ruleOptions.hitMode === 'single' &&
+        ['on_coin_toss','on_heads_hit','on_tails_hit','on_last_coin','on_reuse_hit'].includes(evt.trigger)) return;
+    if (ruleOptions && ruleOptions.hitMode === 'single' &&
+        ['mod_coin_power','mod_coin_dmg','set_coin_indestructible','make_all_coins_indestructible','make_all_coins_severed','trigger_reuse_coin','repeat_coin_effects'].includes(evt.action)) return;
+    if (ruleOptions && !ruleOptions.affinityResources && evt.action === 'consume_sin_resource') return;
     const p = evt.params || {};
 
     // ★★★ 通用次数限制: 每回合 / 每技能 (对应"[每回合最多N次]"类词条) ★★★
