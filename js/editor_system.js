@@ -98,45 +98,34 @@ window.spOrbSvg = function(sp) {
     </svg>`;
 }
 
-// 拼点胜率预估 (边狱巴士官方五档: 优势/有利/均势/不利/绝望)
-// 规则: 比较"我方最终威力区间[min,max]"与"敌方[min,max]" (含等级差、加减算硬币、守备等级)
-window.estimateClashOdds = function(mySkill, myUnit, targetSkill, targetUnit) {
-    if (!mySkill || !targetSkill) return null;
-    // 逐硬币区间: 加算硬币 [0,+p]; 减算硬币 [-p,+p] (反面回弹加威力)
-    const coinRange = (s) => {
-        let min = 0, max = 0;
-        const n = s.coinCount || 1;
-        for (let i = 0; i < n; i++) {
-            const c = s.coins && s.coins[i];
-            const p = (c && c.coinPower !== undefined) ? c.coinPower : (s.coinPower || 0);
-            if (c && c.coinType === 'minus') { min -= p; max += p; }
-            else { max += p; }
-        }
-        return { min: (s.basePower || 0) + min, max: (s.basePower || 0) + max };
-    };
-    const iAmDef = ['guard','counter'].includes(mySkill.type);
-    const foeDef = ['guard','counter'].includes(targetSkill.type);
-    // 我方等级贡献: 攻击技能=攻-敌防; 守备技能=防-敌攻
-    const myLvl = iAmDef
-        ? (myUnit.defenseLevel || 0) - (targetUnit.offenseLevel || 0)
-        : (myUnit.offenseLevel || 0) - (targetUnit.defenseLevel || 0);
-    const foeLvl = foeDef
-        ? (targetUnit.defenseLevel || 0) - (myUnit.offenseLevel || 0)
-        : (targetUnit.offenseLevel || 0) - (myUnit.defenseLevel || 0);
-    // 拼点威力提升/降低状态
-    const myClash = (window.getStatusPotency ? window.getStatusPotency(myUnit, 'clash_power_up') : 0)
-                  - (window.getStatusPotency ? window.getStatusPotency(myUnit, 'clash_power_down') : 0);
-    const foeClash = (window.getStatusPotency ? window.getStatusPotency(targetUnit, 'clash_power_up') : 0)
-                   - (window.getStatusPotency ? window.getStatusPotency(targetUnit, 'clash_power_down') : 0);
-    const my = coinRange(mySkill), foe = coinRange(targetSkill);
-    const myMin = my.min + myLvl + myClash, myMax = my.max + myLvl + myClash;
-    const foeMin = foe.min + foeLvl + foeClash, foeMax = foe.max + foeLvl + foeClash;
-
-    if (myMin >= foeMax) return { label: '优势', cls: 'odds-dominating' };
-    if (myMax > foeMax)  return { label: '有利', cls: 'odds-favored' };
-    if (myMax === foeMax) return { label: '均势', cls: 'odds-neutral' };
-    if (myMax > foeMin)  return { label: '不利', cls: 'odds-struggling' };
-    return { label: '绝望', cls: 'odds-hopeless' };
+// Read selections on a copy: getTeamSkill may advance a rotating skill group.
+function previewSlot(u,slot) {
+    const plan = slot ? (u._actionSlots?.[slot-1] || {}) :
+        {skill:u._selectedSkill,target:u._selectedTarget,targetSlot:u._selectedTargetSlot};
+    const skill=getTeamSkill({...u},plan.skill??null);
+    return {...plan,skill};
+}
+function slotChance(unit,slot,team,foes,rules) {
+    if (!rules.clash || unit.currentHp<=0 || unit.isStaggered || !window.estimateClashOdds) return '';
+    const mine=previewSlot(unit,slot);
+    if (!mine.skill) return '';
+    const foe=getUnitTarget(unit,foes,mine.target??null);
+    if (!foe || foe.isStaggered) return '';
+    const count=rules.multipleActions?window.getUnitActionSlotCount(foe):1;
+    for (let k=0;k<count;k++) {
+        if (rules.multipleActions && Number.isInteger(mine.targetSlot) && mine.targetSlot!==k) continue;
+        const opp=previewSlot(foe,k);
+        if (!opp.skill || getUnitTarget(foe,team,opp.target??null)!==unit) continue;
+        if (rules.multipleActions && Number.isInteger(opp.targetSlot) && opp.targetSlot!==slot) continue;
+        const attack=s=>['attack','ego'].includes(s.type);
+        if (!(attack(mine.skill) && (attack(opp.skill)||window.isDef(opp.skill)) ||
+            attack(opp.skill) && window.isDef(mine.skill))) continue;
+        const odds=window.estimateClashOdds(mine.skill,unit,opp.skill,foe);
+        if (!odds) return '<span class="clash-chance">胜率待定</span>';
+        const hint=(foe.displayName||foe.name)+(rules.multipleActions?' · 第'+(k+1)+'槽':'')+' · '+odds.title;
+        return `<span class="clash-chance ${odds.cls}" title="${hint}">${odds.conditional?'条件胜率':'胜率'} ${odds.label}</span>`;
+    }
+    return '';
 }
 
 function renderActionSlotExtras(unit, side, idx, enemies, rules) {
@@ -153,7 +142,7 @@ function renderActionSlotExtras(unit, side, idx, enemies, rules) {
         const plan=unit._actionSlots?.[slot-1] || {};
         const skills = '<option value="auto">自动选择技能</option><option value="-1" '+(plan.skill===-1?'selected':'')+'>无技能</option>'+(unit.skills||[]).map((sk,i)=>`<option value="${i}" ${plan.skill===i?'selected':''}>${sk.displayName||sk.name}</option>`).join('');
         const targets = '<option value="">指认: 自动</option>'+enemies.map((enemy,i)=>`<option value="${i}" ${plan.target===i?'selected':''}>${enemy.displayName||enemy.name}</option>`).join('');
-        html += `<div class="action-slot-plan"><span>第 ${slot+1} 槽</span>
+        html += `<div class="action-slot-plan"><span>第 ${slot+1} 槽 ${slotChance(unit,slot,side==='ally'?window.allyTeam:window.enemyTeam,enemies,rules)}</span>
           <select ${disabled} aria-label="第${slot+1}槽技能" onchange="setUnitSlotPlan('${side}',${idx},${slot},'skill',this.value)">${skills}</select>
           <select ${disabled} aria-label="第${slot+1}槽目标" onchange="setUnitSlotPlan('${side}',${idx},${slot},'target',this.value)">${targets}</select>
           <select ${disabled} aria-label="第${slot+1}槽目标行动槽" onchange="setUnitSlotPlan('${side}',${idx},${slot},'targetSlot',this.value)">${targetSlots(plan.targetSlot,plan.target)}</select></div>`;
@@ -253,7 +242,7 @@ window.renderTeamSide = function(side) {
 
         // 谁在指认我 + 互指拼点检测
         const attackersOnMe = [];
-        let clashPair = null;
+        const firstChance=slotChance(unit,0,team,enemyTeam,rules);
         const oppTeamArr = enemyTeam;
         oppTeamArr.forEach((eu, ei) => {
             if (eu.currentHp <= 0) return;
@@ -262,22 +251,11 @@ window.renderTeamSide = function(side) {
                 ? (getUnitTarget(eu, team) === unit)
                 : (team[sel] === unit);
             if (!targetsMe) return;
-            attackersOnMe.push(eu.name);
-            // 互指: 我也指认了它
-            const mySel = unit._selectedTarget;
-            const iTargetIt = (mySel === undefined || mySel === null)
-                ? (getUnitTarget(unit, oppTeamArr) === eu)
-                : (oppTeamArr[mySel] === eu);
-            if (rules.clash && iTargetIt && !clashPair) {
-                const mySkill = getTeamSkill(unit);
-                const itsSkill = getTeamSkill(eu);
-                const odds = window.estimateClashOdds(mySkill, unit, itsSkill, eu);
-                clashPair = { with: eu, odds };
-            }
+            attackersOnMe.push(eu.displayName||eu.name);
         });
 
         html += `<div class="unit-card-mini ${sideClass}${staggeredClass}${deadClass}" id="unit-${side}-${idx}">
-            ${clashPair && !rules.multipleActions ? `<div class="clash-ribbon" title="与 ${clashPair.with.displayName||clashPair.with.name} 互相指认, 将进行拼点">拼点${clashPair.odds ? `<span class="odds ${clashPair.odds.cls}">${clashPair.odds.label}</span>` : ''}</div>` : ''}
+            ${firstChance && !rules.multipleActions ? `<div class="clash-ribbon">拼点${firstChance}</div>` : ''}
             ${avatarHtml}
             <div class="unit-info-mini">
                 <div class="unit-name-row">
@@ -300,7 +278,7 @@ window.renderTeamSide = function(side) {
                 <div class="unit-selects">
                     ${rules.outfits ? outfitControl(unit,side,idx) : ''}
                     ${rules.manualSpeed ? `<label class="manual-speed-label">指定速度 <input class="manual-speed-input" type="number" min="1" max="999" step="1" placeholder="自动" value="${Number.isInteger(unit._manualSpeed) ? unit._manualSpeed : ''}" ${window.isBattleRoundRunning?.() ? 'disabled' : ''} onchange="setUnitManualSpeed('${side}',${idx},this.value)" title="留空按行动顺序规则计算"></label>` : ''}
-                    ${rules.multipleActions ? '<span class="action-slot-label">第 1 槽 · 技能与目标</span>' : ''}
+                    ${rules.multipleActions ? `<span class="action-slot-label">第 1 槽 ${firstChance}</span>` : ''}
                     <select ${window.isBattleRoundRunning?.() ? 'disabled' : ''} onchange="setUnitSkill('${side}',${idx},this.value)" title="选择使用的技能">${skillOpts}</select>
                     <select ${window.isBattleRoundRunning?.() ? 'disabled' : ''} onchange="setUnitTarget('${side}',${idx},this.value)" title="${rules.clash ? '指认攻击目标: 双方互相指认时触发拼点' : '选择本次技能目标'}">${targetOpts}</select>
                     ${renderActionSlotExtras(unit,side,idx,enemyTeam,rules)}
@@ -331,6 +309,7 @@ window.setUnitSkill = function(side, idx, skillIdx) {
         team[idx]._selectedSkill = (skillIdx === 'auto' || skillIdx === '') ? null
             : (skillIdx === '-1' ? -1 : parseInt(skillIdx));
         if (window.saveTeamsState) window.saveTeamsState();
+        window.renderTeamPanels?.();
     }
 }
 
@@ -342,7 +321,7 @@ window.setUnitTarget = function(side, idx, targetIdx) {
         team[idx]._selectedTarget = targetIdx === '' ? null : parseInt(targetIdx);
         team[idx]._selectedTargetSlot = null;
         if (window.saveTeamsState) window.saveTeamsState();
-        if (window.getBattleRules?.().multipleActions) window.renderTeamPanels?.();
+        window.renderTeamPanels?.();
     }
 }
 

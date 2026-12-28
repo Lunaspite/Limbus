@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/battle.css">
     <link rel="stylesheet" href="css/rule-options.css">
-    <link rel="stylesheet" href="css/combat-layout.css?v=20261228qa4">
+    <link rel="stylesheet" href="css/combat-layout.css?v=20261228odds1">
     <link rel="stylesheet" href="css/player-guide.css">
     <link rel="stylesheet" href="css/page-utils.css">
     <link rel="stylesheet" href="css/js-utils.css">
@@ -97,7 +97,14 @@
             </div>
 
             <!-- 战斗场面：SD 小人对峙（左我方 右敌方） -->
-            <section class="stage-workspace"><details open id="stage-fold"><summary>战斗画面 <small>拖动单位到对方以指定目标</small></summary><div class="battle-stage" id="battle-stage"><canvas id="target-lines" aria-hidden="true"></canvas>
+            <section class="stage-workspace"><details open id="stage-fold"><summary>战斗画面 <small>拖动单位到对方以指定目标</small></summary>
+                <label class="scene-picker">战场背景
+                    <select id="stage-scene" aria-label="战场背景">
+                        <option value="alley">巷道</option><option value="shelter">避难所</option>
+                        <option value="office">办公室</option><option value="broadcast">广播室</option>
+                        <option value="plain">纯色</option>
+                    </select>
+                </label><div class="battle-stage" id="battle-stage"><canvas id="target-lines" aria-hidden="true"></canvas>
                 <div class="stage-side stage-ally" id="stage-ally"></div>
                 <div class="stage-side stage-enemy" id="stage-enemy"></div>
             </div>
@@ -173,8 +180,7 @@
     </script>
     <script src="js/constants.js?v=20261228wardrobe1"></script>
     <script src="js/status-meta.js?v=20261228wardrobe1"></script>
-    <script src="js/core_logic.js?v=20261228wardrobe1"></script>
-    <script src="js/units_honglu.js?v=20261228wardrobe1"></script>
+    <script src="js/core_logic.js?v=20261228odds1"></script>
     <script src="js/units_yukari.js?v=20261228wardrobe1"></script>
     <!-- ★ 2026-11-09: 追加人格 Cinq协会 南部5科科长 堂吉诃德（10305，effects 补全版跨过基线空壳） -->
     <script src="js/units_donquixote.js?v=20261228wardrobe1"></script>
@@ -182,18 +188,18 @@
     <script src="js/units_official.js?v=20261228wardrobe1"></script>
     <!-- ★ P4: 官方素材索引（立绘/技能图标/状态图标/技能框；路径由 manifest 生成，勿硬编码） -->
     <script src="js/official-assets.js?v=20261228wardrobe1"></script>
-    <script src="js/battle_system.js?v=20261228wardrobe1"></script>
+    <script src="js/battle_system.js?v=20261228odds1"></script>
     <script src="js/battle-log.js?v=20261228wardrobe1"></script>
     <script src="js/coin-bar.js?v=20261228wardrobe1"></script>   <!-- 硬币条可视化(纯渲染, 任务#13) -->
-    <script src="js/editor_system.js?v=20261228qa3"></script>
+    <script src="js/editor_system.js?v=20261228odds1"></script>
     <script src="js/music_player.js?v=20261228qa2"></script>
     <script src="js/main.js?v=20261228wardrobe1"></script>
     <!-- ★ SD 挑图：点场面小人从 935 张官方素材（art/chibi 等）里挑，或上传本地图（2026-11-09） -->
-    <script src="js/sd-library.js?v=20261228wardrobe1"></script>
+    <script src="js/sd-library.js?v=20261228odds1"></script>
     <script src="js/sd_picker.js?v=20261228qa2"></script>
     <!-- ★ chibi 人物主体包围盒（tools/official/build-chibi-box.mjs 生成）：站位框等比缩放用 -->
     <script src="js/official-chibi-box.js?v=20261228wardrobe1"></script>
-    <script src="js/stage_view.js?v=20261228qa4"></script>
+    <script src="js/stage_view.js?v=20261228odds1"></script>
     <script src="js/rule-options-ui.js?v=20261228wardrobe1"></script>
     <script src="js/player-guide.js?v=20261228wardrobe1"></script>
 </body>

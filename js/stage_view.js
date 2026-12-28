@@ -388,7 +388,44 @@
         document.addEventListener('change',drawTargets);
         new ResizeObserver(drawTargets).observe(stage);
     }
+    function initScene() {
+        const stage = document.getElementById('battle-stage');
+        const picker = document.getElementById('stage-scene');
+        if (!stage || !picker) return;
+        const key = 'limbus.scene.v1';
+        try { picker.value = localStorage.getItem(key) || 'alley'; } catch (_) { /* optional */ }
+        if (!picker.value) picker.value = 'alley';
+        let version = 0;
+        function update() {
+            const current = ++version;
+            const scene = picker.value;
+            stage.style.removeProperty('--scene');
+            if (!['alley','shelter','broadcast','office'].includes(scene)) return;
+            const img = new Image();
+            img.onload = () => {
+                if (version === current) stage.style.setProperty('--scene', 'url("' + img.src + '")');
+            };
+            img.onerror = () => {
+                if (version === current) picker.value = 'plain';
+            };
+            img.src = 'assets/official/core/battle/bg_' + scene + '.webp';
+        }
+        picker.addEventListener('change', () => {
+            try { localStorage.setItem(key, picker.value); } catch (_) { /* optional */ }
+            update();
+        });
+        stage.addEventListener('error', e => {
+            const img = e.target;
+            if (img.tagName !== 'IMG') return;
+            const label = document.createElement('span');
+            label.className = 'stage-sd-absent';
+            label.textContent = (img.alt || '?').slice(0, 2);
+            img.replaceWith(label);
+        }, true);
+        update();
+    }
     function init() {
+        initScene();
         initTargeting();
         watchTeamUnits('ally-team-units');
         watchTeamUnits('enemy-team-units');
