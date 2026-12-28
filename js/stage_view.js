@@ -183,12 +183,21 @@
     '11216': 'art/chibi/11216_Gregor_SalvadorAppearance.png',
     };
 
-    // 覆盖 window.officialSdOf：SD 小人唯一来源 art/chibi（CHIBI_INDEX），不再走 official-assets.js 的 sd_chibi。
-    // 效果：单位卡头像（editor_system.js）与战斗场面两处同时统一为站姿 Q 版。
+    // Resolve legacy artwork without changing officialId, database merging or save keys.
+    function figureId(unit) {
+        if (unit?.officialId != null) return String(unit.officialId);
+        return unit?.name === '罗佳 泪锋之剑 EGO' ? '10913' : '';
+    }
     window.officialSdOf = function (unit) {
-        var id = (unit && unit.officialId !== undefined && unit.officialId !== null) ? String(unit.officialId) : '';
-        return id ? (CHIBI_INDEX[id] || '') : '';
+        const id = figureId(unit);
+        return Object.hasOwn(CHIBI_INDEX, id) ? CHIBI_INDEX[id] : '';
     };
+    function figurePortrait(unit) {
+        if (unit?.portrait) return unit.portrait;
+        // The 10616 SD atlas thumbnail contains only a light effect.
+        if (figureId(unit) === '10616') return 'assets/official/core/art/10616_normal_profile.webp';
+        return window.officialPortraitOf?.(unit);
+    }
 
     function buildPips(pool) {
         return Object.keys(SIN_NAMES).map(function (id) {
@@ -234,13 +243,13 @@
         var idxAttr = idx >= 0 ? ' data-unit-idx="' + idx + '"' : '';
         var attr = ' class="stage-sd" title="' + name + '（点击修改默认头像）"' + idxAttr;
         if (!src) {
-            const portrait = unit?.portrait || window.officialPortraitOf?.(unit);
+            const portrait = figurePortrait(unit);
             if (portrait) return '<div' + attr + '><img class="stage-portrait" src="' + portrait + '" alt="' + name + '"></div>';
         }
         if (!src) return '<div' + attr + '><span class="stage-sd-absent">'
              + (name ? name.slice(0, 2) : '?') + '</span></div>';
-        var box = (!window.battleOutfit?.(unit) && !unit.avatar && unit.officialId !== undefined && unit.officialId !== null && window.OFFICIAL_CHIBI_BOX)
-            ? window.OFFICIAL_CHIBI_BOX[String(unit.officialId)] : null;
+        var box = (!window.battleOutfit?.(unit) && !unit.avatar && !unit.chibi && window.OFFICIAL_CHIBI_BOX)
+            ? window.OFFICIAL_CHIBI_BOX[figureId(unit)] : null;
         var style = '';
         if (box && box.length === 6) {
             style = ' style="--iw:' + box[0] + ';--ih:' + box[1] + ';--bx:' + box[2]

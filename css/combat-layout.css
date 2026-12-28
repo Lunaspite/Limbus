@@ -22,4 +22,4 @@
     background:radial-gradient(ellipse at center,#54452e,#231f1b 78%);
     text-shadow:0 1px 2px #000;
 }
-#battlefield .stage-portrait { object-fit:contain; }
+#battlefield .stage-portrait { object-fit:cover; object-position:center; }
