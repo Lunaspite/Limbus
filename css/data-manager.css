@@ -1,7 +1,7 @@
 /* css/data-manager.css —— 由 data_manager.html 的 <style> 块外提（P3 样式外提，语义等值搬运）
    来源页面: data_manager.html
    归一化内容哈希: 69b3705ad673ca1f
-   ⚠ 搬迁不改写声明；如需改动请同时更新 .dsh-battle-test/baseline/inline-styles-baseline.json 的口径说明 */
+   ⚠ 搬迁不改写声明；如需改动请同时更新 tests/baseline/inline-styles-baseline.json 的口径说明 */
 .io-area {
     width: 100%; height: 200px; 
     background: #0a0a0e; color: #8fd48f; 

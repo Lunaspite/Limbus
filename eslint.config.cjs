@@ -1,7 +1,7 @@
 // limbussimPro ESLint 配置 (flat config)
 // 目标: 抓「笔误级」bug —— 未定义变量(如 params 裸引用)、重复键、不可达代码、
 //       注释吞代码等。不做风格强制(引号/缩进不管, 项目已有自己的样式)。
-// 运行: node tools/run-eslint.mjs 或直接 npx eslint js/ .dsh-battle-test/
+// 运行: node tools/run-eslint.mjs 或直接 npx eslint js/ tests/
 // ⚠ @eslint/js 优先从本机 node_modules 解析；没有就退回 WorkBuddy 隔离工作区
 //   （2026-12-04: WorkBuddy 工作区被清空 → 改为本地安装兜底，两边都能跑）
 const js = require('@eslint/js');
@@ -79,7 +79,7 @@ module.exports = [
     rules: { 'no-redeclare': 'off' },
   },
   {
-    files: ['.dsh-battle-test/**/*.mjs', 'tools/**/*.mjs'],
+    files: ['tests/**/*.mjs', 'tools/**/*.mjs'],
     languageOptions: {
       sourceType: 'module',
       globals: { process: 'readonly', globalThis: 'writable' },

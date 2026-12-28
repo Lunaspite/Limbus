@@ -1,0 +1,1655 @@
+{
+  "generatedAt": "2026-09-15T08:19:08.544Z",
+  "note": "P3 样式外提前的取证快照（视觉零变化的比对基线）",
+  "styleBlocks": [
+    {
+      "html": "index.html",
+      "css": "css/battle.css",
+      "startLine": 10,
+      "endLine": 254,
+      "bytes": 16660,
+      "shaRaw": "1d3d0e40216f23ba",
+      "shaNorm": "c3561340a2fc01d4",
+      "generatedBy": null
+    },
+    {
+      "html": "status_editor.html",
+      "css": "css/status-editor.css",
+      "startLine": 9,
+      "endLine": 17,
+      "bytes": 870,
+      "shaRaw": "7433cd3d951dc542",
+      "shaNorm": "1bd19b86fc3a32da",
+      "generatedBy": null
+    },
+    {
+      "html": "data_manager.html",
+      "css": "css/data-manager.css",
+      "startLine": 9,
+      "endLine": 34,
+      "bytes": 1310,
+      "shaRaw": "edb731600be28c24",
+      "shaNorm": "69b3705ad673ca1f",
+      "generatedBy": null
+    },
+    {
+      "html": "tests/preview.html",
+      "css": "css/preview.css",
+      "startLine": 4,
+      "endLine": 11,
+      "bytes": 475,
+      "shaRaw": "a51900e4f93d2222",
+      "shaNorm": "c6d0e424bd4f1292",
+      "generatedBy": "tests/render-preview.mjs"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "css": "css/preview-panic.css",
+      "startLine": 4,
+      "endLine": 4,
+      "bytes": 71,
+      "shaRaw": "85117115babde48a",
+      "shaNorm": "85117115babde48a",
+      "generatedBy": "tests/render-preview.mjs"
+    }
+  ],
+  "styleAttrs": [
+    {
+      "html": "index.html",
+      "line": 269,
+      "tag": "div",
+      "id": "sin-resource-bar",
+      "cls": "sin-bar",
+      "value": "display:none; padding:5px 10px; background:#0b0b0e; border-bottom:1px solid #26262c; font-size:0.7rem;"
+    },
+    {
+      "html": "index.html",
+      "line": 292,
+      "tag": "div",
+      "id": "clash-panel",
+      "cls": "clash-panel",
+      "value": "display:none;"
+    },
+    {
+      "html": "index.html",
+      "line": 322,
+      "tag": "button",
+      "id": "",
+      "cls": "btn-sub",
+      "value": "background:#2a1210; color:#e56b6b; border-color:#5e2a26; font-size:0.65rem; padding:8px;"
+    },
+    {
+      "html": "index.html",
+      "line": 326,
+      "tag": "button",
+      "id": "music-fab",
+      "cls": "music-fab",
+      "value": "font-size:1.15rem;"
+    },
+    {
+      "html": "index.html",
+      "line": 336,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "transform:scaleX(-1)"
+    },
+    {
+      "html": "index.html",
+      "line": 337,
+      "tag": "button",
+      "id": "music-loop-btn",
+      "cls": "",
+      "value": "font-size:0.75rem;"
+    },
+    {
+      "html": "index.html",
+      "line": 346,
+      "tag": "input",
+      "id": "music-file-input",
+      "cls": "",
+      "value": "display:none"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 32,
+      "tag": "div",
+      "id": "",
+      "cls": "container",
+      "value": "padding:12px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 36,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-secondary btn-sm",
+      "value": "border-color:rgba(201,163,92,0.5); color:var(--gold-bright);"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 38,
+      "tag": "div",
+      "id": "status-list-container",
+      "cls": "",
+      "value": "display:grid; grid-template-columns: 1fr 1fr; gap:8px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 41,
+      "tag": "section",
+      "id": "status-edit-area",
+      "cls": "",
+      "value": "margin-top:20px; display:none;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 44,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:var(--gold-bright);"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 54,
+      "tag": "label",
+      "id": "",
+      "cls": "",
+      "value": "color:var(--gold-bright); font-size:0.8rem; font-weight:bold;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 55,
+      "tag": "select",
+      "id": "st-category",
+      "cls": "",
+      "value": "width:100%; margin-top:5px; padding:6px; background:#0c0c0f; color:#e6e2d8; border:1px solid #3c3c44; border-radius:3px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 67,
+      "tag": "label",
+      "id": "",
+      "cls": "",
+      "value": "color:var(--gold-bright); font-size:0.8rem; font-weight:bold; cursor:pointer;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 68,
+      "tag": "div",
+      "id": "st-advanced",
+      "cls": "",
+      "value": "display:none; margin-top:8px; border-top:1px dashed rgba(201,163,92,0.3); padding-top:8px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 69,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; color:var(--text-dim); margin-bottom:6px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 70,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:8px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 71,
+      "tag": "label",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.72rem; color:#c9c4b8; display:flex; align-items:center; gap:4px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 74,
+      "tag": "input",
+      "id": "st-dim-pot-max",
+      "cls": "",
+      "value": "width:70px; font-size:0.7rem;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 75,
+      "tag": "label",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.72rem; color:#c9c4b8; display:flex; align-items:center; gap:4px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 78,
+      "tag": "input",
+      "id": "st-dim-cnt-max",
+      "cls": "",
+      "value": "width:70px; font-size:0.7rem;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 80,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; color:var(--text-dim); margin-bottom:6px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 81,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 82,
+      "tag": "select",
+      "id": "st-decay-mode",
+      "cls": "",
+      "value": "flex:1; min-width:130px; font-size:0.72rem;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 88,
+      "tag": "input",
+      "id": "st-decay-amount",
+      "cls": "",
+      "value": "width:80px; font-size:0.7rem;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 90,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; color:var(--text-dim); margin-bottom:6px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 91,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 92,
+      "tag": "select",
+      "id": "st-settle",
+      "cls": "",
+      "value": "flex:1; min-width:130px; font-size:0.72rem;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 98,
+      "tag": "select",
+      "id": "st-primary",
+      "cls": "",
+      "value": "width:110px; font-size:0.72rem;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 103,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.68rem; color:var(--text-faint);"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 118,
+      "tag": "div",
+      "id": "",
+      "cls": "input-group full-width",
+      "value": "margin-top:10px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 120,
+      "tag": "textarea",
+      "id": "st-desc",
+      "cls": "",
+      "value": "font-size:0.8rem; color:#a8a49a;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 125,
+      "tag": "div",
+      "id": "status-wiki-desc",
+      "cls": "sb-desc",
+      "value": "background:#141419; border:1px solid #3a3a4a; border-radius:8px; padding:8px 10px; margin-top:10px; line-height:1.55; min-height:34px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 132,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-top:20px; border-top: 1px dashed rgba(201,163,92,0.35); padding-top:10px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 133,
+      "tag": "h4",
+      "id": "",
+      "cls": "",
+      "value": "color:var(--gold-bright); margin:0 0 10px 0; font-size:0.9rem;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 135,
+      "tag": "label",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.72rem; display:block; margin-bottom:8px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 137,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:var(--text-faint);"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 140,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; color:var(--text-dim); margin:6px 0 2px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 147,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; color:var(--text-dim); margin:6px 0 2px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 147,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:var(--text-faint);"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 154,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; color:var(--text-dim); margin:6px 0 2px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 154,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:var(--text-faint);"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 161,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; color:var(--text-dim); margin:6px 0 2px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 161,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:var(--text-faint);"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 169,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-top:20px; border-top: 1px dashed rgba(201,163,92,0.35); padding-top:10px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 170,
+      "tag": "h4",
+      "id": "",
+      "cls": "",
+      "value": "color:var(--gold-bright); margin:0 0 10px 0; font-size:0.9rem;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 172,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-add",
+      "value": "border-color:rgba(201,163,92,0.5); color:var(--gold-bright); margin-top:10px;"
+    },
+    {
+      "html": "status_editor.html",
+      "line": 175,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-danger",
+      "value": "width:100%; margin-top:20px;"
+    },
+    {
+      "html": "data_manager.html",
+      "line": 48,
+      "tag": "div",
+      "id": "",
+      "cls": "container",
+      "value": "padding:15px;"
+    },
+    {
+      "html": "data_manager.html",
+      "line": 51,
+      "tag": "div",
+      "id": "data-stats",
+      "cls": "",
+      "value": "color:#a8a49a; font-size:0.9rem; margin-top:8px;"
+    },
+    {
+      "html": "data_manager.html",
+      "line": 55,
+      "tag": "textarea",
+      "id": "export-area",
+      "cls": "io-area",
+      "value": "margin-top:8px;"
+    },
+    {
+      "html": "data_manager.html",
+      "line": 56,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-primary",
+      "value": "width:100%; margin-top:10px;"
+    },
+    {
+      "html": "data_manager.html",
+      "line": 59,
+      "tag": "textarea",
+      "id": "import-area",
+      "cls": "io-area",
+      "value": "margin-top:8px;"
+    },
+    {
+      "html": "data_manager.html",
+      "line": 66,
+      "tag": "button",
+      "id": "",
+      "cls": "btn",
+      "value": "width:100%; margin-top:10px; background:#2a1210; color:#e56b6b; border:1px solid #5e2a26;"
+    },
+    {
+      "html": "data_manager.html",
+      "line": 95,
+      "tag": "strong",
+      "id": "",
+      "cls": "",
+      "value": "color:#fff"
+    },
+    {
+      "html": "data_manager.html",
+      "line": 96,
+      "tag": "strong",
+      "id": "",
+      "cls": "",
+      "value": "color:#fff"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 12,
+      "tag": "h1",
+      "id": "",
+      "cls": "",
+      "value": "font-size:1.15rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 17,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; justify-content:space-between; margin-bottom:2px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 19,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; width:100px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 22,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; gap:2px; flex-wrap:wrap; align-items:center;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 22,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:56px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 22,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:118px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 22,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:60px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 23,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; justify-content:space-between; margin-bottom:2px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 25,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; width:100px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 28,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; gap:2px; flex-wrap:wrap; align-items:center;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 28,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:56px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 28,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:118px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 29,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; justify-content:space-between; margin-bottom:2px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 31,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; width:100px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 34,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; gap:2px; flex-wrap:wrap; align-items:center;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 34,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:56px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 34,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:118px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 34,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:60px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 34,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:118px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 35,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; justify-content:space-between; margin-bottom:2px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 37,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; width:100px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 40,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; gap:2px; flex-wrap:wrap; align-items:center;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 40,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:56px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 40,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:118px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 40,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:118px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 40,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:60px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 40,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:132px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 40,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:118px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 41,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; justify-content:space-between; margin-bottom:2px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 43,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; width:100px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 46,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; gap:2px; flex-wrap:wrap; align-items:center;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 46,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:56px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 46,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:118px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 47,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; justify-content:space-between; margin-bottom:2px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 49,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem; width:100px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 52,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; gap:2px; flex-wrap:wrap; align-items:center;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 52,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:56px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 52,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:60px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 52,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:150px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 52,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:60px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 56,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; gap:2px; margin-bottom:5px; align-items:center; background:#111; padding:3px; border-radius:4px; flex-wrap:wrap;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 57,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:#888; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 58,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:118px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 69,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:50px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 69,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:110px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 69,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:40px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 72,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:40px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 73,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; gap:2px; margin-bottom:5px; align-items:center; background:#111; padding:3px; border-radius:4px; flex-wrap:wrap;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 74,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:#888; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 75,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:118px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 86,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:98px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 86,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:40px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 89,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:40px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 90,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex; gap:2px; margin-bottom:5px; align-items:center; background:#111; padding:3px; border-radius:4px; flex-wrap:wrap;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 91,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:#888; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 92,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:118px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 103,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:50px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 103,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:72px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 110,
+      "tag": "select",
+      "id": "",
+      "cls": "",
+      "value": "width:40px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 113,
+      "tag": "input",
+      "id": "",
+      "cls": "",
+      "value": "width:40px; font-size:0.7rem;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 125,
+      "tag": "div",
+      "id": "",
+      "cls": "input-group full-width",
+      "value": "margin-bottom:10px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 127,
+      "tag": "div",
+      "id": "",
+      "cls": "input-group full-width",
+      "value": "margin-bottom:10px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 129,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-bottom:10px; border-left:2px solid rgba(201,163,92,0.4); padding-left:8px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 131,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-add btn-sm",
+      "value": "width:auto;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 133,
+      "tag": "div",
+      "id": "",
+      "cls": "input-row",
+      "value": "margin-bottom:4px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 134,
+      "tag": "div",
+      "id": "",
+      "cls": "input-group",
+      "value": "flex:2"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 137,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-danger btn-sm",
+      "value": "align-self:end;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 139,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-bottom:10px; border-left:2px solid rgba(201,163,92,0.4); padding-left:8px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 141,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-add btn-sm",
+      "value": "width:auto;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 143,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-bottom:10px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 155,
+      "tag": "div",
+      "id": "",
+      "cls": "input-row",
+      "value": "margin-top:4px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 163,
+      "tag": "div",
+      "id": "",
+      "cls": "section-sub",
+      "value": "margin-top:6px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 182,
+      "tag": "div",
+      "id": "",
+      "cls": "section-sub",
+      "value": "margin-top:6px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 191,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-bottom:10px; border-left:2px solid rgba(201,163,92,0.4); padding-left:8px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 193,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-add btn-sm",
+      "value": "width:auto;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 195,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-bottom:10px; border-left:2px solid rgba(201,163,92,0.4); padding-left:8px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 197,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-add btn-sm",
+      "value": "width:auto;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 199,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-bottom:10px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 211,
+      "tag": "div",
+      "id": "",
+      "cls": "input-row",
+      "value": "margin-top:4px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 219,
+      "tag": "div",
+      "id": "",
+      "cls": "section-sub",
+      "value": "margin-top:6px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 238,
+      "tag": "div",
+      "id": "",
+      "cls": "section-sub",
+      "value": "margin-top:6px;"
+    },
+    {
+      "html": "tests/preview.html",
+      "line": 247,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-danger",
+      "value": "width:100%; margin-top:20px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 5,
+      "tag": "h2",
+      "id": "",
+      "cls": "",
+      "value": "color:#e0c070;font-size:1rem;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 6,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "color:#8a8a92;font-size:.75rem;margin-bottom:12px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 15,
+      "tag": "div",
+      "id": "",
+      "cls": "input-group full-width",
+      "value": "margin-bottom:10px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 17,
+      "tag": "div",
+      "id": "",
+      "cls": "input-group full-width",
+      "value": "margin-bottom:10px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 19,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-bottom:10px; border-left:2px solid rgba(201,163,92,0.4); padding-left:8px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 21,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-add btn-sm",
+      "value": "width:auto;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 23,
+      "tag": "div",
+      "id": "",
+      "cls": "input-row",
+      "value": "margin-bottom:4px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 24,
+      "tag": "div",
+      "id": "",
+      "cls": "input-group",
+      "value": "flex:2"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 27,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-danger btn-sm",
+      "value": "align-self:end;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 29,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-bottom:10px; border-left:2px solid rgba(201,163,92,0.4); padding-left:8px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 31,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-add btn-sm",
+      "value": "width:auto;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 33,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-bottom:10px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 45,
+      "tag": "div",
+      "id": "",
+      "cls": "input-row",
+      "value": "margin-top:4px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 53,
+      "tag": "div",
+      "id": "",
+      "cls": "section-sub",
+      "value": "margin-top:6px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 72,
+      "tag": "div",
+      "id": "",
+      "cls": "section-sub",
+      "value": "margin-top:6px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 81,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-bottom:10px; border-left:2px solid rgba(201,163,92,0.4); padding-left:8px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 83,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-add btn-sm",
+      "value": "width:auto;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 85,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-bottom:10px; border-left:2px solid rgba(201,163,92,0.4); padding-left:8px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 87,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-add btn-sm",
+      "value": "width:auto;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 89,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "margin-bottom:10px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 101,
+      "tag": "div",
+      "id": "",
+      "cls": "input-row",
+      "value": "margin-top:4px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 109,
+      "tag": "div",
+      "id": "",
+      "cls": "section-sub",
+      "value": "margin-top:6px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 128,
+      "tag": "div",
+      "id": "",
+      "cls": "section-sub",
+      "value": "margin-top:6px;"
+    },
+    {
+      "html": "tests/preview-panic.html",
+      "line": 137,
+      "tag": "button",
+      "id": "",
+      "cls": "btn btn-danger",
+      "value": "width:100%; margin-top:20px;"
+    },
+    {
+      "html": "editor.html",
+      "line": 23,
+      "tag": "div",
+      "id": "",
+      "cls": "container",
+      "value": "padding:12px;"
+    },
+    {
+      "html": "editor.html",
+      "line": 28,
+      "tag": "section",
+      "id": "editor-area",
+      "cls": "",
+      "value": "margin-top:20px;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 22,
+      "tag": "div",
+      "id": "",
+      "cls": "container",
+      "value": "padding:12px;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 24,
+      "tag": "section",
+      "id": "",
+      "cls": "editor-section",
+      "value": "border-color:#c9a35c;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 27,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.7rem;color:#8b8b9e;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 29,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 30,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:#9a9ab0;font-size:0.78rem;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 32,
+      "tag": "input",
+      "id": "sb-skill-name",
+      "cls": "",
+      "value": "background:#17171d;color:#e8e8f0;border:1px solid #3a3a4a;border-radius:8px;padding:4px 8px;font-size:0.84rem;flex:1;min-width:120px;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 34,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:#9a9ab0;font-size:0.78rem;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 36,
+      "tag": "input",
+      "id": "sb-skill-power",
+      "cls": "",
+      "value": "background:#17171d;color:#e8e8f0;border:1px solid #3a3a4a;border-radius:8px;padding:4px;width:56px;text-align:center;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 38,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:#9a9ab0;font-size:0.78rem;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 40,
+      "tag": "input",
+      "id": "sb-skill-coinpower",
+      "cls": "",
+      "value": "background:#17171d;color:#e8e8f0;border:1px solid #3a3a4a;border-radius:8px;padding:4px;width:56px;text-align:center;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 42,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:#9a9ab0;font-size:0.78rem;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 44,
+      "tag": "input",
+      "id": "sb-skill-coincount",
+      "cls": "",
+      "value": "background:#17171d;color:#e8e8f0;border:1px solid #3a3a4a;border-radius:8px;padding:4px;width:56px;text-align:center;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 47,
+      "tag": "div",
+      "id": "",
+      "cls": "",
+      "value": "display:flex;flex-wrap:wrap;gap:8px;align-items:center;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 48,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:#9a9ab0;font-size:0.78rem;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 50,
+      "tag": "select",
+      "id": "sb-skill-ammotype",
+      "cls": "",
+      "value": "background:#17171d;color:#e8e8f0;border:1px solid #3a3a4a;border-radius:8px;padding:4px;font-size:0.78rem;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 52,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:#9a9ab0;font-size:0.78rem;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 54,
+      "tag": "input",
+      "id": "sb-skill-ammocost",
+      "cls": "",
+      "value": "background:#17171d;color:#e8e8f0;border:1px solid #3a3a4a;border-radius:8px;padding:4px;width:48px;text-align:center;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 56,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "color:#9a9ab0;font-size:0.78rem;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 61,
+      "tag": "section",
+      "id": "",
+      "cls": "editor-section",
+      "value": "border-color:#5a4a2a;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 63,
+      "tag": "div",
+      "id": "wiki-desc",
+      "cls": "sb-desc",
+      "value": "background:#141419;border:1px solid #3a3a4a;border-radius:8px;padding:8px 10px;line-height:1.55;min-height:40px;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 70,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.68rem;color:#8b8b9e;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 72,
+      "tag": "button",
+      "id": "sb-add-eff",
+      "cls": "btn btn-sm",
+      "value": "width:100%;margin-bottom:8px;"
+    },
+    {
+      "html": "skill_editor.html",
+      "line": 81,
+      "tag": "span",
+      "id": "",
+      "cls": "",
+      "value": "font-size:0.68rem;color:#8b8b9e;"
+    }
+  ],
+  "jsDynamic": [
+    {
+      "file": "js/battle_system.js",
+      "hits": [
+        {
+          "line": 347,
+          "text": "panel.style.display = 'block';"
+        },
+        {
+          "line": 349,
+          "text": "if (an) { an.textContent = `[${sideLabelOf(u1)}] ${u1.name}`; an.style.color = u1.side === 'enemy' ? 'var(--enemy)' : 'var(--ally)'; }"
+        },
+        {
+          "line": 350,
+          "text": "if (dn) { dn.textContent = `[${sideLabelOf(u2)}] ${u2.name}`; dn.style.color = u2.side === 'enemy' ? 'var(--enemy)' : 'var(--ally)'; }"
+        },
+        {
+          "line": 393,
+          "text": "const p = document.getElementById('clash-panel'); if (p) p.style.display = 'none';"
+        }
+      ]
+    },
+    {
+      "file": "js/editor_system.js",
+      "hits": [
+        {
+          "line": 318,
+          "text": "if (!window.battleGlobals) { bar.style.display = 'none'; return; }"
+        },
+        {
+          "line": 332,
+          "text": "bar.style.display = 'flex';"
+        },
+        {
+          "line": 790,
+          "text": "document.getElementById('status-list-section').style.display = 'none';"
+        },
+        {
+          "line": 791,
+          "text": "document.getElementById('status-edit-area').style.display = 'block';"
+        },
+        {
+          "line": 798,
+          "text": "_pv.style.cssText = 'font-size:0.72rem;color:#c9a35c;margin:4px 0 8px;';"
+        },
+        {
+          "line": 813,
+          "text": "document.getElementById('status-list-section').style.display = 'block';"
+        },
+        {
+          "line": 814,
+          "text": "document.getElementById('status-edit-area').style.display = 'none';"
+        },
+        {
+          "line": 938,
+          "text": "sec.style.cssText = 'margin-top:24px;';"
+        },
+        {
+          "line": 979,
+          "text": "document.getElementById('panic-list-container').style.display = 'none';"
+        },
+        {
+          "line": 981,
+          "text": "area.style.display = 'block';"
+        },
+        {
+          "line": 1060,
+          "text": "document.getElementById('panic-edit-area').style.display = 'none';"
+        },
+        {
+          "line": 1061,
+          "text": "document.getElementById('panic-list-container').style.display = 'grid';"
+        },
+        {
+          "line": 1388,
+          "text": "potencyBlock.style.display = potencyOn ? '' : 'none';"
+        },
+        {
+          "line": 1395,
+          "text": "countBlock.style.display = countOn ? '' : 'none';"
+        }
+      ]
+    },
+    {
+      "file": "js/skill-blocks.js",
+      "hits": [
+        {
+          "line": 690,
+          "text": "if (addBtn) addBtn.style.display = '';"
+        }
+      ]
+    }
+  ]
+}

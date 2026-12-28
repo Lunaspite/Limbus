@@ -489,7 +489,7 @@ window.createDefaultDB = function() {
                 // 原有 `on_use_before/mod_offense_level {value_base:0, value_mode:'fixed'}` 已删除：
                 //   守备技能的攻击等级修正恒 0 = 空壳（恒不生效）。Wiki 4阶该技能的等级条款是
                 //   「每累计失去体力上限 10% → **防御等级** +1(最多+6)」，已由下方 `mod_defense_level`
-                //   表达式承接（见 (5) 号 Wiki 校正块）。哨兵：`.dsh-battle-test/verify-effects-noop.mjs`
+                //   表达式承接（见 (5) 号 Wiki 校正块）。哨兵：`tests/verify-effects-noop.mjs`
             ], coins: [
                 { coinType:'plus', isIndestructible:true, coinPower:2, effects:[] }
             ] }

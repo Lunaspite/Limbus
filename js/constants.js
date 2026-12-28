@@ -1116,7 +1116,7 @@ const PANIC_FX = {
     // 依 Wiki Data:PanicInfo.json (pageid 59245, id=1001 / id=1002) 原文补齐:
     //   自残 low: 回合开始时，使自身获得2层迅捷并对自身施加2层易损
     //   迁怒 low: 回合开始时，使自身获得2层强壮并对自身施加2层易损
-    // 核对脚本: node .dsh-battle-test\audit-panic-wiki-coverage.mjs
+    // 核对脚本: node tests\audit-panic-wiki-coverage.mjs
     "selfharm":  { low:  { turnStart: [['haste', 2, 0], ['fragile', 2, 0]] },                    panic: { hpLoss: 10 } },
     "transfury": { low:  { turnStart: [['power_up', 2, 0], ['fragile', 2, 0]] },                 panic: { allySpLoss: 20 } },
     "lonely":    { low:  {},                                                                     panic: { turnEnd: [['sinking', 0, 3]] } },

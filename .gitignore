@@ -13,7 +13,7 @@ Desktop.ini
 *.tmp
 *.bak
 *.bak-*
-.dsh-battle-test/domenv/
+tests/domenv/
 
 # ── 官方资源接入（P0/P4）──────────────────────────────
 # 全量素材（约 250MB）：本机按需用 import-assets.mjs --profile=full 生成，不入库
@@ -26,10 +26,10 @@ data/official/.tmp-*/
 data/official/diff/
 
 # 抓取原文临时区（正式证据落 wiki-cache/skill-names/*.psv）
-.dsh-battle-test/tmp/
+tests/tmp/
 
 # 临时门禁日志（不提交）
-.dsh-battle-test/.*.txt
+tests/.*.txt
 .sweep-out.log
 
 # ── 第三方程序逆向分析中间产物（仅本机参考，不入库）──────────

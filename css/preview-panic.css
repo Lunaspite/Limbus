@@ -1,7 +1,7 @@
-/* css/preview-panic.css —— 由 .dsh-battle-test/preview-panic.html 的 <style> 块外提（P3 样式外提，语义等值搬运）
-   来源页面: .dsh-battle-test/preview-panic.html（生成器: .dsh-battle-test/render-preview.mjs）
+/* css/preview-panic.css —— 由 tests/preview-panic.html 的 <style> 块外提（P3 样式外提，语义等值搬运）
+   来源页面: tests/preview-panic.html（生成器: tests/render-preview.mjs）
    归一化内容哈希: 85117115babde48a
-   ⚠ 搬迁不改写声明；如需改动请同时更新 .dsh-battle-test/baseline/inline-styles-baseline.json 的口径说明 */
+   ⚠ 搬迁不改写声明；如需改动请同时更新 tests/baseline/inline-styles-baseline.json 的口径说明 */
 body { padding: 16px; font-family: system-ui, sans-serif; zoom: 0.52; }
 /* 恐慌预览页自身的标题/说明（原为 render-preview.mjs 页面模板里的内联 style，P3-c 外提） */
 .pv-subtitle { color: #e0c070; font-size: 1rem; }

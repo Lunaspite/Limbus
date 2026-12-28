@@ -1,7 +1,7 @@
 /* css/battle.css —— 由 index.html 的 <style> 块外提（P3 样式外提，语义等值搬运）
    来源页面: index.html
    归一化内容哈希: c3561340a2fc01d4
-   ⚠ 搬迁不改写声明；如需改动请同时更新 .dsh-battle-test/baseline/inline-styles-baseline.json 的口径说明 */
+   ⚠ 搬迁不改写声明；如需改动请同时更新 tests/baseline/inline-styles-baseline.json 的口径说明 */
 /* ---- 战斗布局: 编队并排 + 日志全宽 ---- */
 .battle-layout { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 8px; padding: 10px; }
 .teams-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

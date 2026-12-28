@@ -9,7 +9,7 @@
  *
  * 用法：
  *   node tools/official/ingest-skill-names.mjs <raw.txt> [more.txt ...]
- *   或 node tools/official/ingest-skill-names.mjs           # 默认读 .dsh-battle-test/tmp/skill-raw/*.txt
+ *   或 node tools/official/ingest-skill-names.mjs           # 默认读 tests/tmp/skill-raw/*.txt
  *
  * 行为：
  *   - 按标题（去空格，忽略全/半角差异）从 queue 的 pending 里查 officialId；
@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MAP = path.join(ROOT, 'data', 'official', 'maps', 'skill-names.json');
 const QUEUE = path.join(ROOT, 'data', 'official', 'queue', 'skill-names-queue.json');
-const RAW_DIR = path.join(ROOT, '.dsh-battle-test', 'tmp', 'skill-raw');
+const RAW_DIR = path.join(ROOT, 'tests', 'tmp', 'skill-raw');
 
 const norm = (s) => String(s || '').replace(/\s+/g, '').replace(/：/g, ':').replace(/·/g, '·');
 

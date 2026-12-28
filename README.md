@@ -6,6 +6,8 @@
 
 - [答辩演示说明](docs/答辩-战斗规则配置.md)
 - [回归兼容性报告](docs/graduation/COMPATIBILITY-2026-12-27.md)
+- [项目铁律（输入控件规范）](AGENTS.md)
+- [存量输入整改清单](docs/audits/编辑器输入铁律-存量整改清单.md)
 
 ## 目录说明
 
@@ -20,11 +22,11 @@
 | `development/logs/` | 安装日志、旧浏览器日志、验收截图（含原 WorkBuddy 验收截图） |
 | `development/reference/`、`development/previews/` | 历史界面参考和预览 |
 | `development/archive/`、`development/legacy-tools/` | 历史打包壳、旧报告生成工具 |
-| `tools/`、`.dsh-battle-test/`、`.dsh-panic-check/`、`.dsh-unknown-tool-check/` | 开发、构建及自动化验证 |
+| `tools/`、`tests/`（历史环境专用验证在 `tests/legacy/`） | 开发、构建及自动化验证 |
 | `wiki-cache/`、`wiki-queue.json` | 开发用本地证据与任务队列 |
-| `.workbuddy/`、`.dsh/`、`reasonix.toml`、`SKILL.md` | 历史/工具工作区配置，保留旧路径 |
+| `development/archive/tool-workspaces/`、`reasonix.toml`、`SKILL.md` | 历史工具工作区及配置 |
 
-历史文件改为分类归档，未丢弃原始内容；旧文档中的路径可能仍然指向迁移前位置，按上表查找同名文件。历史预览的旧 URL 保留跳转。素材、战斗代码和现有测试路径保持不变。
+历史文件改为分类归档，未丢弃原始内容；旧文档中的路径可能仍然指向迁移前位置，按上表查找同名文件。历史预览的旧 URL 保留跳转。素材和运行入口保持不变；测试入口统一迁移至 tests/。历史文档的旧 .dsh-* 路径可在 tests/ 或 development/archive/tool-workspaces/ 找到同名文件。
 
 ## 只导出答辩运行版
 
@@ -42,4 +44,5 @@ npm run export:runtime
 npm ci
 npm test
 npm run lint
+npm run audit:input # 新铁律审计；存量违规时返回非零
 ```
