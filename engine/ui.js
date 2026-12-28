@@ -53,8 +53,12 @@
       values=[...new Set([obj[prop],...(templates[prop]||[])])];
     }
     if(values){control=el('select');values.forEach(v=>{const pair=Array.isArray(v)?v:[v,label(v)],o=el('option','',pair[1]);o.value=pair[0];control.append(o);});if(!values.some(v=>(Array.isArray(v)?v[0]:v)===obj[prop])&&obj[prop]!==undefined){const old=el('option','','未知引用：'+obj[prop]);old.value=obj[prop];control.append(old);}}
-    else {control=el('input');control.type=type;if(type==='number')control.step='1';else control.setAttribute('data-display-name','');}
-    control.value=obj[prop]??'';control.addEventListener('change',()=>{obj[prop]=type==='number'?Number(control.value):control.value;if(rerender)renderEditor();});wrap.append(control);return wrap;
+    else {control=el('input');control.type=type;if(type==='number'){control.step='any';control.min='-99999999';control.max='99999999';}else control.setAttribute('data-display-name','');}
+    control.value=obj[prop]??'';control.addEventListener('change',()=>{
+      if(type==='number' && (control.value==='' || !Number.isFinite(Number(control.value)) || Math.abs(Number(control.value))>99999999)){
+        control.value=obj[prop]??'';return;
+      }
+      obj[prop]=type==='number'?Number(control.value):control.value;if(rerender)renderEditor();});wrap.append(control);return wrap;
   }
   function grid(...children){const g=el('div','field-grid');g.append(...children);return g;}
   function heading(txt){return el('h3','subheading',txt);}

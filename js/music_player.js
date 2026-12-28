@@ -102,12 +102,18 @@
     window.musicPrev = function () { if (playlist.length) playIndex(curIdx - 1); };
 
     window.musicSeek = function (v) {
+        v = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+        const field = $('music-seek');
+        if (field && field.value !== '') field.value = v;
         if (audio.duration && isFinite(audio.duration)) {
             audio.currentTime = (v / 100) * audio.duration;
         }
     };
 
     window.musicSetVolume = function (v) {
+        v = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+        const field = $('music-vol');
+        if (field && field.value !== '') field.value = v;
         audio.volume = v / 100;
         const label = $('music-vol-label');
         if (label) label.textContent = v;

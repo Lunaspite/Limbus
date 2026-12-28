@@ -67,11 +67,11 @@
                                 <label class="iu-inline-label">
                                     <select id="st-dim-pot" onchange="updateStatusDim('potency','on',this.value==='true')"><option value="true" >是</option><option value="false">否</option></select> 有强度
                                 </label>
-                                <input type="number" id="st-dim-pot-max" class="iu-num-70" placeholder="强度上限" onchange="updateStatusDim('potency','max',this.value)">
+                                <input type="number" min="1" max="99999999" step="1" id="st-dim-pot-max" class="iu-num-70" placeholder="强度上限" onchange="updateStatusDim('potency','max',this.value)">
                                 <label class="iu-inline-label">
                                     <select id="st-dim-cnt" onchange="updateStatusDim('count','on',this.value==='true')"><option value="true" >是</option><option value="false">否</option></select> 有层数
                                 </label>
-                                <input type="number" id="st-dim-cnt-max" class="iu-num-70" placeholder="层数上限" onchange="updateStatusDim('count','max',this.value)">
+                                <input type="number" min="1" max="99999999" step="1" id="st-dim-cnt-max" class="iu-num-70" placeholder="层数上限" onchange="updateStatusDim('count','max',this.value)">
                             </div>
                             <div class="iu-hint">衰减规则</div>
                             <div class="iu-row-g6">
@@ -81,7 +81,7 @@
                                     <option value="clear_potency">回合结束清除强度</option>
                                     <option value="none">不衰减</option>
                                 </select>
-                                <input type="number" id="st-decay-amount" class="iu-num-80" placeholder="每回合-?" onchange="updateStatusDecay('amount',this.value)">
+                                <input type="number" min="1" max="99999999" step="1" id="st-decay-amount" class="iu-num-80" placeholder="每回合-?" onchange="updateStatusDecay('amount',this.value)">
                             </div>
                             <div class="iu-hint">结算方式 (谁在结算)</div>
                             <div class="iu-row-g6">
@@ -103,11 +103,11 @@
                     <div class="input-row">
                         <div class="input-group">
                             <label>强度上限</label>
-                            <input type="number" id="st-max-potency" onchange="updateCurrentStatus('maxPotency', parseInt(this.value))">
+                            <input type="number" min="1" max="99999999" step="1" id="st-max-potency" onchange="updateCurrentStatus('maxPotency', parseInt(this.value))">
                         </div>
                         <div class="input-group">
                             <label>层数上限</label>
-                            <input type="number" id="st-max-count" onchange="updateCurrentStatus('maxCount', parseInt(this.value))">
+                            <input type="number" min="1" max="99999999" step="1" id="st-max-count" onchange="updateCurrentStatus('maxCount', parseInt(this.value))">
                         </div>
                     </div>
 
@@ -134,30 +134,30 @@
 
                         <div class="iu-hint-tight">伤害随强度成长 — 伤害 + （强度除以每组点数后向下取整）×倍率%, 上限封顶</div>
                         <div class="input-row">
-                            <div class="input-group"><label>每N点强度</label><input type="number" id="st-pfp-per" placeholder="1" onchange="updateStatusExt('powerFromPotency.per', this.value)"></div>
-                            <div class="input-group"><label>倍率 (%)</label><input type="number" id="st-pfp-mult" placeholder="10" onchange="updateStatusExt('powerFromPotency.mult', this.value)"></div>
-                            <div class="input-group"><label>上限 (%)</label><input type="number" id="st-pfp-cap" placeholder="100" onchange="updateStatusExt('powerFromPotency.cap', this.value)"></div>
+                            <div class="input-group"><label>每N点强度</label><input type="number" min="1" max="99999999" step="1" id="st-pfp-per" placeholder="1" onchange="updateStatusExt('powerFromPotency.per', this.value)"></div>
+                            <div class="input-group"><label>倍率 (%)</label><input type="number" min="-99999999" max="99999999" step="any" id="st-pfp-mult" placeholder="10" onchange="updateStatusExt('powerFromPotency.mult', this.value)"></div>
+                            <div class="input-group"><label>上限 (%)</label><input type="number" min="-99999999" max="99999999" step="1" id="st-pfp-cap" placeholder="100" onchange="updateStatusExt('powerFromPotency.cap', this.value)"></div>
                         </div>
 
                         <div class="iu-hint-tight">伤害随层数成长 <span class="iu-faint">(泪锋: 层数×10%, 上限30%)</span></div>
                         <div class="input-row">
-                            <div class="input-group"><label>每N点层数</label><input type="number" id="st-pfc-per" placeholder="1" onchange="updateStatusExt('powerFromCount.per', this.value)"></div>
-                            <div class="input-group"><label>倍率 (%)</label><input type="number" id="st-pfc-mult" placeholder="10" onchange="updateStatusExt('powerFromCount.mult', this.value)"></div>
-                            <div class="input-group"><label>上限 (%)</label><input type="number" id="st-pfc-cap" placeholder="30" onchange="updateStatusExt('powerFromCount.cap', this.value)"></div>
+                            <div class="input-group"><label>每N点层数</label><input type="number" min="1" max="99999999" step="1" id="st-pfc-per" placeholder="1" onchange="updateStatusExt('powerFromCount.per', this.value)"></div>
+                            <div class="input-group"><label>倍率 (%)</label><input type="number" min="-99999999" max="99999999" step="any" id="st-pfc-mult" placeholder="10" onchange="updateStatusExt('powerFromCount.mult', this.value)"></div>
+                            <div class="input-group"><label>上限 (%)</label><input type="number" min="-99999999" max="99999999" step="1" id="st-pfc-cap" placeholder="30" onchange="updateStatusExt('powerFromCount.cap', this.value)"></div>
                         </div>
 
                         <div class="iu-hint-tight">抗性覆盖 — 持有本状态时按此值计算对应物理抗性 <span class="iu-faint">(魔女: 全部0.5)</span></div>
                         <div class="input-row">
-                            <div class="input-group"><label>斩击</label><input type="number" step="0.1" id="st-res-slash" onchange="updateStatusExt('resOverride.slash', this.value)"></div>
-                            <div class="input-group"><label>突刺</label><input type="number" step="0.1" id="st-res-pierce" onchange="updateStatusExt('resOverride.pierce', this.value)"></div>
-                            <div class="input-group"><label>打击</label><input type="number" step="0.1" id="st-res-blunt" onchange="updateStatusExt('resOverride.blunt', this.value)"></div>
+                            <div class="input-group"><label>斩击</label><input type="number" min="0" max="99999999" step="0.1" id="st-res-slash" onchange="updateStatusExt('resOverride.slash', this.value)"></div>
+                            <div class="input-group"><label>突刺</label><input type="number" min="0" max="99999999" step="0.1" id="st-res-pierce" onchange="updateStatusExt('resOverride.pierce', this.value)"></div>
+                            <div class="input-group"><label>打击</label><input type="number" min="0" max="99999999" step="0.1" id="st-res-blunt" onchange="updateStatusExt('resOverride.blunt', this.value)"></div>
                         </div>
 
                         <div class="iu-hint-tight">护盾联动 <span class="iu-faint">(K公司安瓿: 每层3点护盾, W公司单位每层5点)</span></div>
                         <div class="input-row">
-                            <div class="input-group"><label>每层护盾</label><input type="number" id="st-shield-per-count" onchange="updateStatusExt('shieldPerCount', this.value)"></div>
-                            <div class="input-group"><label>W公司每层护盾</label><input type="number" id="st-wcorp-shield-per-count" onchange="updateStatusExt('wCorpShieldPerCount', this.value)"></div>
-                            <div class="input-group"><label>护盾损失时消耗层数</label><input type="number" id="st-shield-loss-consume" onchange="updateStatusExt('onShieldLossConsume', this.value)"></div>
+                            <div class="input-group"><label>每层护盾</label><input type="number" min="0" max="99999999" step="1" id="st-shield-per-count" onchange="updateStatusExt('shieldPerCount', this.value)"></div>
+                            <div class="input-group"><label>W公司每层护盾</label><input type="number" min="0" max="99999999" step="1" id="st-wcorp-shield-per-count" onchange="updateStatusExt('wCorpShieldPerCount', this.value)"></div>
+                            <div class="input-group"><label>护盾损失时消耗层数</label><input type="number" min="0" max="99999999" step="1" id="st-shield-loss-consume" onchange="updateStatusExt('onShieldLossConsume', this.value)"></div>
                         </div>
                     </div>
 
@@ -195,12 +195,12 @@
     <!-- ★ P4: 官方素材索引（立绘/技能图标/状态图标/技能框；路径由 manifest 生成，勿硬编码） -->
     <script src="js/official-assets.js?v=20261228wardrobe1"></script>
     <script src="js/battle_system.js?v=20261228wardrobe1"></script>
-    <script src="js/editor_system.js?v=20261228wardrobe1"></script>
+    <script src="js/editor_system.js?v=20261228qa2"></script>
     <!-- ★★★ skill-blocks.js: Wiki 风格句子组装（状态事件 → 整句）；本页无 #blocks-host →
          积木渲染自动早退，只提供 #status-wiki-desc 面板 ★★★ -->
-    <script src="js/skill-blocks.js?v=20261228wardrobe1"></script>
+    <script src="js/skill-blocks.js?v=20261228qa2"></script>
     <!-- ★★★ P8: 恐慌效果积木适配层（PANIC_FX ↔ 16 个合成动作 ↔ Wiki 句式）★★★ -->
-    <script src="js/panic-blocks.js?v=20261228wardrobe1"></script>
+    <script src="js/panic-blocks.js?v=20261228qa2"></script>
     <script src="js/main.js?v=20261228wardrobe1"></script>
 
     <script>
