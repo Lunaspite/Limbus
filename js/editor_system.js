@@ -207,7 +207,7 @@ window.renderTeamSide = function(side) {
         const deadClass = unit.currentHp <= 0 ? ' dead' : '';
         const sideClass = side === 'ally' ? 'ally-side' : 'enemy-side';
         // ★ U2e: 无自定义头像时，官方人格改用 SD 小人（Q 版战斗形象）；素材缺失回退「?」
-        const _sd = (!unit.avatar && window.officialSdOf) ? window.officialSdOf(unit) : '';
+        const _sd = unit.chibi || window.officialSdOf?.(unit) || unit.portrait || window.officialPortraitOf?.(unit);
         const costume = window.battleOutfit?.(unit);
         const avatarHtml = costume || unit.avatar
             ? `<img src="${costume || unit.avatar}" class="unit-avatar" onerror="this.parentElement.querySelector('.unit-avatar').outerHTML='<div class=\\'unit-avatar avatar-absent\\'>?</div>'">`
@@ -282,7 +282,7 @@ window.renderTeamSide = function(side) {
             <div class="unit-info-mini">
                 <div class="unit-name-row">
                     <span class="unit-speed-orb" title="速度值（基础区间：${unit.speedMin}–${unit.speedMax}；按行动顺序规则判定）">${unit.currentSpeed||0}</span>
-                    <span class="unit-name-mini">${unit.displayName||unit.name}</span>
+                    <span class="unit-name-mini" title="${unit.displayName||unit.name}">${unit.displayName||unit.name}</span>
                     <span class="unit-lv">Lv.${unit.level||45}</span>
                 </div>
                 <div class="unit-bars-mini">
@@ -689,7 +689,7 @@ window.startEditUnit = (idx) => {
     const stagParts = String(u.staggerThresholds || '').split(/[,，\s]+/).map((x) => parseInt(x)).filter((n) => !isNaN(n));
     // ★ U2c: 每档后面显示「占体力上限的百分比」（绝对值↔百分比 双向视角，LCT 05 区同款交互）
     const stagCells = [0, 1, 2, 3].map((i) => (
-        `<input class="iu2-w-52px stag-input" type="number" min="0" placeholder="${i === 0 ? '例如 163' : '—'}" ` +
+        `<input class="iu2-w-52px stag-input" type="number" max="99999999" step="1" min="0" placeholder="${i === 0 ? '例如 163' : '—'}" ` +
         `value="${stagParts[i] !== undefined ? stagParts[i] : ''}" onchange="setStaggerAt(${i}, this.value)" ` +
         `oninput="refreshStaggerPctsFromInputs()" ` +
         `title="第 ${i + 1} 段混乱阈值（绝对值；留空=没有这一段）">` +
@@ -726,17 +726,17 @@ window.startEditUnit = (idx) => {
         </div>
         
         <div class="input-row">
-            <div class="input-group"><label>HP</label><input type="number" value="${u.baseHp}" onchange="updateUnitKV('baseHp', this.value)"></div>
-            <div class="input-group"><label>Lv</label><input type="number" value="${u.level}" onchange="updateUnitKV('level', this.value)"></div>
+            <div class="input-group"><label>HP</label><input type="number" min="1" max="99999999" step="1" value="${u.baseHp}" onchange="updateUnitKV('baseHp', this.value)"></div>
+            <div class="input-group"><label>Lv</label><input type="number" min="1" max="9999" step="1" value="${u.level}" onchange="updateUnitKV('level', this.value)"></div>
         </div>
         
         <div class="input-row">
-            <div class="input-group"><label>生命成长 / 级</label><input type="number" min="0" step="0.01" value="${u.hpGrowth ?? 2.2}" onchange="updateUnitKV('hpGrowth', this.value)"></div>
+            <div class="input-group"><label>生命成长 / 级</label><input type="number" min="0" max="999999" step="0.01" value="${u.hpGrowth ?? 2.2}" onchange="updateUnitKV('hpGrowth', this.value)"></div>
         </div>
 
         <div class="input-row iu2-bg-222--pad-4px--br-4px--mb-5px">
-            <div class="input-group"><label>速度下限</label><input type="number" value="${sMin}" onchange="updateUnitKV('speedMinBase', this.value)"></div>
-            <div class="input-group"><label>速度上限</label><input type="number" value="${sMax}" onchange="updateUnitKV('speedMaxBase', this.value)"></div>
+            <div class="input-group"><label>速度下限</label><input type="number" min="0" max="9999" step="1" value="${sMin}" onchange="updateUnitKV('speedMinBase', this.value)"></div>
+            <div class="input-group"><label>速度上限</label><input type="number" min="0" max="9999" step="1" value="${sMax}" onchange="updateUnitKV('speedMaxBase', this.value)"></div>
         </div>
 
         <div class="input-group full-width"><label>混乱阈值</label>
@@ -763,12 +763,12 @@ window.startEditUnit = (idx) => {
         </div>
         <div class="res-group"><label>抗性倍率 (1.0=正常, &lt;0.5=弱点 / &gt;1.5=抗性)</label>
             <div class="input-row">
-            <div class="input-group"><label class="iu2-c-c9c4b8--d-flex--ai-center--gap-4px">${window.icon('slash')} 斩击</label><input type="number" step="0.1" value="${res.slash}" onchange="updateRes('slash', this.value)"></div>
-            <div class="input-group"><label class="iu2-c-c9c4b8--d-flex--ai-center--gap-4px">${window.icon('pierce')} 突刺</label><input type="number" step="0.1" value="${res.pierce}" onchange="updateRes('pierce', this.value)"></div>
-            <div class="input-group"><label class="iu2-c-c9c4b8--d-flex--ai-center--gap-4px">${window.icon('blunt')} 打击</label><input type="number" step="0.1" value="${res.blunt}" onchange="updateRes('blunt', this.value)"></div></div></div>
+            <div class="input-group"><label class="iu2-c-c9c4b8--d-flex--ai-center--gap-4px">${window.icon('slash')} 斩击</label><input type="number" min="0" max="99999999" step="0.1" value="${res.slash}" onchange="updateRes('slash', this.value)"></div>
+            <div class="input-group"><label class="iu2-c-c9c4b8--d-flex--ai-center--gap-4px">${window.icon('pierce')} 突刺</label><input type="number" min="0" max="99999999" step="0.1" value="${res.pierce}" onchange="updateRes('pierce', this.value)"></div>
+            <div class="input-group"><label class="iu2-c-c9c4b8--d-flex--ai-center--gap-4px">${window.icon('blunt')} 打击</label><input type="number" min="0" max="99999999" step="0.1" value="${res.blunt}" onchange="updateRes('blunt', this.value)"></div></div></div>
         <div class="res-group"><label>属性抗性倍率（留空 = 默认 1）</label>
             <div class="input-row affinity-res-editor">
-            ${[['wrath','暴怒'],['lust','色欲'],['sloth','怠惰'],['gluttony','暴食'],['gloom','忧郁'],['pride','傲慢'],['envy','嫉妒']].map(([id,label])=>`<div class="input-group"><label>${label}</label><input type="number" min="0" step="0.1" value="${u.sinResistances?.[id]??1}" onchange="updateUnitAffinityResistance('${id}',this.value)"></div>`).join('')}
+            ${[['wrath','暴怒'],['lust','色欲'],['sloth','怠惰'],['gluttony','暴食'],['gloom','忧郁'],['pride','傲慢'],['envy','嫉妒']].map(([id,label])=>`<div class="input-group"><label>${label}</label><input type="number" max="99999999" min="0" step="0.1" value="${u.sinResistances?.[id]??1}" onchange="updateUnitAffinityResistance('${id}',this.value)"></div>`).join('')}
             </div></div>
         <div><div class="section-sub"><span>被动技能 (${(u.passives||[]).length})</span><button class="btn btn-add btn-sm iu2-w-auto" onclick="addPassive()">${window.icon('plus')}</button></div>
             ${(u.passives||[]).length===0?`<div class="empty-hint">${window.icon('book')}还没有被动，点右上角 + 添加</div>`:''}
@@ -791,6 +791,31 @@ window.startEditUnit = (idx) => {
     if (_scrollTo && _scrollTo.scrollIntoView) _scrollTo.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
+// Validate before inline change handlers can persist an invalid edit.
+if (typeof document !== 'undefined' && document.addEventListener) {
+    const lastValues = new WeakMap();
+    document.addEventListener('focusin', event => {
+        if (event.target.type === 'number') lastValues.set(event.target, event.target.value);
+    });
+    document.addEventListener('change', event => {
+        const field = event.target;
+        if (field.type !== 'number' || field.closest('#battlefield')) return;
+        const other = field.closest('.input-row')?.querySelectorAll('input[type="number"]');
+        const key = field.getAttribute('onchange') || '';
+        const reversed = (key.includes('speedMinBase') || key.includes('speedMaxBase'))
+            && other?.length === 2 && Number(other[0].value) > Number(other[1].value);
+        if (field.value === '' && !field.validity.badInput && (field.placeholder || field.getAttribute('onchange')?.includes('updateStatusExt'))) return;
+        if (reversed || field.value === '' || !Number.isFinite(field.valueAsNumber)
+            || Math.abs(field.valueAsNumber) > 99999999 || field.validity.rangeOverflow
+            || field.validity.rangeUnderflow || (field.hasAttribute('step') && field.validity.stepMismatch)) {
+            event.stopImmediatePropagation();
+            field.setCustomValidity(reversed ? '速度下限不能超过上限' : '请填写范围内的有效数字');
+            field.reportValidity();
+            field.value = lastValues.get(field) ?? field.defaultValue;
+            field.setCustomValidity('');
+        } else lastValues.set(field, field.value);
+    }, true);
+}
 window.updateUnitKV = (k,v) => { 
     const numKeys = ['baseHp','level', 'speedMinBase', 'speedMaxBase','hpGrowth','offenseOffset','defenseVar'];
     let finalVal = v;
@@ -983,13 +1008,13 @@ window.editSkillDetail = (sIdx) => {
             <div class="input-group"><label>伤害</label><select onchange="updateSkillKV('dmgType', this.value)">${Object.entries(DAMAGE_TYPES).map(([k,v])=>`<option value="${k}" ${s.dmgType===k?'selected':''}>${v}</option>`).join('')}</select></div>
         </div>
         <div class="input-row">
-            <div class="input-group"><label>基础</label><input type="number" value="${s.basePower}" onchange="updateSkillKV('basePower', this.value)"></div>
-            <div class="input-group"><label>硬币威力</label><input type="number" value="${s.coinPower}" onchange="updateSkillKV('coinPower', this.value)"></div>
-            <div class="input-group"><label>硬币数</label><input type="number" value="${s.coinCount}" onchange="updateSkillCoins(this.value)"></div>
+            <div class="input-group"><label>基础</label><input type="number" min="-999999" max="999999" step="1" value="${s.basePower}" onchange="updateSkillKV('basePower', this.value)"></div>
+            <div class="input-group"><label>硬币威力</label><input type="number" min="-999999" max="999999" step="1" value="${s.coinPower}" onchange="updateSkillKV('coinPower', this.value)"></div>
+            <div class="input-group"><label>硬币数</label><input type="number" min="1" max="100" step="1" value="${s.coinCount}" onchange="updateSkillCoins(this.value)"></div>
         </div>
         <div class="input-row">
-            <div class="input-group"><label>攻击容量</label><input type="number" min="1" max="20" value="${s.attackWeight||1}" onchange="updateSkillKV('attackWeight', parseInt(this.value)||1)"></div>
-            <div class="input-group"><label>消耗层数</label><input type="number" min="0" max="99" value="${s.ammoCost||0}" onchange="updateSkillKV('ammoCost', parseInt(this.value)||0)"></div>
+            <div class="input-group"><label>攻击容量</label><input type="number" step="1" min="1" max="20" value="${s.attackWeight||1}" onchange="updateSkillKV('attackWeight', parseInt(this.value)||1)"></div>
+            <div class="input-group"><label>消耗层数</label><input type="number" step="1" min="0" max="99" value="${s.ammoCost||0}" onchange="updateSkillKV('ammoCost', parseInt(this.value)||0)"></div>
         </div>
         <div class="cond-box">
             <div class="input-row iu2-mb-0">
@@ -1004,7 +1029,7 @@ window.editSkillDetail = (sIdx) => {
                         <select class="iu2-w-52px" onchange="updateReplaceConditionSelect('op', this.value)">
                             ${Object.entries(CONDITION_OPS).map(([k,v]) => `<option value="${k}" ${s.replaceCondition?.op===k?'selected':''}>${v}</option>`).join('')}
                         </select>
-                        <input class="iu2-w-46px" type="number" value="${s.replaceCondition?.value||0}" onchange="updateReplaceConditionSelect('value', this.value)">
+                        <input class="iu2-w-46px" type="number" min="-99999999" max="99999999" step="1" value="${s.replaceCondition?.value||0}" onchange="updateReplaceConditionSelect('value', this.value)">
                     </div>
                 </div>
             </div>
@@ -1022,8 +1047,8 @@ window.editSkillDetail = (sIdx) => {
                         <option value="awakening" ${s.subtype==='awakening'?'selected':''}>觉醒 (E.G.O)</option>
                         <option value="corrosion" ${s.subtype==='corrosion'?'selected':''}>侵蚀 (E.G.O)</option>
                     </select></div>
-                <div class="input-group"><label>攻击等级修正</label><input type="number" value="${s.offenseOffset||0}" onchange="updateSkillKV('offenseOffset', parseInt(this.value)||0)"></div>
-                <div class="input-group"><label>守备等级修正</label><input type="number" value="${s.defenseOffset||0}" onchange="updateSkillKV('defenseOffset', parseInt(this.value)||0)"></div>
+                <div class="input-group"><label>攻击等级修正</label><input type="number" min="-99999999" max="99999999" step="1" value="${s.offenseOffset||0}" onchange="updateSkillKV('offenseOffset', parseInt(this.value)||0)"></div>
+                <div class="input-group"><label>守备等级修正</label><input type="number" min="-99999999" max="99999999" step="1" value="${s.defenseOffset||0}" onchange="updateSkillKV('defenseOffset', parseInt(this.value)||0)"></div>
             </div>
             <div class="input-row iu2-mb-0">
                 <div class="input-group"><label>消耗资源</label><select onchange="updateSkillKV('ammoType', this.value)">${renderCostResourceOptions(s.ammoType)}</select></div>
@@ -1032,14 +1057,14 @@ window.editSkillDetail = (sIdx) => {
                         <option value="plus" ${(s.coinTypeDefault||'plus')==='plus'?'selected':''}>加算(+)</option>
                         <option value="minus" ${s.coinTypeDefault==='minus'?'selected':''}>减算(−)</option>
                     </select></div>
-                <div class="input-group"><label>替换每回合上限</label><input type="number" value="${s.replacePerTurnMax||0}" onchange="updateSkillKV('replacePerTurnMax', parseInt(this.value)||0)"></div>
+                <div class="input-group"><label>替换每回合上限</label><input type="number" min="0" max="99999999" step="1" value="${s.replacePerTurnMax||0}" onchange="updateSkillKV('replacePerTurnMax', parseInt(this.value)||0)"></div>
             </div>
             <div class="input-row iu2-mb-0">
                 <div class="input-group iu2-fl-2"><label class="iu2-c-e56b6b">取消使用条件 (未满足则技能取消)</label>
                     <div class="iu2-d-flex--gap-3px">
                         <select class="iu2-fl-1" onchange="updateSkillCondSelect('cancelCondition','status_id', this.value)"><option value="">-状态-</option>${getAllStatusOptions().map(so=>`<option value="${so.id}" ${s.cancelCondition?.status_id===so.id?'selected':''}>${so.name}</option>`).join('')}</select>
                         <select class="iu2-w-52px" onchange="updateSkillCondSelect('cancelCondition','op', this.value)">${Object.entries(CONDITION_OPS).map(([k,v])=>`<option value="${k}" ${s.cancelCondition?.op===k?'selected':''}>${v}</option>`).join('')}</select>
-                        <input class="iu2-w-46px" type="number" value="${s.cancelCondition?.value??0}" onchange="updateSkillCondSelect('cancelCondition','value', this.value)">
+                        <input class="iu2-w-46px" type="number" min="-99999999" max="99999999" step="1" value="${s.cancelCondition?.value??0}" onchange="updateSkillCondSelect('cancelCondition','value', this.value)">
                     </div></div>
             </div>
             <div class="input-row iu2-mb-0">
@@ -1047,7 +1072,7 @@ window.editSkillDetail = (sIdx) => {
                     <div class="iu2-d-flex--gap-3px">
                         <select class="iu2-fl-1" onchange="updateSkillCondSelect('indiscriminateCondition','status_id', this.value)"><option value="">-状态-</option>${getAllStatusOptions().map(so=>`<option value="${so.id}" ${s.indiscriminateCondition?.status_id===so.id?'selected':''}>${so.name}</option>`).join('')}</select>
                         <select class="iu2-w-52px" onchange="updateSkillCondSelect('indiscriminateCondition','op', this.value)">${Object.entries(CONDITION_OPS).map(([k,v])=>`<option value="${k}" ${s.indiscriminateCondition?.op===k?'selected':''}>${v}</option>`).join('')}</select>
-                        <input class="iu2-w-46px" type="number" value="${s.indiscriminateCondition?.value??0}" onchange="updateSkillCondSelect('indiscriminateCondition','value', this.value)">
+                        <input class="iu2-w-46px" type="number" min="-99999999" max="99999999" step="1" value="${s.indiscriminateCondition?.value??0}" onchange="updateSkillCondSelect('indiscriminateCondition','value', this.value)">
                     </div></div>
             </div>
         </div>
@@ -1067,7 +1092,7 @@ window.editSkillDetail = (sIdx) => {
                     <div class="coin-head">
                         <span class="coin-title">硬币 #${i+1}</span>
                         <div class="coin-meta">
-                            <span>威力:<input type="number" value="${c.coinPower ?? s.coinPower}" onchange="updateSkillCoinProperty(${i}, 'coinPower', parseInt(this.value)||0)"></span>
+                            <span>威力:<input type="number" min="-99999999" max="99999999" step="1" value="${c.coinPower ?? s.coinPower}" onchange="updateSkillCoinProperty(${i}, 'coinPower', parseInt(this.value)||0)"></span>
                             <label class="coin-toggle">
                                 ${window.icon('lock')} <select class="iu2-ml-2px" onchange="updateSkillCoinProperty(${i}, 'isIndestructible', this.value==='1')">
                                     <option value="0" ${c.isIndestructible?'':'selected'}>可摧毁</option>
@@ -1104,7 +1129,9 @@ window.editSkillDetail = (sIdx) => {
     editor.scrollIntoView({behavior:'smooth'});
 }
 
-window.updateSkillKV = (k,v) => { const s = window.unitDatabase[editingUnitIndex].skills[editingSkillIndex]; s[k] = ['basePower','coinPower','coinCount','attackWeight','ammoCost','offenseOffset','defenseOffset','replacePerTurnMax'].includes(k)?Number(v):v; window.saveData(); if (k === 'type') editSkillDetail(editingSkillIndex); }
+window.updateSkillKV = (k,v) => {
+    if (k === 'coinCount') return window.updateSkillCoins(v);
+    const s = window.unitDatabase[editingUnitIndex].skills[editingSkillIndex]; s[k] = ['basePower','coinPower','coinCount','attackWeight','ammoCost','offenseOffset','defenseOffset','replacePerTurnMax'].includes(k)?Number(v):v; window.saveData(); if (k === 'type') editSkillDetail(editingSkillIndex); }
 
 // ★★★ 高级技能字段的编辑入口 (预设里在用、此前 UI 配不了的字段) ★★★
 //   硬币类型默认: 一次性把该技能全部硬币设为加算/减算 (减算技能如 橘雪莉 / 罗佳的绝望系)
@@ -1132,7 +1159,16 @@ window.updateReplaceConditionSelect = function(k, v) {
 }
 // (保留旧版兼容)
 window.updateReplaceCondition = function(str) { /* deprecated - use selectors above */ }
-window.updateSkillCoins = (n) => { n = parseInt(n); const s = window.unitDatabase[editingUnitIndex].skills[editingSkillIndex]; if(!s.coins) s.coins=[]; while(s.coins.length < n) s.coins.push({coinType:'plus', isIndestructible:false, coinPower:s.coinPower, effects:[]}); while(s.coins.length > n) s.coins.pop(); s.coinCount = n; window.saveData(); editSkillDetail(editingSkillIndex); }
+window.updateSkillCoins = (n) => { n = Number(n);
+    if (!Number.isInteger(n) || n < 1 || n > 100) return;
+    const s = window.unitDatabase[editingUnitIndex].skills[editingSkillIndex];
+    if (!Array.isArray(s.coins)) s.coins = [];
+    if (s.coins.length > n) s.coins.length = n;
+    while (s.coins.length < n) s.coins.push({coinType:'plus', isIndestructible:false, coinPower:s.coinPower, effects:[]});
+    s.coinCount = n;
+    window.saveData();
+    editSkillDetail(editingSkillIndex);
+};
 
 window.editSinCost = function() {
     const s = window.unitDatabase[editingUnitIndex].skills[editingSkillIndex];
@@ -1141,7 +1177,7 @@ window.editSinCost = function() {
     let html = '<div class="overlay-modal"><div class="modal-box"><h4>设置罪孽资源消耗</h4>';
     for (const [id, name] of Object.entries(sinNames)) {
         const val = s.sinCost[id] || 0;
-        html += `<div class="modal-row"><span>${name}</span><input type="number" min="0" max="9" value="${val}" id="sin-cost-${id}"></div>`;
+        html += `<div class="modal-row"><span>${name}</span><input type="number" step="1" min="0" max="9" value="${val}" id="sin-cost-${id}"></div>`;
     }
     html += `<button class="btn btn-primary iu2-w-100--mt-14px" onclick="saveSinCost()">确认</button>`;
     html += `<button class="btn btn-secondary iu2-w-100--mt-6px" onclick="closeSinCost()">取消</button></div></div>`;
@@ -1482,8 +1518,8 @@ window.startEditPanic = function(idx) {
         const rows = ((p[lvl] || {})[when] || []).map((r, i) => `
             <div class="input-row iu2-mb-4px">
                 <div class="input-group iu2-fl-2"><label>状态</label><select onchange="updatePanicRow('${lvl}','${when}',${i},0,this.value)">${window.panicStatusOptions(r[0])}</select></div>
-                <div class="input-group"><label>强度</label><input type="number" value="${r[1] || 0}" onchange="updatePanicRow('${lvl}','${when}',${i},1,this.value)"></div>
-                <div class="input-group"><label>层数</label><input type="number" value="${r[2] || 0}" onchange="updatePanicRow('${lvl}','${when}',${i},2,this.value)"></div>
+                <div class="input-group"><label>强度</label><input type="number" min="-99999999" max="99999999" step="1" value="${r[1] || 0}" onchange="updatePanicRow('${lvl}','${when}',${i},1,this.value)"></div>
+                <div class="input-group"><label>层数</label><input type="number" min="-99999999" max="99999999" step="1" value="${r[2] || 0}" onchange="updatePanicRow('${lvl}','${when}',${i},2,this.value)"></div>
                 <button class="btn btn-danger btn-sm iu2-alignself-end" onclick="removePanicRow('${lvl}','${when}',${i})">×</button>
             </div>`).join('');
         return `<div class="iu2-mb-10px--borderleft-2pxsolidrgba2011639204--pl-8px">
@@ -1495,7 +1531,7 @@ window.startEditPanic = function(idx) {
     //   updatePanicFlag 对数值做 `if (num) 存入 else 删除`, 因此 0 表示"不启用",
     //   负数(如 clashPowerFlat:-1) 也能正确保存。
     const numField = (lvl, key, label) => `
-            <div class="input-group"><label>${label}</label><input type="number" value="${(p[lvl] && p[lvl][key]) || 0}" onchange="updatePanicFlag('${lvl}','${key}',this.value)"></div>`;
+            <div class="input-group"><label>${label}</label><input type="number" min="-99999999" max="99999999" step="1" value="${(p[lvl] && p[lvl][key]) || 0}" onchange="updatePanicFlag('${lvl}','${key}',this.value)"></div>`;
     // ★★★ 字段与引擎 PANIC_FX 全量对齐 (17 个) ★★★
     //   此前只暴露 6 个, 其余 11 个引擎虽已接线却无法在编辑器里编辑
     //   —— 自定义恐慌因此表达不出「暗算 / 贾丘 / 憎恶 / 血戏 / 忧郁 / 暗腕 / 荆棘 / 不洁 / 安息」等类型。
@@ -1783,20 +1819,20 @@ function renderEffectParams(eff, cIdx, eIdx) {
                 modeDef.params.forEach(pKey => {
                     const fullKey = `${key}_${pKey}`;
                     const val = params[fullKey];
-                    if (pKey === 'base') block += `<input class="iu2-w-56px" type="number" placeholder="数值" value="${val||0}" onchange="${updateFnName}, '${fullKey}', this.value)">`;
+                    if (pKey === 'base') block += `<input class="iu2-w-56px" type="number" min="-99999999" max="99999999" step="any" placeholder="数值" value="${val||0}" onchange="${updateFnName}, '${fullKey}', this.value)">`;
                     // ★ 2026-10-22: 基础值 —— 换算结果在它之上累加（可为负）。
                     //   配「等级差(目标-自身) + 基础10 + 每1级×10」就等于 10 + max(0, 目标等级-自身等级)×10。
-                    else if (pKey === 'offset') block += `<input class="iu2-w-52px" type="number" placeholder="基础" value="${val !== undefined && val !== '' ? val : 0}" onchange="${updateFnName}, '${fullKey}', this.value)" title="基础值：换算结果在它之上累加，可为负">`;
+                    else if (pKey === 'offset') block += `<input class="iu2-w-52px" type="number" min="-99999999" max="99999999" step="any" placeholder="基础" value="${val !== undefined && val !== '' ? val : 0}" onchange="${updateFnName}, '${fullKey}', this.value)" title="基础值：换算结果在它之上累加，可为负">`;
                     else if (pKey === 'formula') block += `<select aria-label="计算方式" onchange="${updateFnName}, '${fullKey}', this.value)">${formulaChoices(val)}</select>`;
                     else if (pKey === 'target') block += `<select class="iu2-w-48px" onchange="${updateFnName}, '${fullKey}', this.value)"><option value="self" ${val==='self'?'selected':''}>自身</option><option value="target" ${val==='target'?'selected':''}>目标</option></select>`;
                     else if (pKey === 'stat') block += `<select class="iu2-w-72px" onchange="${updateFnName}, '${fullKey}', this.value)">${Object.entries(STAT_OPTIONS).map(([k,v]) => `<option value="${k}" ${val===k?'selected':''}>${v}</option>`).join('')}</select>`;
                     else if (pKey === 'status_id') block += `<span class="iu2-fs-062rem--c-888">自身</span><select class="iu2-w-74px" onchange="${updateFnName}, '${fullKey}', this.value)">${getAllStatusOptions().map(s => `<option value="${s.id}" ${val===s.id?'selected':''}>${s.displayName||s.name}</option>`).join('')}</select>`;
                     else if (pKey === 'status_id_b') block += `<span class="iu2-fs-062rem--c-888">目标</span><select class="iu2-w-74px" onchange="${updateFnName}, '${fullKey}', this.value)">${getAllStatusOptions().map(s => `<option value="${s.id}" ${val===s.id?'selected':''}>${s.displayName||s.name}</option>`).join('')}</select>`;
-                    else if (pKey === 'per_stack') block += `<input class="iu2-w-42px" type="number" placeholder="每N" value="${val||1}" onchange="${updateFnName}, '${fullKey}', this.value)" title="每N点强度/层数折算为1点">`;
-                    else if (pKey === 'multiplier') block += `<input class="iu2-w-42px" type="number" step="0.1" placeholder="×1" value="${val||1}" onchange="${updateFnName}, '${fullKey}', this.value)" title="倍率: 默认1, 0.5=减半, 2=翻倍">`;
-                    else if (pKey === 'max_limit') block += `<input class="iu2-w-40px" type="number" placeholder="上限" value="${val||''}" onchange="${updateFnName}, '${fullKey}', this.value)">`;
-                    else if (pKey === 'factor') block += `<input class="iu2-w-40px" type="number" placeholder="系数%" value="${val||100}" onchange="${updateFnName}, '${fullKey}', this.value)">`;
-                    else if (pKey === 'percent') block += `<input class="iu2-w-40px" type="number" placeholder="%" value="${val||0}" onchange="${updateFnName}, '${fullKey}', this.value)">`;
+                    else if (pKey === 'per_stack') block += `<input class="iu2-w-42px" type="number" min="1" max="99999999" step="1" placeholder="每N" value="${val||1}" onchange="${updateFnName}, '${fullKey}', this.value)" title="每N点强度/层数折算为1点">`;
+                    else if (pKey === 'multiplier') block += `<input class="iu2-w-42px" type="number" min="-99999999" max="99999999" step="0.1" placeholder="×1" value="${val||1}" onchange="${updateFnName}, '${fullKey}', this.value)" title="倍率: 默认1, 0.5=减半, 2=翻倍">`;
+                    else if (pKey === 'max_limit') block += `<input class="iu2-w-40px" type="number" min="-99999999" max="99999999" step="any" placeholder="上限" value="${val||''}" onchange="${updateFnName}, '${fullKey}', this.value)">`;
+                    else if (pKey === 'factor') block += `<input class="iu2-w-40px" type="number" min="-99999999" max="99999999" step="any" placeholder="系数%" value="${val||100}" onchange="${updateFnName}, '${fullKey}', this.value)">`;
+                    else if (pKey === 'percent') block += `<input class="iu2-w-40px" type="number" min="-99999999" max="99999999" step="any" placeholder="%" value="${val||0}" onchange="${updateFnName}, '${fullKey}', this.value)">`;
                     // ★★★ 「乘法值 A×B÷因子」的 A/B 来源与状态选择 ★★★
                     //   缺了这两个, 该模式在界面上根本配不出来 (原先落到"不渲染")。
                     else if (pKey === 'source_a' || pKey === 'source_b') block += `<select class="iu2-w-120px--fs-066rem" onchange="${updateFnName}, '${fullKey}', this.value)" title="${pKey === 'source_a' ? 'A 的来源' : 'B 的来源'}">${Object.entries(MULTIPLY_SOURCE_OPTIONS).map(([k,v]) => `<option value="${k}" ${val===k?'selected':''}>${v}</option>`).join('')}</select>`;
@@ -1818,7 +1854,7 @@ function renderEffectParams(eff, cIdx, eIdx) {
         }
         if (type === 'number') return `<span class="iu2-d-inlineflex--ai-center--gap-4px--m-04px">`
             + `<span style="font-size:0.66rem;color:var(--gold,\x27#c9a35c\x27);">${input.label||key}</span>`
-            + `<input class="iu2-w-60px" type="number" placeholder="${input.label||key}" value="${val}" onchange="${updateFnName}, '${key}', this.value)"></span>`;
+            + `<input class="iu2-w-60px" type="number" min="-99999999" max="99999999" step="any" placeholder="${input.label||key}" value="${val}" onchange="${updateFnName}, '${key}', this.value)"></span>`;
 
         // ★★★ 其余一切非数字参数一律用下拉框, 不用自由文本 ★★★
         //   此前 'text' 类型落到函数末尾的 `return ''` —— 参数在界面上**完全不显示**,
@@ -2085,7 +2121,7 @@ function renderConditionBuilder(cond, cIdx, eIdx) {
         html += `<select class="iu2-w-40px--fs-07rem" onchange="${updateFn}, 'op', this.value)">
             ${Object.entries(CONDITION_OPS).map(([k,v]) => `<option value="${k}" ${cond.op===k?'selected':''}>${v}</option>`).join('')}
         </select>
-        <input class="iu2-w-40px--fs-07rem" type="number" value="${cond.value||0}" onchange="${updateFn}, 'value', this.value)">`;
+        <input class="iu2-w-40px--fs-07rem" type="number" min="-99999999" max="99999999" step="any" value="${cond.value||0}" onchange="${updateFn}, 'value', this.value)">`;
     }
     html += `</div>`;
     return html;

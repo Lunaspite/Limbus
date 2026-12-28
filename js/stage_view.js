@@ -233,6 +233,10 @@
         var idx = (window.unitDatabase && unit) ? window.unitDatabase.findIndex(function (d) { return d.name === unit.name; }) : -1;
         var idxAttr = idx >= 0 ? ' data-unit-idx="' + idx + '"' : '';
         var attr = ' class="stage-sd" title="' + name + '（点击修改默认头像）"' + idxAttr;
+        if (!src) {
+            const portrait = unit?.portrait || window.officialPortraitOf?.(unit);
+            if (portrait) return '<div' + attr + '><img class="stage-portrait" src="' + portrait + '" alt="' + name + '"></div>';
+        }
         if (!src) return '<div' + attr + '><span class="stage-sd-absent">'
              + (name ? name.slice(0, 2) : '?') + '</span></div>';
         var box = (!window.battleOutfit?.(unit) && !unit.avatar && unit.officialId !== undefined && unit.officialId !== null && window.OFFICIAL_CHIBI_BOX)

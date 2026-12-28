@@ -26,11 +26,13 @@
                 if (c && c.name === u.name) c.avatar = src || '';
             });
         });
-        if (window.saveUnitDatabase) { try { window.saveUnitDatabase(); } catch (_) {} }
+        if (window.saveData && window.saveData() === false) {
+            window.alert('本次头像仅在当前页面生效，请检查浏览器存储空间。');
+        }
         if (window.saveTeamsState) { try { window.saveTeamsState(); } catch (_) {} }
         if (window.renderTeamPanels) { try { window.renderTeamPanels(); } catch (_) {} }
         if (window.renderBattleStage) { try { window.renderBattleStage(); } catch (_) {} }
-        if (window.startEditUnit) { try { window.startEditUnit(idx); } catch (_) {} }
+        if (document.getElementById('editor-area') && window.startEditUnit) { try { window.startEditUnit(idx); } catch (_) {} }
     }
 
     // 本地图片压缩到 256px 高再转 base64，避免 localStorage 被一张大图撑爆

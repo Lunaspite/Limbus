@@ -185,17 +185,17 @@
         '<span class="pb-txt">对自身施加</span>' +
         '<select class="pb-w-status" onchange="PanicBlocks.setParam(\'' + level + '\',' + i + ',\'status_id\',this.value)">' +
         statusOptions(b.status_id) + '</select>' +
-        '<input type="number" class="pb-num" value="' + esc(Number(b.potency) || 0) + '" title="强度" ' +
+        '<input type="number" min="-99999999" max="99999999" step="1" class="pb-num" value="' + esc(Number(b.potency) || 0) + '" title="强度" ' +
         'onchange="PanicBlocks.setParam(\'' + level + '\',' + i + ',\'potency\',this.value)">' +
         '<span class="pb-txt">级</span>' +
-        '<input type="number" class="pb-num" value="' + esc(Number(b.count) || 0) + '" title="层数" ' +
+        '<input type="number" min="-99999999" max="99999999" step="1" class="pb-num" value="' + esc(Number(b.count) || 0) + '" title="层数" ' +
         'onchange="PanicBlocks.setParam(\'' + level + '\',' + i + ',\'count\',this.value)">' +
         '<span class="pb-txt">层</span>';
     }
     if (def.type === 'bool') {
       return '<span class="pb-txt">（开关：勾选即生效）</span>';
     }
-    return '<input type="number" class="pb-num" value="' + esc(b.value === undefined ? 0 : b.value) + '" ' +
+    return '<input type="number" min="-99999999" max="99999999" step="1" class="pb-num" value="' + esc(b.value === undefined ? 0 : b.value) + '" ' +
       'onchange="PanicBlocks.setParam(\'' + level + '\',' + i + ',\'value\',this.value)">' +
       '<span class="pb-txt">' + esc(paramUnit(def.id)) + '</span>';
   }

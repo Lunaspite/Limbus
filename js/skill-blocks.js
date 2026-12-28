@@ -450,7 +450,7 @@
     const v = (p[rawKey] !== undefined && p[rawKey] !== '')
             ? p[rawKey]
             : ((p[fallback] !== undefined && p[fallback] !== '') ? p[fallback] : ((p[key] !== undefined && p[key] !== '') ? p[key] : 0));
-    return '<span class="sb-pill sb-num"><input type="number" value="' + esc(v) + '" style="width:' + w + 'px" ' +
+    return '<span class="sb-pill sb-num"><input type="number" min="-99999999" max="99999999" step="any" value="' + esc(v) + '" style="width:' + w + 'px" ' +
       'onchange="SkillBlocks.setNum(' + wArg(where) + ',' + i + ',\'' + esc(key) + '\', this.value' + (raw ? ',true' : '') + ')" title="' + esc(key) + '">' +
       (suf ? '<span>' + esc(suf) + '</span>' : '') + '</span>';
   }
@@ -689,7 +689,7 @@
   function pillCondNum(where, i, path, w) {
     const cond = getOrMakeCond(where, i, path, false);
     const v = cond && cond.value !== undefined ? cond.value : 1;
-    return '<span class="sb-pill sb-num"><input type="number" value="' + esc(v) + '" style="width:' + w + 'px" ' +
+    return '<span class="sb-pill sb-num"><input type="number" min="-99999999" max="99999999" step="any" value="' + esc(v) + '" style="width:' + w + 'px" ' +
       'onchange="SkillBlocks.setCond(' + wArg(where) + ',' + i + ',\'' + path + '\',\'value\', this.value)"></span>';
   }
 
@@ -870,7 +870,7 @@
     if (coinsHost) {
       coinsHost.innerHTML = (sk.coins || []).map((c, ci) => {
         const ammoPill = '<span class="sb-txt">消耗</span>' +
-          '<span class="sb-pill sb-num"><input class="iu2-w-40px" type="number" value="' + esc(c.ammoCost || 0) + '" onchange="SkillBlocks.setCoinAmmo(' + ci + ', this.value)" title="硬币级弹药消耗(发)"></span>' +
+          '<span class="sb-pill sb-num"><input class="iu2-w-40px" type="number" min="0" max="99999999" step="1" value="' + esc(c.ammoCost || 0) + '" onchange="SkillBlocks.setCoinAmmo(' + ci + ', this.value)" title="硬币级弹药消耗(发)"></span>' +
           '<span class="sb-txt">发[' + esc(ammoName(sk)) + ']</span>';
         const blocks = (c.effects || []).map((e, i) => renderBlock(e, i, ci)).join('') || '<div class="sb-empty">（无硬币效果）</div>';
         return '<div class="sb-coin"><div class="sb-coin-head">硬币' + (ci + 1) + ' / ' + (sk.coinCount || (sk.coins || []).length) + ' · ' + ammoPill +

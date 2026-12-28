@@ -127,7 +127,7 @@
     }
     function numGroup(label, key, val, title) {
         return '<div class="input-group"><label title="' + esc(title || '') + '">' + esc(label) + '</label>'
-            + '<input type="number" value="' + esc(val) + '" onchange="lctSetNum(\'' + key + '\', this.value)"></div>';
+            + '<input type="number" min="-99999999" max="99999999" step="1" value="' + esc(val) + '" onchange="lctSetNum(\'' + key + '\', this.value)"></div>';
     }
 
     function rebuild() {
