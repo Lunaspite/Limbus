@@ -12,15 +12,11 @@
 
 打开根目录 `index.html`（原完整战斗首页）。建议使用静态 HTTP 服务：在仓库根目录运行 `python -m http.server 8000`，浏览器打开 `http://localhost:8000/`。程序不需要后端，运行时不依赖 Node.js。
 
-- [毕业设计正文（中文及英文摘要）](docs/graduation/毕业设计正文.md)
+- [毕业综合训练项目论文 · 整合终稿（含答辩/验收附录）](docs/graduation/毕业综合训练项目论文-整合终稿.docx)
+- [项目技术资料汇编（设计/审计/历史交接整合）](docs/项目技术资料汇编.docx)
 - [技术正文 Word 草稿（非学校正式提交稿）](docs/graduation/毕业设计正文.docx)
-- [2026-12-29 实测验收与开发历程](docs/graduation/2026-12-29-交付验收.md)
-- [预设数据结构审计](docs/graduation/2026-12-29-预设数据审计.md)
-- [答辩案例与技术讲解](docs/graduation/答辩案例与技术讲解.md)
-- [答辩演示说明](docs/答辩-战斗规则配置.md)
-- [回归兼容性报告](docs/graduation/COMPATIBILITY-2026-12-27.md)
 - [项目铁律与 AI 协作配置](development/ai-config/AI协作配置.md)
-- [存量输入整改清单](docs/audits/编辑器输入铁律-存量整改清单.md)
+- [旧文件归档说明（含旧版 .md 备份与答辩提交压缩包）](docs/旧文件/旧文件说明.md)
 
 ## 目录说明
 
@@ -30,8 +26,9 @@
 | `js/`、`css/`、`engine/` | 战斗内核、界面样式、编辑器、高级规则工作台 |
 | `assets/`、`art/`、`image/` | 图像、图标和原有运行素材；保留路径以兼容动态资源索引 |
 | `data/` | 构建数据、源表、映射及素材索引（开发工具输入） |
-| `docs/graduation/`、`docs/答辩-战斗规则配置.md` | 当前答辩与验证文档 |
-| `docs/design/`、`docs/history/`、`docs/audits/` | 设计记录、历史报告、交接、审计 |
+| `docs/graduation/毕业综合训练项目论文-整合终稿.docx` | 论文整合终稿（含答辩、验收、历史考证附录） |
+| `docs/项目技术资料汇编.docx` | 设计、审计、历史交接、提交说明整合 Word |
+| `docs/旧文件/` | 旧版 `.md` 备份（均标注“旧文件”）、两份答辩提交压缩包及解压内容、归档说明 |
 | `development/logs/` | 安装日志、旧浏览器日志、验收截图（含原 WorkBuddy 验收截图） |
 | `development/reference/`、`development/previews/` | 历史界面参考和预览 |
 | `development/archive/`、`development/legacy-tools/` | 历史打包壳、旧报告生成工具 |
