@@ -26,35 +26,48 @@
         </nav>
 
         <details class="rule-options" id="battle-rules">
-            <summary><span>战斗规则</span><span class="rule-current" id="rule-summary">完整规则 · 随机硬币 · 拼点</span></summary>
+            <summary><span>战斗规则</span><span class="rule-current" id="rule-summary">随机速度 · 随机硬币 · 拼点</span></summary>
             <div class="rule-content">
-                <div class="rule-preset-row">
-                    <label for="rule-preset">规则预设</label>
-                    <select id="rule-preset">
-                        <option value="full">完整规则（原版默认）</option>
-                        <option value="sequential">独立行动 · 保留多段</option>
-                        <option value="classic">经典回合制 · 单段</option>
-                        <option value="team">阵营轮替 · 单段</option>
-                        <option value="custom">自定义组合</option>
-                    </select>
-                    <button type="button" id="rule-demo">载入原创示例编队</button>
+                <div class="rule-toolbar">
+                    <button type="button" id="rule-reset">恢复全部默认规则</button>
+                    <button type="button" id="rule-demo">载入测试编队</button>
                 </div>
-                <div class="rule-grid">
-                    <label>行动顺序<select data-rule="order"><option value="randomSpeed">随机速度</option><option value="fixedSpeed">固定速度（区间均值）</option><option value="allyFirst">我方阶段 → 敌方阶段</option><option value="enemyFirst">敌方阶段 → 我方阶段</option></select></label>
-                    <label>伤害段数 / 随机判定<select data-rule="hitMode"><option value="coins">硬币随机多段</option><option value="fixed">固定正面多段（保留强制反面）</option><option value="single">基础威力单次命中</option></select></label>
-                    <label class="rule-switch"><input type="checkbox" data-rule="clash">双方指认时拼点</label>
-                    <label class="rule-switch"><input type="checkbox" data-rule="moraleSystem">理智变化与恐慌</label>
-                    <label class="rule-switch"><input type="checkbox" data-rule="moraleCoinBias">理智影响硬币概率</label>
-                    <label class="rule-switch"><input type="checkbox" data-rule="levelScaling">攻防等级差修正</label>
-                    <label class="rule-switch"><input type="checkbox" data-rule="physicalResistance">物理类型抗性</label>
-                    <label class="rule-switch"><input type="checkbox" data-rule="affinityResistance">属性抗性</label>
-                    <label class="rule-switch"><input type="checkbox" data-rule="affinityResources">属性团队资源获取与消耗</label>
-                    <label class="rule-switch"><input type="checkbox" data-rule="thresholdStagger">生命阈值混乱</label>
-                    <label class="rule-switch"><input type="checkbox" data-rule="criticalHits">暴击判定</label>
-                    <label class="rule-switch"><input type="checkbox" data-rule="multiTarget">群体攻击容量</label>
+                <div class="rule-groups">
+                    <fieldset class="rule-group">
+                        <legend>行动顺序（四选一）</legend>
+                        <label><input type="radio" name="action-order" data-rule="order" value="randomSpeed"> 随机速度排序</label>
+                        <label><input type="radio" name="action-order" data-rule="order" value="fixedSpeed"> 速度区间均值排序</label>
+                        <label><input type="radio" name="action-order" data-rule="order" value="allyFirst"> 我方先行</label>
+                        <label><input type="radio" name="action-order" data-rule="order" value="enemyFirst"> 敌方先行</label>
+                        <label class="rule-sub"><input type="checkbox" data-rule="manualSpeed"> 允许在单位卡片指定速度</label>
+                    </fieldset>
+                    <fieldset class="rule-group">
+                        <legend>命中判定（三选一）</legend>
+                        <label><input type="radio" name="hit-rule" data-rule="hitMode" value="coins"> 随机硬币多段</label>
+                        <label><input type="radio" name="hit-rule" data-rule="hitMode" value="fixed"> 固定正面多段（保留强制反面）</label>
+                        <label><input type="radio" name="hit-rule" data-rule="hitMode" value="single"> 基础威力单次命中</label>
+                        <label class="rule-sub"><input type="checkbox" data-rule="clash"> 双方指认时拼点</label>
+                        <small id="rule-clash-note"></small>
+                    </fieldset>
+                    <fieldset class="rule-group">
+                        <legend>理智与资源</legend>
+                        <label><input type="checkbox" data-rule="moraleSystem"> 理智变化与恐慌</label>
+                        <label><input type="checkbox" data-rule="moraleCoinBias"> 理智影响硬币概率</label>
+                        <small id="rule-morale-note"></small>
+                        <label><input type="checkbox" data-rule="affinityResources"> 属性团队资源获取与消耗</label>
+                    </fieldset>
+                    <fieldset class="rule-group">
+                        <legend>伤害与状态</legend>
+                        <label><input type="checkbox" data-rule="levelScaling"> 攻防等级差修正</label>
+                        <label><input type="checkbox" data-rule="physicalResistance"> 物理类型抗性</label>
+                        <label><input type="checkbox" data-rule="affinityResistance"> 属性抗性</label>
+                        <label><input type="checkbox" data-rule="thresholdStagger"> 生命阈值混乱</label>
+                        <label><input type="checkbox" data-rule="criticalHits"> 暴击判定</label>
+                        <label><input type="checkbox" data-rule="multiTarget"> 群体攻击容量</label>
+                    </fieldset>
                 </div>
                 <p class="rule-description" id="rule-description"></p>
-                <p class="rule-note">规则切换不修改角色、技能和状态定义；只改变后续回合的结算。单段模式停用拼点及硬币专属效果，通用技能/状态时点仍结算。原数据可随时恢复完整规则执行。</p>
+                <p class="rule-note">规则独立生效，冲突项自动禁用。切换仅影响后续回合，不改写单位、技能和状态定义。</p>
                 <a class="rule-secondary" href="engine/index.html">高级规则包工作台 ›</a>
             </div>
         </details>
@@ -74,6 +87,7 @@
                 <div class="team-panel enemy" id="enemy-team-panel">
                     <div id="enemy-sin-bar" class="sin-bar side-sin-bar"></div>
                     <h4>敌 方 编 队</h4>
+                    <label class="enemy-source-label"><input type="checkbox" id="enemy-only"> 仅显示已标记敌人</label>
                     <select id="enemy-unit-select" class="unit-picker" onchange="addToTeamFromSelect('enemy')">
                         <option value="">-- 添加单位 --</option>
                     </select>
@@ -116,6 +130,7 @@
 
         <div class="bottom-action-bar">
             <button class="btn-main" id="start-round-btn" onclick="startCombat()">开始拼点</button>
+            <label class="playback-control">动画速度<select id="playback-speed" aria-label="动画速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="0">即时</option></select></label>
             <button class="btn-sub" onclick="resetCombat()">重置</button>
             <button class="btn-sub" onclick="clearAllTeams()">清空编队</button>
             <button class="btn-sub" id="music-toggle-btn" onclick="toggleMusicPanel()" title="音乐播放器">♪</button>
@@ -156,7 +171,7 @@
     </script>
     <script src="js/constants.js?v=20260913c"></script>
     <script src="js/status-meta.js?v=20261022a"></script>
-    <script src="js/core_logic.js?v=20261228rules2"></script>
+    <script src="js/core_logic.js?v=20261228rules3"></script>
     <script src="js/units_honglu.js?v=20260913c"></script>
     <script src="js/units_yukari.js?v=20260913c"></script>
     <!-- ★ 2026-11-09: 追加人格 Cinq协会 南部5科科长 堂吉诃德（10305，effects 补全版跨过基线空壳） -->
@@ -165,9 +180,9 @@
     <script src="js/units_official.js?v=20261018a"></script>
     <!-- ★ P4: 官方素材索引（立绘/技能图标/状态图标/技能框；路径由 manifest 生成，勿硬编码） -->
     <script src="js/official-assets.js?v=20261018a"></script>
-    <script src="js/battle_system.js?v=20261228rules2"></script>
+    <script src="js/battle_system.js?v=20261228rules3"></script>
     <script src="js/coin-bar.js?v=20260913c"></script>   <!-- 硬币条可视化(纯渲染, 任务#13) -->
-    <script src="js/editor_system.js?v=20261228rules2"></script>
+    <script src="js/editor_system.js?v=20261228rules3"></script>
     <script src="js/music_player.js?v=20260913c"></script>
     <script src="js/main.js?v=20260913c"></script>
     <!-- ★ SD 挑图：点场面小人从 935 张官方素材（art/chibi 等）里挑，或上传本地图（2026-11-09） -->
@@ -176,6 +191,6 @@
     <!-- ★ chibi 人物主体包围盒（tools/official/build-chibi-box.mjs 生成）：站位框等比缩放用 -->
     <script src="js/official-chibi-box.js?v=20261206a"></script>
     <script src="js/stage_view.js?v=20261206a"></script>
-    <script src="js/rule-options-ui.js?v=20261228b"></script>
+    <script src="js/rule-options-ui.js?v=20261228c"></script>
 </body>
 </html>

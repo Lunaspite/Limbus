@@ -8,6 +8,7 @@
 // ==========================================================
 
 window.resetCombat = function() {
+    const speedOverrides = [window.allyTeam||[],window.enemyTeam||[]].map(team => team.map(u => u._manualSpeed));
     // 保存当前编队中的单位索引
     const allyIndices = (window.allyTeam||[]).map(u => window.unitDatabase.indexOf(window.unitDatabase.find(db => db.name === u.name)));
     const enemyIndices = (window.enemyTeam||[]).map(u => window.unitDatabase.indexOf(window.unitDatabase.find(db => db.name === u.name)));
@@ -15,6 +16,8 @@ window.resetCombat = function() {
     window.clearTeams();
     allyIndices.forEach(i => { if(i >= 0) window.addToTeam('ally', i); });
     enemyIndices.forEach(i => { if(i >= 0) window.addToTeam('enemy', i); });
+    [window.allyTeam,window.enemyTeam].forEach((team,j) => team.forEach((u,i) => { u._manualSpeed = speedOverrides[j][i]; if (window.getBattleRules?.().manualSpeed && Number.isInteger(u._manualSpeed)) u.currentSpeed = u._manualSpeed; }));
+    if (window.saveTeamsState) window.saveTeamsState();
     renderTeamPanels();
     const d = document.getElementById('combat-log');
     if(d) d.innerHTML = '<div class="log-entry log-turn">战斗已重置 · 全部单位恢复</div>';
@@ -217,7 +220,7 @@ window.renderTeamSide = function(side) {
             ${avatarHtml}
             <div class="unit-info-mini">
                 <div class="unit-name-row">
-                    <span class="unit-speed-orb" title="速度值 (决定行动顺序)">${unit.currentSpeed||0}</span>
+                    <span class="unit-speed-orb" title="速度值（基础区间：${unit.speedMin}–${unit.speedMax}；按行动顺序规则判定）">${unit.currentSpeed||0}</span>
                     <span class="unit-name-mini">${unit.name}</span>
                     <span class="unit-lv">Lv.${unit.level||45}</span>
                 </div>
@@ -234,6 +237,7 @@ window.renderTeamSide = function(side) {
                     ${attackersOnMe.length?`<span class="targeted-by" title="被对方指认">← ${attackersOnMe.join('、')}</span>`:''}
                 </div>
                 <div class="unit-selects">
+                    ${rules.manualSpeed ? `<label class="manual-speed-label">指定速度 <input class="manual-speed-input" type="number" min="1" max="999" step="1" placeholder="自动" value="${Number.isInteger(unit._manualSpeed) ? unit._manualSpeed : ''}" ${window.isBattleRoundRunning?.() ? 'disabled' : ''} onchange="setUnitManualSpeed('${side}',${idx},this.value)" title="留空按行动顺序规则计算"></label>` : ''}
                     <select onchange="setUnitSkill('${side}',${idx},this.value)" title="选择使用的技能">${skillOpts}</select>
                     <select onchange="setUnitTarget('${side}',${idx},this.value)" title="${rules.clash ? '指认攻击目标: 双方互相指认时触发拼点' : '选择本次技能目标'}">${targetOpts}</select>
                 </div>
@@ -249,7 +253,7 @@ window.renderTeamSide = function(side) {
     if (sel && window.unitDatabase) {
         const current = sel.value;
         sel.innerHTML = '<option value="">-- 添加单位 --</option>' + 
-            window.unitDatabase.map((u,i) => `<option value="${i}">${u.name} (Lv.${u.level})</option>`).join('');
+            window.unitDatabase.map((u,i) => ({u,i})).filter(({u}) => side !== 'enemy' || !document.getElementById('enemy-only')?.checked || window.isEnemyRosterUnit(u)).map(({u,i}) => `<option value="${i}">${u.name} (Lv.${u.level})</option>`).join('');
         sel.value = current;
     }
 }
@@ -346,6 +350,17 @@ window.updateSinResourceDisplay = function() {
 
 let editingUnitIndex = -1, editingSkillIndex = -1, editingPassiveIndex = -1;
 
+window.setUnitManualSpeed = (side, idx, value) => {
+    if (window.isBattleRoundRunning?.()) return;
+    const u = (side === 'ally' ? window.allyTeam : window.enemyTeam)[idx];
+    if (!u) return;
+    const speed = Number(value);
+    if (value === '') delete u._manualSpeed;
+    else if (Number.isInteger(speed) && speed >= 1 && speed <= 999) { u._manualSpeed = speed; u.currentSpeed = speed; }
+    if (window.saveTeamsState) window.saveTeamsState();
+    window.renderTeamPanels();
+};
+
 window.initBattlePage = function() {
     // ★★★ 恢复上次编队与技能/目标选择 (刷新不丢失) ★★★
     if (window.loadTeamsState && window.loadTeamsState()) {
@@ -353,7 +368,7 @@ window.initBattlePage = function() {
         const d = document.getElementById('combat-log');
         if (d) d.innerHTML = '<div class="log-entry log-turn">已恢复上次编队 · 单位状态已重置</div>';
     } else {
-        renderTeamPanels();
+        if (window.loadRuleDemo) window.loadRuleDemo(true); else renderTeamPanels();
     }
 }
 
@@ -630,6 +645,7 @@ window.startEditUnit = (idx) => {
         <div class="section-header"><span>基本信息</span><button class="btn btn-secondary btn-sm" onclick="exitUnitEditor()">返回</button></div>
         <div class="input-row"><div class="input-group iu2-fl-2"><label>名称</label><input value="${u.name}" onchange="updateUnitKV('name', this.value)"></div>
         <div class="input-group"><label>类型</label><select onchange="updateUnitKV('type', this.value)"><option value="HUMAN" ${u.type==='HUMAN'?'selected':''}>人类</option><option value="ABNO" ${u.type==='ABNO'?'selected':''}>异想体</option></select></div></div>
+        <div class="input-group full-width"><label>编队分类</label><select onchange="updateUnitKV('isEnemy', this.value === 'true')"><option value="false" ${!window.isEnemyRosterUnit(u) ? 'selected' : ''}>普通单位</option><option value="true" ${window.isEnemyRosterUnit(u) ? 'selected' : ''}>敌人（默认编队候选）</option></select></div>
         <div class="input-group full-width iu2-mb-8px">
             <label>头像</label>
             <div class="iu2-d-flex--gap-8px--ai-center">

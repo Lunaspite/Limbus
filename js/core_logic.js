@@ -4014,6 +4014,8 @@ window.executeAction = function(evt, u, target, context = {}) {
     commitLimit();
 };
 
+window.isEnemyRosterUnit = u => !!u && (u.isEnemy === true || (u.isEnemy !== false && (u.type === "ABNO" || u.type === "ENEMY")));
+
 window.addToTeam = function(side, idx) {
     const dbUnit = window.unitDatabase[idx];
     if (!dbUnit) return null;
@@ -4099,6 +4101,7 @@ window.saveTeamsState = function() {
     try {
         const pack = (team, foeTeam) => (team || []).map(u => ({
             ..._refOf(u),
+            manualSpeed: Number.isInteger(u._manualSpeed) ? u._manualSpeed : null,
             skill: (u._selectedSkill === undefined || u._selectedSkill === null) ? null : u._selectedSkill,
             targetName: (u._selectedTarget !== undefined && u._selectedTarget !== null && foeTeam && foeTeam[u._selectedTarget]) ? foeTeam[u._selectedTarget].name : null,
             target: (u._selectedTarget !== undefined && u._selectedTarget !== null && foeTeam && foeTeam[u._selectedTarget])
@@ -4140,6 +4143,7 @@ window.loadTeamsState = function() {
                 if (idx < 0) return;
                 const unit = window.addToTeam(side, idx);
                 if (!unit) return;
+                if (Number.isInteger(entry.manualSpeed) && entry.manualSpeed >= 1 && entry.manualSpeed <= 999) { unit._manualSpeed = entry.manualSpeed; if (window.getBattleRules?.().manualSpeed) unit.currentSpeed = entry.manualSpeed; }
                 unit._selectedSkill = (entry.skill === null || entry.skill === undefined) ? null : entry.skill;
             });
         };

@@ -61,3 +61,8 @@ ctx.setBattleRules({...full,clash:false});[a,b]=setup();await round();assert.equ
 ctx.setBattleRules({...ctx.getBattleRulePresets().classic,criticalHits:false});[a,b]=setup();a.statuses.poise={potency:20,count:3};await round();assert.equal(b.hp-b.currentHp,10);
 ctx.setBattleRules({...ctx.getBattleRulePresets().classic,criticalHits:true});[a,b]=setup();a.statuses.poise={potency:20,count:3};await round();assert.equal(b.hp-b.currentHp,12);
 console.log('PASS: 完整默认、禁用拼点、单击及触发器、规则恢复、阵营先手、抗性、固定多段、输入验证、原数据不变');
+ctx.setBattleRules({...full,hitMode:'fixed',moraleCoinBias:true});assert.equal(state().moraleCoinBias,false);
+ctx.setBattleRules({...full,hitMode:'single',moraleCoinBias:true});assert.equal(state().moraleCoinBias,false);
+ctx.setBattleRules({...full,manualSpeed:true,clash:false});[a,b]=setup();a._manualSpeed=1;b._manualSpeed=20;await round();assert.equal(a.currentSpeed,1);assert.equal(b.currentSpeed,20);assert.ok(logs.find(x=>x.includes('◆')).includes('B'));
+ctx.setBattleRules({...full,manualSpeed:false,clash:false});[a,b]=setup();a._manualSpeed=1;b._manualSpeed=20;await round();assert.equal(a.currentSpeed,5);assert.equal(b.currentSpeed,3);
+console.log('PASS: 手动速度覆盖、关闭手动速度恢复自动、固定/单次命中停用理智偏置');

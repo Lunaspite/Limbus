@@ -7,7 +7,7 @@ const BattleConfig = { CRIT_MULT: 1.2, DMG_PER_STACK: 0.10, MODIFIER_CAP: 1.0, C
 
 // 可选规则层：原有规则为完整预设；切换只改变结算策略，不改单位、技能、状态数据。
 const FULL_BATTLE_RULES = Object.freeze({
-    clash: true, hitMode: 'coins', order: 'randomSpeed',
+    clash: true, hitMode: 'coins', order: 'randomSpeed', manualSpeed: false,
     levelScaling: true, physicalResistance: true, affinityResistance: true,
     thresholdStagger: true, moraleCoinBias: true, moraleSystem: true, criticalHits: true, multiTarget: true, affinityResources: true
 });
@@ -25,7 +25,10 @@ let selectedBattleRules = FULL_BATTLE_RULES;
 let activeBattleRules = null;
 function battleRules() { return activeBattleRules || selectedBattleRules; }
 window.getBattleRules = () => ({...battleRules()});
-window.getBattleRulePresets = () => BATTLE_RULE_PRESETS;
+window.getBattleRulePresets = () => BATTLE_RULE_PRESETS; // 保留旧接口供兼容测试使用
+window.getDefaultBattleRules = () => ({...FULL_BATTLE_RULES});
+let playbackSpeed = 1;
+window.setBattlePlaybackSpeed = (value) => { if ([0,0.5,1,2,4].includes(value)) playbackSpeed = value; };
 window.isBattleRoundRunning = () => activeBattleRules !== null;
 window.setBattleRules = (input) => {
     if (activeBattleRules) return false;
@@ -37,7 +40,7 @@ window.setBattleRules = (input) => {
     if (['randomSpeed', 'fixedSpeed', 'allyFirst', 'enemyFirst'].includes(input?.order)) next.order = input.order;
     // 单段无硬币模式没有碎币对抗；保留闪避、格挡、普通反击等防御路径。
     if (next.hitMode === 'single') next.clash = false;
-    if (!next.moraleSystem) next.moraleCoinBias = false;
+    if (!next.moraleSystem || next.hitMode !== 'coins') next.moraleCoinBias = false;
     selectedBattleRules = Object.freeze(next);
     return true;
 };
@@ -45,6 +48,7 @@ function coinMode() { return battleRules().hitMode; }
 function clashEnabled() { return battleRules().clash; }
 function coinBias(u) { return battleRules().moraleCoinBias ? (u.currentSp || 0) : 0; }
 function rollActionSpeed(u) {
+    if (battleRules().manualSpeed && Number.isInteger(u._manualSpeed) && u._manualSpeed >= 1 && u._manualSpeed <= 999) { u.currentSpeed = u._manualSpeed; return; }
     if (battleRules().order === 'randomSpeed') return rollSpeed(u);
     u.currentSpeed = Math.max(1, Math.round(((u.speedMin || 2) + (u.speedMax || 5)) / 2));
 }
@@ -1996,7 +2000,7 @@ function hasAmmoSkill(u) {
     if (sHas && u.statuses && (u.statuses.tiger_bullet || u.statuses.fierce_bullet)) return true;
     return false;
 }
-function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+function sleep(ms) { return playbackSpeed === 0 ? Promise.resolve() : new Promise(r=>setTimeout(r,ms/playbackSpeed)); }
 function getSkill(u,id) { return u.skills[document.getElementById(id)?.value || 0]; }
 // ★★★ 获取单位选择的技能 (优先用户选择，否则按"基础技能组"自动选择) ★★★
 function getTeamSkill(u) { 
