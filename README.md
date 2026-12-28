@@ -1,13 +1,22 @@
-# Limbussim 可配置回合制战斗模拟器
+# Limbussim 可配置回合制战斗规则引擎
+
+毕业综合训练项目：基于纯前端 Web 技术的可配置回合制战斗规则引擎设计与实现。
+
+- [正式演示 · 完整战斗模拟器](https://lunaspite.github.io/Limbus/)
+- [原创通用规则工作台 · 哨站检修答辩案例](https://lunaspite.github.io/Limbus/engine/index.html)
+- [窄视口验收页（390 × 844 CSS 像素）](development/previews/mobile-acceptance.html)
+
+答辩优先展示原创工作台：在规则包中选择“哨站检修 · 答辩案例”，用信标投射、反制、校准打击观察伤害、资源、状态衰减及条件增伤。完整模拟器保留既有实验数据，不声称第三方角色与素材为自主创作。
 
 ## 直接运行
 
 打开根目录 `index.html`（原完整战斗首页）。建议使用静态 HTTP 服务：在仓库根目录运行 `python -m http.server 8000`，浏览器打开 `http://localhost:8000/`。程序不需要后端，运行时不依赖 Node.js。
 
 - [毕业设计正文（中文及英文摘要）](docs/graduation/毕业设计正文.md)
-- [毕业设计 Word 稿](docs/graduation/毕业设计正文.docx)
+- [技术正文 Word 草稿（非学校正式提交稿）](docs/graduation/毕业设计正文.docx)
 - [2026-12-29 实测验收与开发历程](docs/graduation/2026-12-29-交付验收.md)
 - [预设数据结构审计](docs/graduation/2026-12-29-预设数据审计.md)
+- [答辩案例与技术讲解](docs/graduation/答辩案例与技术讲解.md)
 - [答辩演示说明](docs/答辩-战斗规则配置.md)
 - [回归兼容性报告](docs/graduation/COMPATIBILITY-2026-12-27.md)
 - [项目铁律与 AI 协作配置](development/ai-config/AI协作配置.md)

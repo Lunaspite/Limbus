@@ -34,5 +34,17 @@
     unit('keeper','守灯人','调查员',95,7,['flash','ground','beam']),
     unit('machine','故障中继器','失控机械',90,4,['shock','swipe'])
   ]};
-  root.RulePacks=Object.freeze({expedition,story});
+  // A short deterministic example for teaching: ordinary data, no new engine branch.
+  const defense={version:1,name:'哨站检修 · 答辩案例',maxRounds:5,statuses:[
+    status('signalMark','信标标记',{roundEnd:[e('damage','self',4)]},3,3)
+  ],skills:[
+    skill('mark','信标投射',1,[e('damage','enemy',10),{action:'status',target:'enemy',status:'signalMark',potency:1,count:2}]),
+    skill('strike','校准打击',0,[e('damage','enemy',6),e('damage','enemy',8,{when:{kind:'compare',subject:'target',metric:'count',status:'signalMark',op:'>=',value:1}})]),
+    skill('guard','临时护盾',0,[e('guard','self',5)]),
+    skill('counter','反制',0,[e('damage','enemy',6)])
+  ],units:[
+    {...unit('operator','巡检员','维护组',40,8,['mark','strike','guard']),resource:2,maxResource:4,regen:1},
+    {...unit('target','故障哨站','故障组',40,4,['counter']),resource:0,maxResource:0,regen:0}
+  ]};
+  root.RulePacks=Object.freeze({expedition,story,defense});
 })(globalThis);

@@ -31,4 +31,4 @@ for(const p of Object.values(P)){const a=result(p),b=result(p);assert.equal(JSON
 const copy=E.create(fixture());const external=copy.snapshot();external.units[0].hp=0;assert.equal(copy.snapshot().units[0].hp,40);
 const original=fixture();E.create(original).step('attack','b');assert.equal(original.units[1].hp,40);
 assert.ok(!/\b(document|window|localStorage|fetch)\b/.test(fs.readFileSync('engine/core.js','utf8').split('\n').slice(1).join('\n')));
-console.log('PASS generic engine: validation, isolated state, deterministic simulation, conditions, targets, hooks, resources, guards, victory/limits and both packs');
+console.log('PASS generic engine: validation, isolated state, deterministic simulation, conditions, targets, hooks, resources, guards, victory/limits and all original packs');
