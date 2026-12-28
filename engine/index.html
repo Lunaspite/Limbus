@@ -7,9 +7,9 @@
 <title>回合 · 规则工作台</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
-<script defer src="core.js"></script>
-<script defer src="packs.js"></script>
-<script defer src="ui.js"></script>
+<script defer src="core.js?v=20261228wardrobe1"></script>
+<script defer src="packs.js?v=20261228wardrobe1"></script>
+<script defer src="ui.js?v=20261228wardrobe1"></script>
 </head>
 <body>
 <header class="topbar">
@@ -27,9 +27,9 @@
     </div><aside class="panel log-panel"><header class="panel-head"><div><p class="eyebrow">事件流水</p><h2>战斗记录</h2></div><button id="log-export" type="button" class="small">导出</button></header><div id="log" class="log" role="log" aria-live="off" tabindex="0"></div><div class="control-bar"><label>随机种子<input id="seed" type="number" value="42" step="1"></label><button id="reset-btn" type="button">重新开始</button><button id="auto-btn" type="button" class="primary">自动推进</button><button id="finish-btn" type="button">模拟至结束</button></div></aside></div>
   </section>
   <section id="editor-view" hidden>
-    <div class="editor-grid"><aside class="panel editor-sidebar"><h2>规则模块</h2><div id="editor-nav"></div><div class="editor-file"><button id="import-btn" type="button">导入 JSON</button><input id="file-input" type="file" accept=".json,application/json" hidden><button id="export-btn" type="button">导出 JSON</button><button id="draft-reset" type="button">放弃草稿</button></div></aside><section class="panel editor-panel"><header class="panel-head"><div><p class="eyebrow">数据建模</p><h2 id="edit-heading"></h2></div><button class="primary" id="apply-btn" type="button">校验并应用</button></header><div id="editor-form"></div></section></div>
+    <div class="editor-grid"><aside class="panel editor-sidebar"><h2>规则模块</h2><div id="editor-nav"></div><div class="editor-file"><button id="import-btn" type="button">导入规则包</button><input id="file-input" type="file" accept=".json,application/json" hidden><button id="export-btn" type="button">下载规则包</button><button id="draft-reset" type="button">放弃草稿</button></div></aside><section class="panel editor-panel"><header class="panel-head"><div><p class="eyebrow">数据建模</p><h2 id="edit-heading"></h2></div><button class="primary" id="apply-btn" type="button">校验并应用</button></header><div id="editor-form"></div></section></div>
   </section>
-  <section id="story-view" hidden><section class="panel story-panel"><div class="story-illustration" aria-hidden="true"><div class="lightbeam"></div><div class="lighthouse"></div><div class="sea"></div></div><div class="story-copy"><p class="eyebrow">互动叙事 · 原创实例</p><h2 id="story-title"></h2><p id="story-text"></p><button id="story-start" class="primary" type="button">进入遭遇</button><p id="story-result" class="story-result" role="status"></p></div></section><p class="footnote">叙事页面直接使用同一规则内核，战斗结果决定结局；不需要另一套战斗逻辑。</p></section>
+  <section id="story-view" hidden><section class="panel story-panel"><div class="story-illustration" aria-hidden="true"><div class="lightbeam"></div><div class="lighthouse"></div><div class="sea"></div></div><div class="story-copy"><p class="eyebrow">互动叙事 · 原创实例</p><h2 id="story-title"></h2><p id="story-text"></p><button id="story-start" class="primary" type="button">进入遭遇</button><p id="story-result" class="story-result" role="status"></p></div></section><p class="footnote">战斗结果将决定故事结局。</p></section>
 </main>
-<footer>纯前端 · 数据驱动 · 离线可用 <span>规则包格式 v1</span></footer>
+
 </body></html>

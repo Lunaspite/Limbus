@@ -14,11 +14,11 @@
         const running = window.isBattleRoundRunning();
         controls.forEach(el => {
             const k = el.dataset.rule;
-            el.checked = el.type === 'checkbox' ? rules[k] : rules[k] === el.value;
+            el.value = String(rules[k]);
             el.disabled = running || (k === 'clash' && rules.hitMode === 'single') ||
                 (k === 'moraleCoinBias' && (rules.hitMode !== 'coins' || !rules.moraleSystem));
         });
-        document.getElementById('rule-summary').textContent = orderNames[rules.order]+' · '+hitNames[rules.hitMode]+' · '+(rules.clash?'拼点':'独立结算')+(rules.multipleActions?' · 多行动槽':'');
+        document.getElementById('rule-summary').textContent = orderNames[rules.order]+' · '+hitNames[rules.hitMode]+' · '+(rules.clash?'拼点':'独立结算')+(rules.multipleActions?' · 多行动槽':'')+(rules.outfits?' · 时装':'');
         document.getElementById('rule-clash-note').textContent = rules.hitMode === 'single' ? '单次命中不支持硬币拼点。' : '可独立关闭，不影响多段攻击。';
         document.getElementById('rule-morale-note').textContent = !rules.moraleSystem ? '需先启用理智系统。' : rules.hitMode !== 'coins' ? '仅随机硬币可受理智概率影响。' : '';
         document.getElementById('rule-description').textContent = running ? '当前回合已锁定规则。' : (rules.manualSpeed ? '已指定速度的单位优先使用手动值；其他单位仍按所选顺序规则结算。' : '速度由行动顺序规则决定，可在单位编辑器调整上下限。') + (rules.hitMode === 'single' ? ' 单次命中停用硬币专属事件。' : '');
@@ -38,12 +38,12 @@
         if (window.setBattleRules(rules)) { save(); if (window.resetCoinBar) window.resetCoinBar(); }
         window.refreshBattleRuleUI();
         if (window.renderTeamPanels) window.renderTeamPanels();
+        window.renderBattleStage?.();
     }
     document.getElementById('rule-reset').addEventListener('click', () => apply(window.getDefaultBattleRules()));
     controls.forEach(el => el.addEventListener('change', () => {
-        if (el.type === 'radio' && !el.checked) return;
         const rules = window.getBattleRules();
-        rules[el.dataset.rule] = el.type === 'checkbox' ? el.checked : el.value;
+        rules[el.dataset.rule] = typeof rules[el.dataset.rule] === 'boolean' ? el.value === 'true' : el.value;
         apply(rules);
     }));
     document.getElementById('rule-nav').addEventListener('click', () => { panel.open = true; });

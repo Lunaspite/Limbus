@@ -55,13 +55,6 @@
     if (d && d.name) return d.name;
     return '未知状态';              // ★ 未注册 id → 不泄露内部 id (用户实测: 曾出现 [knight_oath])
   };
-  function skillOptions() {
-    const out = {};
-    (window.unitDatabase || []).forEach((u) => (u.skills || []).forEach((s) => {
-      if (s && s.name) { const base = String(s.name).replace(/\s*\[(加护|绝望)\]$/, ''); out[base] = 1; }
-    }));
-    return Object.keys(out);
-  }
   // ★ 2026-10-15 (任务#12): 单位标签候选 (从实时单位库汇总) ——
   //   `trait`(精确) 与 `has_tag`(包含匹配) 两个条件共用同一份候选。
   function traitList() {
@@ -483,7 +476,7 @@
     const opts = [{ id: '', name: '-标签-' }].concat(src.map((t) => ({ id: t, name: t })));
     return '<span class="sb-pill">' + sellOptions(opts, cur, 'SkillBlocks.setParam(' + wArg(where) + ',' + i + ',\'trait\', this.value)', 84) + '</span>';
   }
-  // ★ #34 动态数值药丸: fixed → 数字框; expression → 公式文本框。
+  // ★ #34 动态数值药丸: fixed → 数字框; expression → 计算方式下拉。
   //   防坑: 原 pillNum+setNum 会把 expression 模式静默改写成 fixed(公式丢失) —— 种子规则
   //   (拼点胜利 10+(n-1)*2 等)全是表达式, 必须用本药丸保护 value_mode。
   function pillDyn(where, i, key, w, suf) {
@@ -491,8 +484,8 @@
     const p = (eff && eff.params) || {};
     if (p[key + '_mode'] === 'expression' || (p[key + '_formula'] !== undefined && p[key + '_base'] === undefined)) {
       const f = p[key + '_formula'] || '';
-      return '<span class="sb-pill sb-num"><input type="text" value="' + esc(f) + '" style="width:' + ((w || 48) + 70) + 'px" ' +
-        'onchange="SkillBlocks.setFormula(' + wArg(where) + ',' + i + ',\'' + esc(key) + '\', this.value)" title="' + esc(key) + '_formula (表达式, 变量: self/target/context/clash_count)">' +
+      return '<span class="sb-pill sb-num"><select aria-label="计算方式" onchange="SkillBlocks.setFormula(' + wArg(where) + ',' + i + ',\'' + esc(key) + '\', this.value)">' +
+        window.formulaChoices(f) + '</select>' +
         (suf ? '<span>' + esc(suf) + '</span>' : '') + '</span>';
     }
     return pillNum(where, i, key, w, suf);
@@ -543,8 +536,7 @@
         out += sellOptions(Object.keys(DMG_TYPE_OPTIONS).map((x) => ({ id: x, name: DMG_TYPE_OPTIONS[x] })), p[k], upd, 84);
       } else if (ipt.type === 'select_skill') {
         const cur = p[k] || '';
-        out += '<span class="sb-pill"><input class="iu2-w-110px" list="sb_skl_' + where + '_' + i + '_' + esc(k) + '" value="' + esc(cur) + '" onchange="' + upd + '">' +
-          '<datalist id="sb_skl_' + where + '_' + i + '_' + esc(k) + '">' + skillOptions().map((n) => '<option value="' + esc(n) + '"></option>').join('') + '</datalist></span>';
+        out += '<select onchange="' + upd + '">' + window.skillRefOptions(cur) + '</select>';
       } else if (ipt.type === 'number') {
         out += pillNum(where, i, k, 44, ipt.label ? '(' + esc(ipt.label) + ')' : '');
       } else if (ipt.type === 'select_flag' && typeof UNIT_FLAG_OPTIONS !== 'undefined') {
@@ -646,8 +638,7 @@
     }
     if (type === 'skill_name') {
       const cur = (cond && cond.skill_name) || '';
-      h += '<span class="sb-pill"><input class="iu2-w-120px" list="sb_csk_' + where + '_' + i + '" value="' + esc(cur) + '" onchange="' + upd('skill_name') + '">' +
-        '<datalist id="sb_csk_' + where + '_' + i + '">' + skillOptions().map((n) => '<option value="' + esc(n) + '"></option>').join('') + '</datalist></span>';
+      h += '<select onchange="' + upd('skill_name') + '">' + window.skillRefOptions(cur) + '</select>';
     }
     if (needSt) {
       const opts = [{ id: '', name: '-状态-' }].concat(statusOptions().map((s) => ({ id: s.id, name: s.name })));

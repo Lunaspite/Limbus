@@ -37,3 +37,13 @@ await run();assert.equal(events.filter(([e])=>e==='on_clash_start').length,4,'�
 [a,b,d]=make();c.setBattleRules(rules);a._selectedTargetSlot=0;a._actionSlots=[{skill:1,target:1,targetSlot:0}];c.saveTeamsState();assert.ok(c.loadTeamsState());a=c.allyTeam[0];assert.equal(a._actionSlotCount,2);assert.equal(a._actionSlots[0].skill,1);assert.equal(a._actionSlots[0].target,1);assert.equal(a._actionSlots[0].targetSlot,0);
 c.removeFromTeam('enemy',0);assert.equal(a._actionSlots[0].target,0);assert.equal(a._selectedTarget,null);
 console.log('PASS: 独立技能目标、单回合事件一次、规则关闭、空槽、六槽、修正隔离、双拼点去重、存档恢复和移除目标偏移');
+[a,b,d]=make();
+c.SD_LIBRARY=[{src:'look.png'}];
+a._outfit='look.png';a.displayName='展示名';a.skills[0].displayName='改名后';
+assert.equal(c.battleOutfit(a),'look.png');
+c.saveTeamsState();assert.ok(c.loadTeamsState());
+assert.equal(c.battleOutfit(c.allyTeam[0]),'look.png');
+c.setBattleRules({...rules,outfits:false});assert.equal(c.battleOutfit(c.allyTeam[0]),'');
+c.setBattleRules(rules);assert.equal(c.battleOutfit(c.allyTeam[0]),'look.png');
+await run();assert.equal(c.enemyTeam[0].hp-c.enemyTeam[0].currentHp,10);
+console.log('PASS: 时装存档、停用、恢复、伤害');

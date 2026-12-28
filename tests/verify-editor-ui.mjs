@@ -96,8 +96,8 @@ check(`自定义恐慌编辑器暴露全部 ${panicFields.length} 个效果字�
       missingPanic.length ? '缺: ' + missingPanic.join(', ') : '全部命中');
 check('自定义恐慌编辑器含回合开始 / 结束状态行编辑',
       panicHtml.includes('turnStart') && panicHtml.includes('turnEnd'));
-check('自定义恐慌编辑器可改显示名与内部ID',
-      panicHtml.includes("updatePanicField('name'") && panicHtml.includes("updatePanicField('id'"));
+check('自定义恐慌只允许改显示名',
+      panicHtml.includes("updatePanicField('name'") && !panicHtml.includes("updatePanicField('id'"));
 
 // ★★★ 自定义状态编辑器: 扩展属性字段 (引擎已接线, 此前界面暴露不出) ★★★
 const seHtml = fs.readFileSync('status_editor.html', 'utf8');
@@ -174,11 +174,11 @@ for (const [action, key, type] of selectCases) {
 }
 // 技能名是"引用已有对象但用户可能还没建好"的字段 —— 用 datalist: 有下拉候选也能手打
 const skillNameHtml = renderParam('use_skill_as_counter', { skill_name: '自定义技能X' });
-check('技能名参数用 datalist (可下拉选择, 也可手打)',
-      skillNameHtml.includes('<datalist') && skillNameHtml.includes('list="dl_skill_') && skillNameHtml.includes('自定义技能X'),
+check('技能名只能下拉且旧值可回显',
+      skillNameHtml.includes('<select') && !skillNameHtml.includes('<input') && skillNameHtml.includes('自定义技能X'),
       '');
-check('技能名 datalist 里带出单位库现有技能',
-      /<option value="[^"]+"><\/option>/.test(skillNameHtml), '');
+check('技能名下拉框 里带出单位库现有技能',
+      /<option value="[^"]+"[^>]*>[^<]+<\/option>/.test(skillNameHtml), '');
 
 // 多选下拉 (status_ids 逗号串 ↔ 多选)
 const multiHtml = renderParam('potency_per_consumed', { status_ids: 'burn,tremor' });

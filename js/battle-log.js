@@ -34,7 +34,7 @@
     }
     function follow() {
         const area = el('combat-log');
-        if (area && el('log-follow')?.checked !== false) area.scrollTop = area.scrollHeight;
+        if (area && el('log-follow')?.value !== 'false') area.scrollTop = area.scrollHeight;
     }
     function rebuild() {
         const area = el('combat-log');
@@ -71,7 +71,20 @@
     window.getBattleLogEntries = () => entries.map(({html, ...entry}) => ({...entry}));
     function init() {
         el('log-filter')?.addEventListener('change', rebuild);
-        el('log-search')?.addEventListener('input', rebuild);
+        const filter = el('log-search');
+        if (filter) {
+            function fill() {
+                const prev = filter.value;
+                const units = [...(window.allyTeam||[]), ...(window.enemyTeam||[])];
+                const names = new Set(units.flatMap(u=>[u,...(u.skills||[])]).map(x=>x.displayName||x.name).filter(Boolean));
+                if (prev) names.add(prev);
+                filter.replaceChildren(new window.Option('所有单位与技能',''), ...Array.from(names,n=>new window.Option(n,n)));
+                filter.value = prev;
+            }
+            filter.addEventListener('focus', fill);
+            filter.addEventListener('change', rebuild);
+            window.refreshLogChoices=fill;
+        }
         el('log-follow')?.addEventListener('change', follow);
         el('log-export')?.addEventListener('click', () => {
             const content = ['战斗日志（全部事件）', ...entries.map(e => '[' + (e.round ? 'R' + e.round : '准备') + ' #' + e.seq + '] ' + e.text)].join('\n');

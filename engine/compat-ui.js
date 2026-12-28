@@ -12,7 +12,7 @@
   ]});
   const example=()=>({profile,version:1,name:'海岸哨站 · 完整规则实验',maxRounds:30,units:[unit('守夜人',90,5,'警戒斩',6,'架盾'),unit('巡航机械',100,4,'冲击',7,'护甲')],statuses:[],panicTypes:[],roster:{ally:[{unit:0}],enemy:[{unit:1}]}});
   let pack=RuleEngine.validate(example()),draft=clone(pack),instance,plans={},busy=false;
-  const titles={battle:['完整回合','声明双方行动后结算整回合，沿用原有规则与数据字段。'],editor:['规则库','导入、配置编队、编辑完整规则数据。'],vocab:['规则字典','查看运行内核支持的参数与注册表。']};
+  const titles={battle:['完整回合','声明双方行动后结算整回合，查看每个行动的结果。'],editor:['规则库','导入、配置编队、编辑完整规则数据。'],vocab:['规则字典','选择要了解的规则类别。']};
   function notice(txt,error=false){const n=$('compat-notice');n.hidden=!txt;n.textContent=txt;n.classList.toggle('error',error);}
   function viewTo(v){if(busy)return;Object.keys(titles).forEach(k=>{$('compat-'+k).hidden=k!==v;});document.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('compat-title').textContent=titles[v][0];$('compat-description').textContent=titles[v][1];if(v==='editor')renderDraft();if(v==='vocab')catalog();}
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>viewTo(b.dataset.view));
@@ -33,7 +33,7 @@
     const cmd=$('compat-commands');cmd.replaceChildren();
     for(const u of s.units.filter(u=>u.hp>0)){
       const row=e('div','compat-command'),label=e('strong','',u.name+' · '+(u.team==='ally'?'甲方':'乙方'));
-      const sl=e('label','field','技能'),skill=e('select');skill.append(option('auto','自动（沿用旧选择策略）'),option('-1','不行动'));u.skills.forEach(k=>skill.append(option(k.id,k.name+' · '+(vocab.skillTypes[k.type]||k.type)+' '+(k.basePower??0)+' / '+(k.coinCount??0)+' 枚')));
+      const sl=e('label','field','技能'),skill=e('select');skill.append(option('auto','自动选择'),option('-1','不行动'));u.skills.forEach(k=>skill.append(option(k.id,k.name+' · '+(vocab.skillTypes[k.type]||k.type)+' '+(k.basePower??0)+' / '+(k.coinCount??0)+' 枚')));
       const tl=e('label','field','目标'),target=e('select');target.append(option('auto','自动目标'));s.units.filter(v=>v.team!==u.team&&v.hp>0).forEach(v=>target.append(option(v.id,v.name)));const prior=plans[u.id]||{};skill.value=prior.skill??'auto';target.value=prior.target??'auto';if(!Array.from(target.options).some(o=>o.value===target.value))target.value='auto';
       const change=()=>{plans[u.id]={skill:skill.value==='auto'?null:skill.value==='-1'?-1:skill.value,target:target.value==='auto'?null:target.value};};skill.onchange=change;target.onchange=change;skill.disabled=target.disabled=busy||s.phase!=='active';sl.append(skill);tl.append(target);row.append(label,sl,tl);cmd.append(row);
     }
@@ -46,17 +46,16 @@
   function download(name,data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=e('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   $('compat-log-export').onclick=()=>download('round-result.json',instance.snapshot());
   function renderDraft(){
-    $('compat-name').value=draft.name;$('compat-max').value=draft.maxRounds;$('compat-json').value=JSON.stringify(draft,null,2);
+    $('compat-name').value=draft.name;$('compat-max').value=draft.maxRounds;
     const host=$('compat-roster');host.replaceChildren();
     for(const side of ['ally','enemy']){
       const group=e('section','team'+(side==='enemy'?' enemy':''));group.append(e('h3','',side==='ally'?'甲方':'乙方'));
-      draft.roster[side].forEach((entry,i)=>{const row=e('div','roster-row'),select=e('select');select.setAttribute('aria-label',side+'-'+i);draft.units.forEach((u,j)=>select.append(option(j,u.name+' · #'+j)));select.value=entry.unit;select.onchange=()=>{entry.unit=Number(select.value);$('compat-json').value=JSON.stringify(draft,null,2);};row.append(select,btn('移除',()=>{if(draft.roster[side].length>1){draft.roster[side].splice(i,1);renderDraft();}},'danger small'));group.append(row);});
+      draft.roster[side].forEach((entry,i)=>{const row=e('div','roster-row'),select=e('select');select.setAttribute('aria-label',side+'-'+i);draft.units.forEach((u,j)=>select.append(option(j,u.displayName||u.name)));select.value=entry.unit;select.onchange=()=>{entry.unit=Number(select.value);};row.append(select,btn('移除',()=>{if(draft.roster[side].length>1){draft.roster[side].splice(i,1);renderDraft();}},'danger small'));group.append(row);});
       group.append(btn('+ 添加出战单位',()=>{if(draft.roster[side].length<20){draft.roster[side].push({unit:0});renderDraft();}}));host.append(group);
     }
   }
   function applyDraft(p){const checked=RuleEngine.validate(p);if(checked.profile!==profile)throw Error('此页面仅接收完整规则配置档');draft=checked;renderDraft();}
-  $('compat-name').onchange=()=>{draft.name=$('compat-name').value;$('compat-json').value=JSON.stringify(draft,null,2);};$('compat-max').onchange=()=>{draft.maxRounds=Number($('compat-max').value);$('compat-json').value=JSON.stringify(draft,null,2);};
-  $('compat-json-apply').onclick=()=>{try{applyDraft(JSON.parse($('compat-json').value));notice('JSON 已载入草稿，点击校验并应用开始战斗。');}catch(err){notice(err.message,true);}};
+  $('compat-name').onchange=()=>{draft.name=$('compat-name').value;};$('compat-max').onchange=()=>{draft.maxRounds=Number($('compat-max').value);};
   $('compat-apply').onclick=()=>{if(busy)return;try{const p=RuleEngine.validate(draft);const next=RuleEngine.create(p,Number($('compat-seed').value));instance=next;pack=p;draft=clone(p);plans={};renderBattle();viewTo('battle');notice('规则已应用。旧存档未修改。');}catch(err){notice(err.message,true);}};
   $('compat-import').onclick=()=>$('compat-file').click();$('compat-file').onchange=async ev=>{const file=ev.target.files[0];if(!file)return;try{if(file.size>25*1024*1024)throw Error('文件超过 25 MB');applyDraft(JSON.parse(await file.text()));notice('导入成功，检查编队后应用。');}catch(err){notice(err.message,true);}finally{ev.target.value='';}};
   $('compat-example').onclick=()=>{applyDraft(example());notice('已恢复原创示例草稿。');};
@@ -64,8 +63,14 @@
   $('compat-export-old').onclick=()=>{try{const p=RuleEngine.validate(draft);download('legacy-rule-library.json',{version:p.sourceVersion||'39.1',units:p.units,statuses:p.statuses,panicTypes:p.panicTypes});}catch(err){notice(err.message,true);}};
   function catalog(){
     const host=$('compat-catalog'),q=$('compat-search').value.trim().toLowerCase();host.replaceChildren();
-    for(const [title,entries] of [['动作',Object.entries(vocab.actions).map(([id,v])=>[id,v.name,(v.inputs||[]).map(x=>x.k+': '+x.type).join(' · ')])],['触发时点',Object.entries(vocab.triggers).map(([id,name])=>[id,name,''])],['条件',vocab.conditions.map(id=>[id,id,''])],['数值模式',Object.entries(vocab.valueModes).map(([id,v])=>[id,v.name,v.params.join(' · ')])],['状态 ID',vocab.statusIds.map(id=>[id,id,''])],['恐慌类型 ID',vocab.panicTypes.map(id=>[id,id,''])]]){
-      const matches=entries.filter(v=>v.join(' ').toLowerCase().includes(q));if(!matches.length)continue;const detail=e('details');detail.open=!!q||title==='动作';const summary=e('summary','',title+' · '+matches.length);const grid=e('div','catalog-grid');for(const [id,name,params] of matches){const box=e('article','catalog-item');box.append(e('strong','',name),e('small','',id));if(params)box.append(e('small','',params));grid.append(box);}detail.append(summary,grid);host.append(detail);
+    const groups=[['动作',Object.values(vocab.actions).map(x=>x.name)],['触发时点',Object.values(vocab.triggers)],['数值模式',Object.values(vocab.valueModes).map(x=>x.name)]];
+    for (const [title,names] of groups) {
+      if(q && q!==title)continue;
+      const group=e('details');group.open=!!q||title==='动作';
+      group.append(e('summary','',title+' · '+names.length));
+      const grid=e('div','catalog-grid');
+      names.forEach(n=>grid.append(e('article','catalog-item',n)));
+      group.append(grid);host.append(group);
     }
   }
   $('compat-search').oninput=catalog;

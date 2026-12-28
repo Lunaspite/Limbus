@@ -178,7 +178,7 @@ console.log('\n=== ⑦ P3-c：JS 侧静态样式必须已外提 ===');
     check(`${f} 动态样式数量未超预算`, dyn <= DYNAMIC_BUDGET[f], `${dyn} ≤ ${DYNAMIC_BUDGET[f]}`);
   }
   check('JS 侧静态样式中和为零', staticLeft === 0, '剩余 ' + staticLeft);
-  check('JS 侧动态样式总数符合预期（14 处：6 拼接 + 8 插值）', dynTotal === 14, '实际 ' + dynTotal);
+  check('JS 侧动态样式总数符合预期（13 处，移除原公式输入框）', dynTotal === 13, '实际 ' + dynTotal);
 
   // iu2-* 闭环：JS 里用到 ⇔ js-utils.css 有定义
   const defined2 = new Set([...stripComments(read('css/js-utils.css')).matchAll(/\.([\w-]+)\.[\w-]+/g)].map((m) => m[1]));

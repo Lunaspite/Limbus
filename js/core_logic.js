@@ -2453,7 +2453,7 @@ window.addStatus = function(unit, id, pot, count) {
         if (potencyOn && Number(pot) > 0) parts.push(`强度+${Math.floor(Number(pot))}`);
         if (countOn && Number(count) > 0) parts.push(`层数+${Math.floor(Number(count))}`);
         const shown = parts.length ? parts.join(' ') : `强度+0`;
-        window.log(`${unit.name} 获得 [${window.statusName(id)}] ${shown}`, 'info');
+        window.log(`${unit.displayName||unit.name} 获得 [${window.statusName(id)}] ${shown}`, 'info');
     }
 
     // ★★★ 状态自带护盾 (如[充能力场]: 获得(层数×3)护盾, W公司为×5) ★★★
@@ -2465,7 +2465,7 @@ window.addStatus = function(unit, id, pot, count) {
         unit.shield = (unit.shield || 0) + amount;
         if (!unit._statusShield) unit._statusShield = {};
         unit._statusShield[id] = (unit._statusShield[id] || 0) + amount;
-        if (window.log) window.log(`${unit.name} 由 [${window.statusName(id)}] 获得护盾 ${amount}`, 'info');
+        if (window.log) window.log(`${unit.displayName||unit.name} 由 [${window.statusName(id)}] 获得护盾 ${amount}`, 'info');
     }
     // 抗性覆盖类状态需要重算属性
     if (rt && rt.resOverride && window.calculateStats) window.calculateStats(unit);
@@ -2536,7 +2536,7 @@ window.addStatusNext = function(unit, id, pot, count) {
         const parts = [];
         if (Number(pot) > 0) parts.push(`${Number(pot)}级`);
         if (Number(count) > 0) parts.push(`${Number(count)}层`);
-        window.log(`${unit.name} 下回合将获得 [${nm}]${parts.length ? '（' + parts.join('/') + '）' : ''}`, 'info');
+        window.log(`${unit.displayName||unit.name} 下回合将获得 [${nm}]${parts.length ? '（' + parts.join('/') + '）' : ''}`, 'info');
     }
 }
 window.adjustSP = function(unit, amount, opts = {}) {
@@ -2611,7 +2611,7 @@ window.adjustSP = function(unit, amount, opts = {}) {
     }
 
     unit.currentSp = newSp;
-    if(window.log && delta !== 0) window.log(`${unit.name} ${delta>0?'恢复':'失去'} ${Math.abs(delta)} 理智`, delta>0?'ally':'warn');
+    if(window.log && delta !== 0) window.log(`${unit.displayName||unit.name} ${delta>0?'恢复':'失去'} ${Math.abs(delta)} 理智`, delta>0?'ally':'warn');
 
     // ★★★ 理智值降低时触发 (每降低1点) ★★★
     if (delta < 0) window.triggerEvents('on_sp_decrease', unit, null, { spDelta: -delta, kind: opts.kind || 'unknown' });
@@ -2712,22 +2712,22 @@ window.applyPanicTurnStart = function(unit) {
         if (window.addStatus) window.addStatus(unit, sid, pot, cnt);
     }
     if (fx.turnStart && fx.turnStart.length && window.log)
-        window.log(`${unit.name} [${name}] 回合开始触发`, 'info');
+        window.log(`${unit.displayName||unit.name} [${name}] 回合开始触发`, 'info');
     if (fx.hpLoss) {
         unit.currentHp = Math.max(0, unit.currentHp - fx.hpLoss);
-        if (window.log) window.log(`${unit.name} [${name}] 失去 ${fx.hpLoss} 点体力`, 'warn');
+        if (window.log) window.log(`${unit.displayName||unit.name} [${name}] 失去 ${fx.hpLoss} 点体力`, 'warn');
     }
     if (fx.poiseLoss && window.getStatusVal && window.getStatusVal(unit, 'poise') > 0) {
         const cur = window.getStatusVal(unit, 'poise');
         window.addStatus(unit, 'poise', -Math.min(cur, fx.poiseLoss), 0);
-        if (window.log) window.log(`${unit.name} [${name}] 呼吸法强度 -${Math.min(cur, fx.poiseLoss)}`, 'warn');
+        if (window.log) window.log(`${unit.displayName||unit.name} [${name}] 呼吸法强度 -${Math.min(cur, fx.poiseLoss)}`, 'warn');
     }
     if (fx.allySpLoss) {
         const mates = (window.allyTeam || []).filter((m) => m && m !== unit && m.currentHp > 0 && m.type !== 'ABNO');
         if (mates.length) {
             const pick = mates[Math.floor(Math.random() * mates.length)];
             window.adjustSP(pick, -fx.allySpLoss);
-            if (window.log) window.log(`${unit.name} [${name}] 使友方 ${pick.name} 失去 ${fx.allySpLoss} 点理智`, 'warn');
+            if (window.log) window.log(`${unit.displayName||unit.name} [${name}] 使友方 ${pick.name} 失去 ${fx.allySpLoss} 点理智`, 'warn');
         }
     }
 };
@@ -2781,7 +2781,7 @@ window.applyPanicState = function(unit, level) {
     }
 
     if (window.log) {
-        window.log(`${unit.name} 进入[${info.name}]（恐慌类型：${type.name}）`, 'warn');
+        window.log(`${unit.displayName||unit.name} 进入[${info.name}]（恐慌类型：${type.name}）`, 'warn');
         if (text) window.log(`　└ ${text}`, 'info');
     }
 
@@ -3407,7 +3407,7 @@ window.executeAction = function(evt, u, target, context = {}) {
                 v = v * (1 + boost - nerf);
                 if (v > 0) {
                     u.currentHp = Math.min(u.hp, u.currentHp + v);
-                    if(window.log) window.log(`${u.name} 恢复 ${Math.floor(v)} 体力`, 'ally');
+                    if(window.log) window.log(`${u.displayName||u.name} 恢复 ${Math.floor(v)} 体力`, 'ally');
                 }
             }
             break;
@@ -3436,7 +3436,7 @@ window.executeAction = function(evt, u, target, context = {}) {
             if(v > 0) {
                 u.shield = (u.shield||0) + v;
                 // ★★★ 增加日志，让用户知道护盾生效了 ★★★
-                if(window.log) window.log(`${u.name} 获得护盾 ${Math.floor(v)}`, 'info');
+                if(window.log) window.log(`${u.displayName||u.name} 获得护盾 ${Math.floor(v)}`, 'info');
             }
             break;
         }
@@ -3479,7 +3479,7 @@ window.executeAction = function(evt, u, target, context = {}) {
             if (target < -45) target = -45;
             const before = u.currentSp;
             u.currentSp = target;
-            if (window.log) window.log(`${u.name} 理智值被设定为 ${target}`, 'warn');
+            if (window.log) window.log(`${u.displayName||u.name} 理智值被设定为 ${target}`, 'warn');
             if (u.currentSp < before) window.triggerEvents('on_sp_decrease', u, null, { spDelta: before - u.currentSp, kind: 'forced' });
             break;
         }
@@ -3492,7 +3492,7 @@ window.executeAction = function(evt, u, target, context = {}) {
             if (best) {
                 window.addStatus(best, p.status_id, calc('potency'), calc('count'));
                 if (best.statuses && best.statuses[p.status_id]) best.statuses[p.status_id].source = u;
-                if (window.log) window.log(`${u.name} 对速度最高的敌方 ${best.name} 施加 [${window.statusName(p.status_id)}]`, 'info');
+                if (window.log) window.log(`${u.displayName||u.name} 对速度最高的敌方 ${best.name} 施加 [${window.statusName(p.status_id)}]`, 'info');
             }
             break;
         }
@@ -3513,7 +3513,7 @@ window.executeAction = function(evt, u, target, context = {}) {
             const outId = (window.getStatusVal(u, 'witch_yukari') > 0) ? (p.witch_id || p.normal_id) : (p.normal_id || p.witch_id);
             if (outId) {
                 window.addStatus(u, outId, 0, gained);
-                if (window.log) window.log(`[怪力魔法] ${u.name} 的 [${window.statusName(p.from)}] → [${window.statusName(outId)}] ${gained} 层`, 'info');
+                if (window.log) window.log(`[怪力魔法] ${u.displayName||u.name} 的 [${window.statusName(p.from)}] → [${window.statusName(outId)}] ${gained} 层`, 'info');
             }
             break;
         }
@@ -3631,7 +3631,7 @@ window.executeAction = function(evt, u, target, context = {}) {
                         u._perSkillCounters['consumed_' + cId] = (u._perSkillCounters['consumed_' + cId] || 0) + take;
                     }
                     if (u.statuses[cId].count <= 0) u.statuses[cId].potency = 0;
-                    if(window.log) window.log(`${u.name} 消耗 ${take} [${window.statusName(cId)}]`, 'info');
+                    if(window.log) window.log(`${u.displayName||u.name} 消耗 ${take} [${window.statusName(cId)}]`, 'info');
                     window.triggerEvents('on_consume', u, target, context);
                 }
             }
@@ -3652,7 +3652,7 @@ window.executeAction = function(evt, u, target, context = {}) {
                     context.consumedTotal = (context.consumedTotal || 0) + ctTake;
                     context.consumedStatusId = ctId;
                     if(target.statuses[ctId].count <= 0) target.statuses[ctId].potency = 0;
-                    if(window.log) window.log(`${target.name} 消耗 ${ctTake} [${window.statusName(ctId)}]`, 'warn');
+                    if(window.log) window.log(`${target.displayName||target.name} 消耗 ${ctTake} [${window.statusName(ctId)}]`, 'warn');
                 }
             }
             break;
@@ -3686,26 +3686,26 @@ window.executeAction = function(evt, u, target, context = {}) {
             const coinIdx = Number(p.coin_index) || 0;
             if (u._currentSkill && u._currentSkill.coins && u._currentSkill.coins[coinIdx]) {
                 u._currentSkill.coins[coinIdx].isIndestructible = true;
-                if(window.log) window.log(`${u.name} 硬币#${coinIdx+1} → 不可摧毁`, 'info');
+                if(window.log) window.log(`${u.displayName||u.name} 硬币#${coinIdx+1} → 不可摧毁`, 'info');
             }
             break;
         case 'make_all_coins_indestructible':
             if (u._currentSkill && u._currentSkill.coins) {
                 u._currentSkill.coins.forEach((c,i) => { c.isIndestructible = true; });
-                if(window.log) window.log(`${u.name} 所有硬币 → 不可摧毁`, 'info');
+                if(window.log) window.log(`${u.displayName||u.name} 所有硬币 → 不可摧毁`, 'info');
             }
             break;
         case 'make_all_coins_severed':
             if (u._currentSkill && u._currentSkill.coins) {
                 u._currentSkill.coins.forEach((c,i) => { c.severed = true; });
-                if(window.log) window.log(`${u.name} 所有硬币 → 截除硬币`, 'info');
+                if(window.log) window.log(`${u.displayName||u.name} 所有硬币 → 截除硬币`, 'info');
             }
             break;
         case 'burst_tremor':
             const factor = Number(p.factor) || 1.0;
             if (target && window.triggerTremorBurst) {
                 // ★ 监工补日志(09-14): 原先引爆完全静默, 玩家在战斗日志里看不到该效果生效
-                if (window.log) window.log(`${u.name} 震颤引爆 → ${target.name}(倍率${factor})`, 'warn');
+                if (window.log) window.log(`${u.displayName||u.name} 震颤引爆 → ${target.displayName||target.name}(倍率${factor})`, 'warn');
                 window.triggerTremorBurst(target, factor);
             }
             break;
@@ -3724,7 +3724,7 @@ window.executeAction = function(evt, u, target, context = {}) {
                 // ★ 监工补日志(09-14): 振幅转换原先静默
                 if (window.log) {
                     const toName = window.statusName(varId);
-                    window.log(`${target.name} 的 [震颤] 振幅转换为 [${toName}]（${newPot}强度/${newCnt}层）`, 'info');
+                    window.log(`${target.displayName||target.name} 的 [震颤] 振幅转换为 [${toName}]（${newPot}强度/${newCnt}层）`, 'info');
                 }
                 // 清除普通震颤
                 target.statuses.tremor.count = 0;
@@ -3759,7 +3759,7 @@ window.executeAction = function(evt, u, target, context = {}) {
                     if (perSkillMax > 0) u._perSkillCounters['reuse']++;
                     if (perTurnMax > 0) u._perTurnCounters['reuse']++;
                     // ★ 监工补日志(09-14): 重复使用原先静默, 玩家无从确认该词条生效
-                    if (window.log) window.log(`${u.name} 触发[重复使用硬币]（${chance}%）`, 'info');
+                    if (window.log) window.log(`${u.displayName||u.name} 触发[重复使用硬币]（${chance}%）`, 'info');
                 }
             }
             break;
@@ -3826,7 +3826,7 @@ window.executeAction = function(evt, u, target, context = {}) {
             if (dmg > 0) {
                 target.currentHp -= dmg;
                 if (target.currentHp < 0) target.currentHp = 0;
-                if (window.log) window.log(`[追加伤害] ${target.name} -${dmg}`, 'ally');
+                if (window.log) window.log(`[追加伤害] ${target.displayName||target.name} -${dmg}`, 'ally');
                 if (target.currentHp <= 0 && window.handleKill) window.handleKill(u, target);
             }
             break;
@@ -3838,7 +3838,7 @@ window.executeAction = function(evt, u, target, context = {}) {
             if (fv > 0) {
                 target.currentHp -= fv;
                 if (target.currentHp < 0) target.currentHp = 0;
-                if (window.log) window.log(`[固定伤害] ${target.name} -${fv}`, 'warn');
+                if (window.log) window.log(`[固定伤害] ${target.displayName||target.name} -${fv}`, 'warn');
                 if (target.currentHp <= 0 && window.handleKill) window.handleKill(u, target);
             }
             break;
@@ -3863,7 +3863,7 @@ window.executeAction = function(evt, u, target, context = {}) {
                 const gPot = (mode === 1 || mode === 3) ? (src.potency || 0) : 0;
                 const gCnt = (mode === 1 || mode === 2) ? (src.count || 0) : 0;
                 if (gPot || gCnt) {
-                    if (window.log) window.log(`${u.name} 将 [${window.statusName(fromId)}] 转化为 [${window.statusName(toId)}] (强度${gPot}/层数${gCnt})`, 'info');
+                    if (window.log) window.log(`${u.displayName||u.name} 将 [${window.statusName(fromId)}] 转化为 [${window.statusName(toId)}] (强度${gPot}/层数${gCnt})`, 'info');
                     window.addStatus(u, toId, gPot, gCnt);
                 }
                 src.count = 0; src.potency = 0;
@@ -3883,7 +3883,7 @@ window.executeAction = function(evt, u, target, context = {}) {
             const _fa = window.getFastestAlly ? window.getFastestAlly(u) : null;
             if (_fa && window.addStatusNext) {
                 window.addStatusNext(_fa, p.status_id, calc('potency'), calc('count'));
-                if (window.log) window.log(`${u.name} → ${_fa.name} 下回合获得[${window.statusName(p.status_id)}]`, 'info');
+                if (window.log) window.log(`${u.displayName||u.name} → ${_fa.name} 下回合获得[${window.statusName(p.status_id)}]`, 'info');
             }
             break;
         }
@@ -3910,7 +3910,7 @@ window.executeAction = function(evt, u, target, context = {}) {
             u.staggerLevel = 0;
             u.thresholdShift = 0;
             u.pendingStagger = false;
-            if (window.log) window.log(`${u.name} 清除所有混乱条并解除混乱`, 'info');
+            if (window.log) window.log(`${u.displayName||u.name} 清除所有混乱条并解除混乱`, 'info');
             break;
         }
         case 'set_res_override': {
@@ -3918,11 +3918,11 @@ window.executeAction = function(evt, u, target, context = {}) {
                 slash: Number(p.slash), pierce: Number(p.pierce), blunt: Number(p.blunt)
             };
             u._resOverrideManual = true;
-            if (window.log) window.log(`${u.name} 物理抗性覆盖 → 斩${p.slash}/突${p.pierce}/打${p.blunt}`, 'info');
+            if (window.log) window.log(`${u.displayName||u.name} 物理抗性覆盖 → 斩${p.slash}/突${p.pierce}/打${p.blunt}`, 'info');
             break;
         }
         case 'use_skill_as_counter': {
-            if (window.log) window.log(`${u.name} 改为使用 [${p.skill_name}] 进行反击`, 'info');
+            if (window.log) window.log(`${u.displayName||u.name} 改为使用 [${p.skill_name}] 进行反击`, 'info');
             u._forcedCounterSkill = p.skill_name;
             break;
         }
@@ -3936,7 +3936,7 @@ window.executeAction = function(evt, u, target, context = {}) {
                     u.shield = (u.shield || 0) + amount;
                     if (!u._statusShield) u._statusShield = {};
                     u._statusShield[p.status_id] = (u._statusShield[p.status_id] || 0) + amount;
-                    if (window.log) window.log(`${u.name} 由 [${window.statusName(p.status_id)}] 获得护盾 ${amount}`, 'info');
+                    if (window.log) window.log(`${u.displayName||u.name} 由 [${window.statusName(p.status_id)}] 获得护盾 ${amount}`, 'info');
                 }
             }
             break;
@@ -3962,14 +3962,14 @@ window.executeAction = function(evt, u, target, context = {}) {
                     // 目标状态: 力 或 怪力 → 对应增加强度
                     const outId = p.status_id || sid;
                     window.addStatus(u, outId, gainPot * times, 0);
-                    if (window.log) window.log(`[累计消耗] ${u.name} 的 ${window.statusName(outId)} 强度+${gainPot * times}`, 'info');
+                    if (window.log) window.log(`[累计消耗] ${u.displayName||u.name} 的 ${window.statusName(outId)} 强度+${gainPot * times}`, 'info');
                 }
             });
             break;
         }
         case 'kill_self': {
             u.currentHp = 0;
-            if (window.log) window.log(`<span class="log-icon iu2-c-enemy">${window.icon?window.icon('skull'):''}</span><strong>${u.name} 阵亡!</strong>`, 'warn');
+            if (window.log) window.log(`<span class="log-icon iu2-c-enemy">${window.icon?window.icon('skull'):''}</span><strong>${u.displayName||u.name} 阵亡!</strong>`, 'warn');
             if (window.handleKill) window.handleKill(null, u);
             break;
         }
@@ -4006,7 +4006,7 @@ window.executeAction = function(evt, u, target, context = {}) {
             //     读 `attackCapacityOf(unit, skill)` 时消费, 用完即弃 (每次行动前清零)。
             u._finalAttackWeight = (u._finalAttackWeight || 0) + calc('value');
             // ★ 监工补(09-14): 加容量时打一条日志, 否则"攻击容量+N"在战斗日志里完全不可见
-            if (window.log) window.log(`${u.name} 攻击容量+${calc('value')}`, 'info');
+            if (window.log) window.log(`${u.displayName||u.name} 攻击容量+${calc('value')}`, 'info');
             break;
         }
         case 'set_unit_trait': {
@@ -4142,6 +4142,7 @@ window.saveTeamsState = function() {
         const pack = (team, foeTeam) => (team || []).map(u => ({
             ..._refOf(u),
             manualSpeed: Number.isInteger(u._manualSpeed) ? u._manualSpeed : null,
+            outfit: u._outfit || null,
             actionSlotCount: window.getUnitActionSlotCount(u),
             targetSlot: Number.isInteger(u._selectedTargetSlot) ? u._selectedTargetSlot : null,
             targetIndex: Number.isInteger(u._selectedTarget) ? u._selectedTarget : null,
@@ -4198,6 +4199,7 @@ window.loadTeamsState = function() {
                 const unit = window.addToTeam(side, idx);
                 if (!unit) return;
                 restoredEntries[side].push(entry);
+                if (entry.outfit && window.SD_LIBRARY?.some(x=>x.src===entry.outfit)) unit._outfit=entry.outfit;
                 if (Number.isInteger(entry.manualSpeed) && entry.manualSpeed >= 1 && entry.manualSpeed <= 999) { unit._manualSpeed = entry.manualSpeed; if (window.getBattleRules?.().manualSpeed) unit.currentSpeed = entry.manualSpeed; }
                 unit._selectedSkill = (entry.skill === null || entry.skill === undefined) ? null : entry.skill;
                 unit._actionSlotCount = window.getUnitActionSlotCount({_actionSlotCount:entry.actionSlotCount});
@@ -4231,3 +4233,6 @@ window.loadTeamsState = function() {
         return true;
     } catch (e) { return false; }
 };
+// 时装只影响显示。旧单位仍保留头像及全部战斗数据。
+window.battleOutfit = u => window.getBattleRules?.().outfits && u?._outfit &&
+    window.SD_LIBRARY?.some(x=>x.src===u._outfit) ? u._outfit : '';

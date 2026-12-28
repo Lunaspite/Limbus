@@ -227,15 +227,15 @@
     //   只把 [原图宽,原图高,包围盒x,y,宽,高] 写成 CSS 变量，缩放/定位由 CSS 算（响应式自适应框高）。
     //   自定义头像 unit.avatar 没有包围盒 → 退回 contain + 底部对齐，不猜。
     function stageFigureHtml(unit) {
-        var name = (unit && unit.name) ? unit.name : '';
+        var name = (unit && unit.name) ? (unit.displayName || unit.name) : '';
         // ★ 自定义小人（unit.chibi）优先于官方映射；unit.avatar 仍为最高优先级（用户手动挑图/上传）
-        var src = (unit && unit.avatar) || (unit && unit.chibi) || (window.officialSdOf ? window.officialSdOf(unit) : '');
+        var src = window.battleOutfit?.(unit) || (unit && unit.avatar) || (unit && unit.chibi) || (window.officialSdOf ? window.officialSdOf(unit) : '');
         var idx = (window.unitDatabase && unit) ? window.unitDatabase.findIndex(function (d) { return d.name === unit.name; }) : -1;
         var idxAttr = idx >= 0 ? ' data-unit-idx="' + idx + '"' : '';
-        var attr = ' class="stage-sd" title="' + name + '（点击换图）"' + idxAttr;
+        var attr = ' class="stage-sd" title="' + name + '（点击修改默认头像）"' + idxAttr;
         if (!src) return '<div' + attr + '><span class="stage-sd-absent">'
              + (name ? name.slice(0, 2) : '?') + '</span></div>';
-        var box = (!unit.avatar && unit.officialId !== undefined && unit.officialId !== null && window.OFFICIAL_CHIBI_BOX)
+        var box = (!window.battleOutfit?.(unit) && !unit.avatar && unit.officialId !== undefined && unit.officialId !== null && window.OFFICIAL_CHIBI_BOX)
             ? window.OFFICIAL_CHIBI_BOX[String(unit.officialId)] : null;
         var style = '';
         if (box && box.length === 6) {

@@ -8,7 +8,7 @@
   const button=(text,fn,cls)=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
   function notice(text,error=false){$('notice').hidden=!text;$('notice').textContent=text;$('notice').classList.toggle('error',error);}
   let key='expedition', pack=clone(RulePacks.expedition), draft=clone(pack), battle, selected=null, section='pack', storyActive=false, storyOutcome=null;
-  const titles={battle:['战斗实验','选择规则包，配置行动并观察每一次规则结算。'],editor:['规则编辑','通过可视化表单定义角色、技能、状态与触发条件。'],story:['叙事实例','通过独立剧情规则包验证内核的复用能力。']};
+  const titles={battle:['战斗实验','选择规则包，配置行动并观察每一次规则结算。'],editor:['规则编辑','通过可视化表单定义角色、技能、状态与触发条件。'],story:['叙事实例','选择出战，战斗结果将决定结局。']};
   function show(view){for(const k of Object.keys(titles)){$(k+'-view').hidden=k!==view;}document.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('page-title').textContent=titles[view][0];$('page-description').textContent=titles[view][1];notice('');if(view==='editor')renderEditor();if(view==='story')renderStory();}
   document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
   function seed(){return Number($('seed').value);}
@@ -48,13 +48,17 @@
   const fields={pack:'规则包',units:'单位',skills:'技能',statuses:'状态',story:'叙事'};
   function field(obj,prop,caption,type='text',values=null,rerender=false){
     const wrap=el('label','field',caption);let control;
+    if(!values && type!=='number' && !['name','title'].includes(prop)) {
+      const templates={intro:['旅程开始了。','两支队伍在路口相遇。'],win:['你赢得了战斗。','道路重新开放。'],lose:['队伍暂时撤离。','旅程在此结束。']};
+      values=[...new Set([obj[prop],...(templates[prop]||[])])];
+    }
     if(values){control=el('select');values.forEach(v=>{const pair=Array.isArray(v)?v:[v,label(v)],o=el('option','',pair[1]);o.value=pair[0];control.append(o);});if(!values.some(v=>(Array.isArray(v)?v[0]:v)===obj[prop])&&obj[prop]!==undefined){const old=el('option','','未知引用：'+obj[prop]);old.value=obj[prop];control.append(old);}}
-    else {control=el('input');control.type=type;if(type==='number')control.step='1';}
+    else {control=el('input');control.type=type;if(type==='number')control.step='1';else control.setAttribute('data-display-name','');}
     control.value=obj[prop]??'';control.addEventListener('change',()=>{obj[prop]=type==='number'?Number(control.value):control.value;if(rerender)renderEditor();});wrap.append(control);return wrap;
   }
   function grid(...children){const g=el('div','field-grid');g.append(...children);return g;}
   function heading(txt){return el('h3','subheading',txt);}
-  const options=key=>draft[key].map(x=>[x.id,x.name+' · '+x.id]);
+  const options=key=>draft[key].map(x=>[x.id,x.name]);
   function defaultCondition(){return {kind:'compare',subject:'self',metric:'hpPercent',op:'>=',value:50};}
   function conditionEditor(parent,e,prop='when',depth=0){
     const box=el('div','nested');parent.append(box);const c=e[prop];
@@ -78,23 +82,23 @@
     });parent.append(button('+ 添加效果',()=>addEffect(es),'small'));
   }
   const openItems=new Set();
-  function itemCard(item,list,body){const d=el('details','item');d.open=openItems.has(item);d.addEventListener('toggle',()=>{if(d.open)openItems.add(item);else openItems.delete(item);});const sum=el('summary','',item.name+' · '+item.id);d.append(sum,body,button('删除此项',()=>{list.splice(list.indexOf(item),1);renderEditor();},'danger small'));return d;}
+  function itemCard(item,list,body){const d=el('details','item');d.open=openItems.has(item);d.addEventListener('toggle',()=>{if(d.open)openItems.add(item);else openItems.delete(item);});const sum=el('summary','',item.name);d.append(sum,body,button('删除此项',()=>{list.splice(list.indexOf(item),1);renderEditor();},'danger small'));return d;}
   function unique(prefix,list){let i=1;while(list.some(x=>x.id===prefix+i))i++;return prefix+i;}
   function renderEditor(){
     const nav=$('editor-nav');nav.replaceChildren();Object.keys(fields).forEach(k=>nav.append(button(fields[k]+(Array.isArray(draft[k])?' · '+draft[k].length:''),()=>{section=k;renderEditor();},section===k?'active':'')));$('edit-heading').textContent=fields[section];const f=$('editor-form');f.replaceChildren();
-    if(section==='pack'){f.append(grid(field(draft,'name','规则包名称'),field(draft,'maxRounds','回合上限','number')));f.append(heading('规则版本 1 · 速度降序行动，每回合自动恢复配置的资源。'));return;}
+    if(section==='pack'){f.append(grid(field(draft,'name','规则包名称'),field(draft,'maxRounds','回合上限','number')));f.append(heading('速度高的单位先行动，每回合自动恢复资源。'));return;}
     if(section==='story'){if(!draft.story){f.append(button('+ 添加叙事',()=>{draft.story={title:'新故事',intro:'故事开端',win:'获胜结局',lose:'失败结局',playerTeam:draft.units[0]?.team||''};renderEditor();}));return;}f.append(grid(field(draft.story,'title','章节标题'),field(draft.story,'intro','开篇文字'),field(draft.story,'win','胜利结局'),field(draft.story,'lose','失败或平局结局'),field(draft.story,'playerTeam','玩家阵营','text',[...new Set(draft.units.map(u=>u.team))])));f.append(button('移除叙事',()=>{delete draft.story;renderEditor();},'danger'));return;}
     const list=draft[section];
     list.forEach(item=>{
-      const body=el('div');body.append(grid(field(item,'id','唯一 ID'),field(item,'name','显示名称')));
-      if(section==='units'){body.append(grid(field(item,'team','阵营'),field(item,'hp','最大生命','number'),field(item,'speed','速度','number'),field(item,'resource','初始资源','number'),field(item,'maxResource','资源上限','number'),field(item,'regen','每回合恢复','number')));body.append(heading('装备技能'));const box=el('div','checkboxes');draft.skills.forEach(sk=>{const l=el('label'),inp=el('input');inp.type='checkbox';inp.checked=item.skills.includes(sk.id);inp.onchange=()=>{item.skills=inp.checked?[...item.skills,sk.id]:item.skills.filter(x=>x!==sk.id);};l.append(inp,document.createTextNode(sk.name));box.append(l);});body.append(box);}
+      const body=el('div');body.append(grid(field(item,'name','显示名称')));
+      if(section==='units'){body.append(grid(field(item,'team','阵营','text',[...new Set([...draft.units.map(u=>u.team),'阵营一','阵营二'])]),field(item,'hp','最大生命','number'),field(item,'speed','速度','number'),field(item,'resource','初始资源','number'),field(item,'maxResource','资源上限','number'),field(item,'regen','每回合恢复','number')));body.append(heading('装备技能'));const box=el('select');box.multiple=true;box.setAttribute('aria-label','装备技能');draft.skills.forEach(sk=>{const o=el('option','',sk.name);o.value=sk.id;o.selected=item.skills.includes(sk.id);box.append(o);});box.onchange=()=>{item.skills=Array.from(box.selectedOptions,o=>o.value);};body.append(box);}
       if(section==='skills'){body.append(grid(field(item,'cost','资源消耗','number')));effectsEditor(body,item.effects);}
       if(section==='statuses'){body.append(grid(field(item,'maxPotency','强度上限','number'),field(item,'maxCount','层数上限','number'),field(item,'decay','衰减策略','text',['none','roundEnd'])));V.hooks.forEach(h=>{const box=el('div','nested');box.append(heading(label(h)));if(item.hooks[h])effectsEditor(box,item.hooks[h],true);else box.append(button('+ 添加触发器',()=>{item.hooks[h]=[];renderEditor();},'small'));body.append(box);});}
       f.append(itemCard(item,list,body));
     });
     f.append(button('+ 新建'+fields[section],()=>{let x;if(section==='units')x={id:unique('unit',list),name:'新单位',team:draft.units[0]?.team||'A',hp:100,speed:5,resource:0,maxResource:6,regen:1,skills:draft.skills.slice(0,1).map(x=>x.id)};if(section==='skills')x={id:unique('skill',list),name:'新技能',cost:0,effects:[{action:'damage',target:'enemy',amount:10}]};if(section==='statuses')x={id:unique('status',list),name:'新状态',maxPotency:5,maxCount:3,decay:'roundEnd',hooks:{}};list.push(x);openItems.add(x);renderEditor();},'primary'));
   }
-  $('apply-btn').onclick=()=>{try{const p=RuleEngine.validate(draft);const next=RuleEngine.create(p,seed());pack=p;draft=clone(p);key='custom';battle=next;storyActive=false;storyOutcome=null;$('pack-select').value=key;let note='校验通过，已应用并重置战斗。';try{localStorage.setItem('turn-rule-pack-v1',JSON.stringify(pack));note+='已保存到本地。';}catch(e){note+='本地存储不可用，请导出 JSON。';}renderBattle();renderEditor();renderStory();notice(note);}catch(e){notice(e.message,true);}};
+  $('apply-btn').onclick=()=>{try{const p=RuleEngine.validate(draft);const next=RuleEngine.create(p,seed());pack=p;draft=clone(p);key='custom';battle=next;storyActive=false;storyOutcome=null;$('pack-select').value=key;let note='校验通过，已应用并重置战斗。';try{localStorage.setItem('turn-rule-pack-v1',JSON.stringify(pack));note+='已保存到本地。';}catch(e){note+='本地存储不可用，请下载备份。';}renderBattle();renderEditor();renderStory();notice(note);}catch(e){notice(e.message,true);}};
   $('draft-reset').onclick=()=>{draft=clone(pack);renderEditor();notice('已恢复到当前生效规则。');};
   $('export-btn').onclick=()=>{try{download('rule-pack.json',RuleEngine.validate(draft));notice('已导出规则包。');}catch(e){notice(e.message,true);}};
   $('import-btn').onclick=()=>$('file-input').click();

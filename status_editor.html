@@ -7,6 +7,7 @@
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/status-editor.css">
+    <link rel="stylesheet" href="css/player-guide.css">
     <link rel="stylesheet" href="css/page-utils.css">
     <link rel="stylesheet" href="css/js-utils.css">
     <link rel="stylesheet" href="css/editor-layout.css">
@@ -39,10 +40,10 @@
                         <span class="iu-gold-text">配置中: <span id="edit-status-name"></span></span>
                         <button class="btn btn-secondary btn-sm" onclick="closeStatusEditor()">关闭</button>
                     </div>
-                    
+
                     <div class="input-row">
-                        <div class="input-group"><label>显示名称</label><input id="st-name" onchange="updateCurrentStatus('name', this.value)"></div>
-                        <div class="input-group"><label>内部ID (英文)</label><input id="st-id" placeholder="unique_id" onchange="updateCurrentStatus('id', this.value)"></div>
+                        <div class="input-group"><label>显示名称</label><input id="st-name" type="text" data-display-name maxlength="60" onchange="updateCurrentStatus('name', cleanLabel(this))"></div>
+
                     </div>
 
                     <div class="type-select-card">
@@ -54,21 +55,21 @@
                             <option value="temporary">◆ 临时修正 (保护/迅捷类: 回合结束清零)</option>
                         </select>
                         <div id="type-desc-text" class="type-desc">
-                            仅强度 (Potency), 无层数。回合结束清零。适用于：强壮、守护、易损等。
+                            仅强度, 无层数。回合结束清零。适用于：强壮、守护、易损等。
                         </div>
                     </div>
 
                     <div class="type-select-card">
-                        <label class="iu-field-label-click" onclick="var b=document.getElementById('st-advanced'); b.style.display = b.style.display==='none'?'block':'none';">▸ 高级：分类四轴 (数值维度 / 衰减 / 结算 / 消耗)</label>
+                        <label class="iu-field-label-click" onclick="var b=document.getElementById('st-advanced'); b.style.display = b.style.display==='none'?'block':'none';">▸ 调整强度、层数与生效时机</label>
                         <div id="st-advanced" class="iu-advanced-block">
                             <div class="iu-hint">数值维度</div>
                             <div class="iu-row-g10">
                                 <label class="iu-inline-label">
-                                    <input type="checkbox" id="st-dim-pot" onchange="updateStatusDim('potency','on',this.checked)"> 有强度
+                                    <select id="st-dim-pot" onchange="updateStatusDim('potency','on',this.value==='true')"><option value="true" >是</option><option value="false">否</option></select> 有强度
                                 </label>
                                 <input type="number" id="st-dim-pot-max" class="iu-num-70" placeholder="强度上限" onchange="updateStatusDim('potency','max',this.value)">
                                 <label class="iu-inline-label">
-                                    <input type="checkbox" id="st-dim-cnt" onchange="updateStatusDim('count','on',this.checked)"> 有层数
+                                    <select id="st-dim-cnt" onchange="updateStatusDim('count','on',this.value==='true')"><option value="true" >是</option><option value="false">否</option></select> 有层数
                                 </label>
                                 <input type="number" id="st-dim-cnt-max" class="iu-num-70" placeholder="层数上限" onchange="updateStatusDim('count','max',this.value)">
                             </div>
@@ -95,24 +96,23 @@
                                     <option value="count">主数值=层数</option>
                                 </select>
                             </div>
-                            <div class="iu-faint-xs">说明: 四轴是权威定义; 模板只是快捷预填, 可自由修改。</div>
+                            <div class="iu-faint-xs">选择模板后，仍可单独调整每一项。</div>
                         </div>
                     </div>
 
                     <div class="input-row">
                         <div class="input-group">
-                            <label>强度上限 (Potency Max)</label>
+                            <label>强度上限</label>
                             <input type="number" id="st-max-potency" onchange="updateCurrentStatus('maxPotency', parseInt(this.value))">
                         </div>
                         <div class="input-group">
-                            <label>层数上限 (Count Max)</label>
+                            <label>层数上限</label>
                             <input type="number" id="st-max-count" onchange="updateCurrentStatus('maxCount', parseInt(this.value))">
                         </div>
                     </div>
 
                     <div class="input-group full-width iu-mt-10">
-                        <label>描述文本</label>
-                        <textarea id="st-desc" class="iu-textarea-desc" rows="2" onchange="updateCurrentStatus('description', this.value)"></textarea>
+                        <div id="st-desc" class="iu-textarea-desc iu-mt-8"></div>
                     </div>
 
                     <!-- ★★★ 监工整改(09-14): Wiki 风格描述面板 —— 由下方事件积木实时组装成整句，
@@ -125,28 +125,28 @@
                          「伤害随强度或层数成长」「抗性覆盖」「护盾联动」「层数不额外获得」。
                          留空即表示不启用该字段。 -->
                     <div class="iu-section-sep">
-                        <h4 class="iu-section-title">扩展属性 (引擎已接线)</h4>
+                        <h4 class="iu-section-title">伤害与护盾</h4>
 
                         <label class="iu-check-label">
-                            <input type="checkbox" id="st-no-extra-gain" onchange="updateStatusExt('noExtraGain', this.checked)">
+                            <select id="st-no-extra-gain" onchange="updateStatusExt('noExtraGain', this.value==='true')"><option value="true" >是</option><option value="false">否</option></select>
                             已持有时层数不会额外获得 <span class="iu-faint">(咒杀【迅捷】/【破】)</span>
                         </label>
 
-                        <div class="iu-hint-tight">伤害随强度成长 (powerFromPotency) — 伤害 + floor(强度÷每N点)×倍率%, 上限封顶</div>
+                        <div class="iu-hint-tight">伤害随强度成长 — 伤害 + （强度除以每组点数后向下取整）×倍率%, 上限封顶</div>
                         <div class="input-row">
                             <div class="input-group"><label>每N点强度</label><input type="number" id="st-pfp-per" placeholder="1" onchange="updateStatusExt('powerFromPotency.per', this.value)"></div>
                             <div class="input-group"><label>倍率 (%)</label><input type="number" id="st-pfp-mult" placeholder="10" onchange="updateStatusExt('powerFromPotency.mult', this.value)"></div>
                             <div class="input-group"><label>上限 (%)</label><input type="number" id="st-pfp-cap" placeholder="100" onchange="updateStatusExt('powerFromPotency.cap', this.value)"></div>
                         </div>
 
-                        <div class="iu-hint-tight">伤害随层数成长 (powerFromCount) <span class="iu-faint">(泪锋: 层数×10%, 上限30%)</span></div>
+                        <div class="iu-hint-tight">伤害随层数成长 <span class="iu-faint">(泪锋: 层数×10%, 上限30%)</span></div>
                         <div class="input-row">
                             <div class="input-group"><label>每N点层数</label><input type="number" id="st-pfc-per" placeholder="1" onchange="updateStatusExt('powerFromCount.per', this.value)"></div>
                             <div class="input-group"><label>倍率 (%)</label><input type="number" id="st-pfc-mult" placeholder="10" onchange="updateStatusExt('powerFromCount.mult', this.value)"></div>
                             <div class="input-group"><label>上限 (%)</label><input type="number" id="st-pfc-cap" placeholder="30" onchange="updateStatusExt('powerFromCount.cap', this.value)"></div>
                         </div>
 
-                        <div class="iu-hint-tight">抗性覆盖 (resOverride) — 持有本状态时按此值计算对应物理抗性 <span class="iu-faint">(魔女: 全部0.5)</span></div>
+                        <div class="iu-hint-tight">抗性覆盖 — 持有本状态时按此值计算对应物理抗性 <span class="iu-faint">(魔女: 全部0.5)</span></div>
                         <div class="input-row">
                             <div class="input-group"><label>斩击</label><input type="number" step="0.1" id="st-res-slash" onchange="updateStatusExt('resOverride.slash', this.value)"></div>
                             <div class="input-group"><label>突刺</label><input type="number" step="0.1" id="st-res-pierce" onchange="updateStatusExt('resOverride.pierce', this.value)"></div>
@@ -162,7 +162,7 @@
                     </div>
 
                     <div class="iu-section-sep">
-                        <h4 class="iu-section-title">逻辑事件脚本 (Events) · 积木式</h4>
+                        <h4 class="iu-section-title">触发效果</h4>
                         <!-- ★ P7: 状态逻辑事件走与技能完全同构的积木编辑器（js/skill-blocks.js 的 status 通道） -->
                         <div id="status-blocks-host"></div>
                         <details>
@@ -177,31 +177,31 @@
             </section>
         </div>
     </div>
-    
-    <script src="js/icons.js?v=20260914d"></script>
+
+    <script src="js/icons.js?v=20261228wardrobe1"></script>
     <script>
         document.querySelectorAll('[data-icon]').forEach(el => {
             el.outerHTML = (window.ICONS && window.ICONS[el.dataset.icon]) || '';
         });
     </script>
-    <script src="js/constants.js?v=20260914d"></script>
-    <script src="js/status-meta.js?v=20261022a"></script>
-    <script src="js/core_logic.js?v=20261228rules4"></script>
-    <script src="js/units_honglu.js?v=20260914d"></script>
-    <script src="js/units_yukari.js?v=20260914d"></script>
-    <script src="js/units_donquixote.js?v=20261109a"></script>
+    <script src="js/constants.js?v=20261228wardrobe1"></script>
+    <script src="js/status-meta.js?v=20261228wardrobe1"></script>
+    <script src="js/core_logic.js?v=20261228wardrobe1"></script>
+    <script src="js/units_honglu.js?v=20261228wardrobe1"></script>
+    <script src="js/units_yukari.js?v=20261228wardrobe1"></script>
+    <script src="js/units_donquixote.js?v=20261228wardrobe1"></script>
     <!-- ★ P3: 官方 196 个人格基线（面板+技能壳；effects 为空，脚本→效果待 P9 取证） -->
-    <script src="js/units_official.js?v=20261018a"></script>
+    <script src="js/units_official.js?v=20261228wardrobe1"></script>
     <!-- ★ P4: 官方素材索引（立绘/技能图标/状态图标/技能框；路径由 manifest 生成，勿硬编码） -->
-    <script src="js/official-assets.js?v=20261018a"></script>
-    <script src="js/battle_system.js?v=20260914d"></script>
-    <script src="js/editor_system.js?v=20260914d"></script>
+    <script src="js/official-assets.js?v=20261228wardrobe1"></script>
+    <script src="js/battle_system.js?v=20261228wardrobe1"></script>
+    <script src="js/editor_system.js?v=20261228wardrobe1"></script>
     <!-- ★★★ skill-blocks.js: Wiki 风格句子组装（状态事件 → 整句）；本页无 #blocks-host →
          积木渲染自动早退，只提供 #status-wiki-desc 面板 ★★★ -->
-    <script src="js/skill-blocks.js?v=20260914d"></script>
+    <script src="js/skill-blocks.js?v=20261228wardrobe1"></script>
     <!-- ★★★ P8: 恐慌效果积木适配层（PANIC_FX ↔ 16 个合成动作 ↔ Wiki 句式）★★★ -->
-    <script src="js/panic-blocks.js?v=20261018a"></script>
-    <script src="js/main.js?v=20260914d"></script>
+    <script src="js/panic-blocks.js?v=20261228wardrobe1"></script>
+    <script src="js/main.js?v=20261228wardrobe1"></script>
 
     <script>
         // ===== 模板与四轴编辑器 =====
@@ -264,7 +264,7 @@
             const rt = window.normalizeStatusDef ? window.normalizeStatusDef(s, s.id) : null;
             if (!rt) return;
             const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-            const chk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+            const chk = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(!!v); };
             chk('st-dim-pot', rt.dims.potency.on);
             chk('st-dim-cnt', rt.dims.count.on);
             set('st-dim-pot-max', rt.dims.potency.on ? rt.dims.potency.max : '');
@@ -286,7 +286,7 @@
 
         // 兼容旧调用
         function updateStatusCategory(val) { applyStatusTemplate(val); }
-    
+
 window.getStatusSentence = function(st) {
     if (!st) return '';
     const cat = {effect:'持续效果',resource:'储备资源',marker:'标记条件',temporary:'临时修正'}[st.category] || st.category;
@@ -310,5 +310,6 @@ window.getStatusSentence = function(st) {
     return parts.join(' · ');
 };
 </script>
+    <script src="js/player-guide.js?v=20261228wardrobe1"></script>
 </body>
 </html>
