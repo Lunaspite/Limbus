@@ -735,8 +735,8 @@ window.startEditUnit = (idx) => {
         </div>
 
         <div class="input-row iu2-bg-222--pad-4px--br-4px--mb-5px">
-            <div class="input-group"><label>速度下限</label><input type="number" min="0" max="9999" step="1" value="${sMin}" onchange="updateUnitKV('speedMinBase', this.value)"></div>
-            <div class="input-group"><label>速度上限</label><input type="number" min="0" max="9999" step="1" value="${sMax}" onchange="updateUnitKV('speedMaxBase', this.value)"></div>
+            <div class="input-group"><label>速度下限</label><input type="number" min="1" max="9999" step="1" value="${sMin}" onchange="updateUnitKV('speedMinBase', this.value)"></div>
+            <div class="input-group"><label>速度上限</label><input type="number" min="1" max="9999" step="1" value="${sMax}" onchange="updateUnitKV('speedMaxBase', this.value)"></div>
         </div>
 
         <div class="input-group full-width"><label>混乱阈值</label>
@@ -2208,12 +2208,16 @@ window.removeEffect = (cIdx, eIdx) => {
     window.saveData(); editSkillDetail(editingSkillIndex);
 }
 
+function outfitLabel(item) {
+    const u = item.id && window.unitDatabase.find(x => x.officialId != null && String(x.officialId) === String(item.id));
+    return u?.displayName || u?.name || item.name;
+}
 function outfitControl(unit,side,index) {
     const pool=window.SD_LIBRARY || [];
     const selected=pool.findIndex(x=>x.src===unit._outfit);
     return `<label class="outfit-choice">时装<select aria-label="时装" ${window.isBattleRoundRunning?.()?'disabled':''}
       onfocus="fillOutfits(this)" onpointerdown="fillOutfits(this)" onchange="chooseOutfit('${side}',${index},this.value)">
-      <option value="-1">默认外观</option>${selected<0?'':'<option selected value="'+selected+'">'+pool[selected].name+'</option>'}</select></label>`;
+      <option value="-1">默认外观</option>${selected<0?'':'<option selected value="'+selected+'">'+outfitLabel(pool[selected])+'</option>'}</select></label>`;
 }
 window.fillOutfits = el => {
     if (el.dataset.ready) return;
@@ -2227,8 +2231,7 @@ window.fillOutfits = el => {
             groups[x.tag]=group;
             el.appendChild(group);
         }
-        const unit=window.unitDatabase.find(u=>String(u.officialId)===String(x.id));
-        groups[x.tag].appendChild(new window.Option(unit?.displayName||unit?.name||x.name,String(i)));
+        groups[x.tag].appendChild(new window.Option(outfitLabel(x),String(i)));
     });
     el.value=old; el.dataset.ready='1';
 };

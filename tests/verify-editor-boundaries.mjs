@@ -27,3 +27,10 @@ vm.runInContext(source.slice(source.indexOf('function cleanLabel('),source.index
 assert.equal(c.cleanLabel({value:'<>&"名字'.repeat(100)}),'名字'.repeat(30));
 assert.equal(c.cleanLabel({value:'   ',defaultValue:'原名'}),'原名');
 console.log('PASS: 110 rejected edits, 30 valid resizes, long and blank labels');
+vm.runInContext(source.slice(source.indexOf('function outfitLabel('),source.indexOf('window.fillOutfits =')),c);
+c.unitDatabase[0].officialId=10101;
+c.unitDatabase[0].displayName='自定义外观';
+c.SD_LIBRARY=[{id:'10101',name:'Base',src:'test.png'}];
+assert.match(c.outfitControl({_outfit:'test.png'},'ally',0),/selected value="0">自定义外观/);
+assert.equal(c.outfitLabel({name:'补充'}),'补充');
+assert.equal((source.match(/min="1" max="9999" step="1" value="\$\{sM(in|ax)\}"/g)||[]).length,2);
