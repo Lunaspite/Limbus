@@ -10,10 +10,10 @@
                        gloom: '#2FA8E0', pride: '#6A7BE8', envy: '#C04FE0' };
     // 罪孽图标（来源 art/sin_logo，已复制为 assets/sin/*.png）
     var SIN_ICONS  = {
-        wrath: 'assets/sin/wrath.png',       lust: 'assets/sin/lust.png',
-        sloth: 'assets/sin/sloth.png',       gluttony: 'assets/sin/gluttony.png',
-        gloom: 'assets/sin/gloom.png',       pride: 'assets/sin/pride.png',
-        envy: 'assets/sin/envy.png'
+        wrath: 'assets/official/core/sin_logo/暴怒logo.png',       lust: 'assets/official/core/sin_logo/色欲logo.png',
+        sloth: 'assets/official/core/sin_logo/怠惰logo.png',       gluttony: 'assets/official/core/sin_logo/暴食logo.png',
+        gloom: 'assets/official/core/sin_logo/忧郁logo.png',       pride: 'assets/official/core/sin_logo/傲慢logo.png',
+        envy: 'assets/official/core/sin_logo/嫉妒logo.png'
     };
 
     // ---- SD 小人索引（2026-11-08）：唯一来源 art/chibi（站姿 Q 版），键=officialId ----
@@ -227,15 +227,15 @@
     //   只把 [原图宽,原图高,包围盒x,y,宽,高] 写成 CSS 变量，缩放/定位由 CSS 算（响应式自适应框高）。
     //   自定义头像 unit.avatar 没有包围盒 → 退回 contain + 底部对齐，不猜。
     function stageFigureHtml(unit) {
-        var name = (unit && unit.name) ? unit.name : '';
+        var name = (unit && unit.name) ? (unit.displayName || unit.name) : '';
         // ★ 自定义小人（unit.chibi）优先于官方映射；unit.avatar 仍为最高优先级（用户手动挑图/上传）
-        var src = (unit && unit.avatar) || (unit && unit.chibi) || (window.officialSdOf ? window.officialSdOf(unit) : '');
+        var src = window.battleOutfit?.(unit) || (unit && unit.avatar) || (unit && unit.chibi) || (window.officialSdOf ? window.officialSdOf(unit) : '');
         var idx = (window.unitDatabase && unit) ? window.unitDatabase.findIndex(function (d) { return d.name === unit.name; }) : -1;
         var idxAttr = idx >= 0 ? ' data-unit-idx="' + idx + '"' : '';
-        var attr = ' class="stage-sd" title="' + name + '（点击换图）"' + idxAttr;
+        var attr = ' class="stage-sd" title="' + name + '（点击修改默认头像）"' + idxAttr;
         if (!src) return '<div' + attr + '><span class="stage-sd-absent">'
              + (name ? name.slice(0, 2) : '?') + '</span></div>';
-        var box = (!unit.avatar && unit.officialId !== undefined && unit.officialId !== null && window.OFFICIAL_CHIBI_BOX)
+        var box = (!window.battleOutfit?.(unit) && !unit.avatar && unit.officialId !== undefined && unit.officialId !== null && window.OFFICIAL_CHIBI_BOX)
             ? window.OFFICIAL_CHIBI_BOX[String(unit.officialId)] : null;
         var style = '';
         if (box && box.length === 6) {
@@ -250,7 +250,11 @@
         var box = document.getElementById(side === 'ally' ? 'stage-ally' : 'stage-enemy');
         if (!box) return;
         var team = (side === 'ally' ? window.allyTeam : window.enemyTeam) || [];
-        box.innerHTML = team.map(stageFigureHtml).join('');
+        const rows = [];
+        for (let i = 0; i < team.length; i += 3) {
+            rows.push('<div class="stage-row">' + team.slice(i, i + 3).map(stageFigureHtml).join('') + '</div>');
+        }
+        box.innerHTML = rows.join('');
     }
 
     window.renderBattleStage = function () {
@@ -292,7 +296,7 @@
 
     let drag = null;
     function figures(side) {
-        return document.getElementById('stage-' + side).children;
+        return document.getElementById('stage-' + side).querySelectorAll('.stage-sd');
     }
     function drawTargets() {
         const canvas = document.getElementById('target-lines');
@@ -337,7 +341,7 @@
             const el = e.target.closest('.stage-sd');
             if (!el || e.button !== 0 || !e.isPrimary) return;
             suppressClick = false;
-            const side = el.parentElement.id === 'stage-ally' ? 'ally' : 'enemy';
+            const side = el.closest('.stage-side').id === 'stage-ally' ? 'ally' : 'enemy';
             const index = Array.from(figures(side)).indexOf(el);
             drag = {side, unit:window[side+'Team'][index], id:e.pointerId, x:e.clientX, y:e.clientY, active:false};
         });

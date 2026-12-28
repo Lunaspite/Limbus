@@ -7,6 +7,7 @@
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/data-manager.css">
+    <link rel="stylesheet" href="css/player-guide.css">
     <link rel="stylesheet" href="css/page-utils.css">
     <link rel="stylesheet" href="css/js-utils.css">
 </head>
@@ -15,6 +16,7 @@
         <nav class="top-nav">
             <span class="nav-title nav-title-sep">LIMBUS SIM</span>
             <div class="nav-actions">
+                <a href="index.html#battle-rules" class="nav-btn" title="战斗规则配置">规则配置<i class="nav-go">›</i></a>
                 <a href="index.html" class="nav-btn" title="跳转到: 战斗模拟页面"><span data-icon="swords"></span>战斗<i class="nav-go">›</i></a>
                 <a href="editor.html" class="nav-btn" title="跳转到: 单位编辑器页面"><span data-icon="users"></span>单位<i class="nav-go">›</i></a>
                 <a href="status_editor.html" class="nav-btn" title="跳转到: 状态逻辑构建页面"><span data-icon="spark"></span>状态<i class="nav-go">›</i></a>
@@ -28,50 +30,43 @@
                 <div id="data-stats" class="iu-stats">正在读取...</div>
             </div>
 
-            <div class="dm-title exp">导出 (Export)</div>
-            <textarea id="export-area" class="io-area iu-mt-8" readonly onclick="this.select()"></textarea>
-            <button class="btn btn-primary iu-btn-block-mt10" onclick="generateExport()"><span data-icon="download"></span> 生成 JSON 并复制</button>
-
-            <div class="dm-title imp">导入 (Import)</div>
-            <textarea id="import-area" class="io-area iu-mt-8" placeholder="在此粘贴 JSON 数据..."></textarea>
-            
-            <div class="action-grid">
-                <button class="btn btn-secondary" onclick="importFromFile('merge')"><span data-icon="upload"></span> 从文件导入</button>
-                <button class="btn btn-secondary" onclick="importData('merge')"><span data-icon="download"></span> 合并导入</button>
-                <button class="btn btn-danger" onclick="importData('overwrite')"><span data-icon="warn"></span> 覆盖导入</button>
-            </div>
+            <div class="dm-title exp">备份单位与状态</div>
+            <button id="export-area" class="btn btn-primary iu-btn-block-mt10" onclick="generateExport()">下载备份</button>
+            <div class="dm-title imp">从文件恢复</div>
+            <label>导入方式<select id="import-mode"><option value="merge">合并，同一单位使用文件中的数据</option><option value="overwrite">覆盖现有数据</option></select></label>
+            <button class="btn btn-secondary iu-btn-block-mt10" onclick="importFromFile(document.getElementById('import-mode').value)">选择备份文件</button>
             <button class="btn iu-btn-danger-block" onclick="resetToDefault()"><span data-icon="refresh"></span> 恢复默认数据 (清除所有自定义)</button>
         </div>
     </div>
-    
-    <script src="js/icons.js?v=20260914d"></script>
+
+    <script src="js/icons.js?v=20261228wardrobe1"></script>
     <script>
         document.querySelectorAll('[data-icon]').forEach(el => {
             el.outerHTML = (window.ICONS && window.ICONS[el.dataset.icon]) || '';
         });
     </script>
-    <script src="js/constants.js?v=20260914d"></script>
-    <script src="js/status-meta.js?v=20261022a"></script>
-    <script src="js/core_logic.js?v=20260914d"></script>
-    <script src="js/units_honglu.js?v=20260914d"></script>
-    <script src="js/units_yukari.js?v=20260914d"></script>
-    <script src="js/units_donquixote.js?v=20261109a"></script>
+    <script src="js/constants.js?v=20261228wardrobe1"></script>
+    <script src="js/status-meta.js?v=20261228wardrobe1"></script>
+    <script src="js/core_logic.js?v=20261228wardrobe1"></script>
+    <script src="js/units_honglu.js?v=20261228wardrobe1"></script>
+    <script src="js/units_yukari.js?v=20261228wardrobe1"></script>
+    <script src="js/units_donquixote.js?v=20261228wardrobe1"></script>
     <!-- ★ P3: 官方 196 个人格基线（面板+技能壳；effects 为空，脚本→效果待 P9 取证） -->
-    <script src="js/units_official.js?v=20261018a"></script>
+    <script src="js/units_official.js?v=20261228wardrobe1"></script>
     <!-- ★ P4: 官方素材索引（立绘/技能图标/状态图标/技能框；路径由 manifest 生成，勿硬编码） -->
-    <script src="js/official-assets.js?v=20261018a"></script>
+    <script src="js/official-assets.js?v=20261228wardrobe1"></script>
     <!-- 引入 main.js 来处理 window.onload -->
-    <script src="js/main.js?v=20260914d"></script>
+    <script src="js/main.js?v=20261228wardrobe1"></script>
 
     <script>
         // 覆盖 main.js 的部分逻辑，或添加特定逻辑
         window.updateStats = function() {
             // 确保数据已加载
             if (!window.unitDatabase) window.loadData();
-            
+
             const uCount = window.unitDatabase ? window.unitDatabase.length : 0;
             const sCount = window.customStatusDatabase ? window.customStatusDatabase.length : 0;
-            
+
             const statsEl = document.getElementById('data-stats');
             if(statsEl) {
                 statsEl.innerHTML = `
@@ -90,8 +85,7 @@
                 panicTypes: window.customPanicDatabase || []
             };
             const json = JSON.stringify(data, null, 2);
-            const area = document.getElementById('export-area');
-            area.value = json;
+
             // 文件下载（不依赖 deprecated execCommand）
             const blob = new Blob([json], { type: 'application/json' });
             const a = document.createElement('a');
@@ -99,20 +93,17 @@
             a.download = 'limbussim_data_' + new Date().toISOString().slice(0,10) + '.json';
             a.click();
             URL.revokeObjectURL(a.href);
-            area.select();
-            alert("已下载 JSON 文件并复制到剪贴板。");
+
         }
 
-        window.importData = function(mode) {
-            const json = document.getElementById('import-area').value;
-            if (!json.trim()) { alert("请先粘贴数据或选择文件。"); return; }
+        window.importData = function(mode,json) {
             try {
                 const data = JSON.parse(json);
-                if (!data.units || !Array.isArray(data.units)) throw new Error("无效的数据格式: 缺少 units 数组");
+                if (!data.units || !Array.isArray(data.units)) throw new Error("这个文件没有单位列表");
                 // 基本校验: 每个单位必须有 name 和 skills
                 data.units.forEach((u, i) => {
-                    if (!u.name) throw new Error("单位[" + i + "] 缺少 name");
-                    if (!Array.isArray(u.skills)) throw new Error("单位[" + i + "] (" + (u.name||'?') + ") 缺少 skills 数组");
+                    if (!u.name) throw new Error("单位[" + i + "] 缺少单位名称");
+                    if (!Array.isArray(u.skills)) throw new Error("单位[" + i + "] (" + (u.name||'?') + ") 缺少技能列表");
                 });
 
                 if (mode === 'overwrite') {
@@ -140,8 +131,8 @@
                         });
                     }
                 }
-                
-                window.saveData(); 
+
+                window.saveData();
                 window.saveStatusData();
                 if (window.savePanicData) window.savePanicData();
                 window.updateStats();
@@ -159,14 +150,13 @@
                 const file = input.files[0]; if (!file) return;
                 const reader = new FileReader();
                 reader.onload = function() {
-                    document.getElementById('import-area').value = reader.result;
-                    window.importData(mode);
+                    window.importData(mode,reader.result);
                 };
                 reader.readAsText(file);
             };
             input.click();
         }
-        
+
         window.resetToDefault = function() {
             if(!confirm("确定要删除所有自定义数据，恢复默认单位吗？此操作不可撤销。")) return;
             if (window.resetUnitStorage) window.resetUnitStorage();
@@ -176,5 +166,6 @@
             location.reload();
         }
     </script>
+    <script src="js/player-guide.js?v=20261228wardrobe1"></script>
 </body>
 </html>

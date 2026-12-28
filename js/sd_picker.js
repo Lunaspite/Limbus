@@ -8,7 +8,7 @@
         return;
     }
 
-    var TAG_LABEL = { chibi: '战斗 SD', sd: '头像缩略', extra: '补充' };
+    var TAG_LABEL = { chibi: '战斗形象', sd: '头像缩略', extra: '补充' };
     var curIdx = -1;
     var curTag = 'chibi';
     var curKw = '';
@@ -72,8 +72,8 @@
         modal.innerHTML =
             '<div style="width:min(1080px,92vw);height:min(700px,86vh);background:#0d0d12;border:1px solid rgba(201,163,92,.28);display:flex;flex-direction:column">' +
                 '<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #23232b">' +
-                    '<span id="sd-title" style="color:#c9a35c;letter-spacing:.2em;font-size:.76rem">选一张 SD</span>' +
-                    '<input id="sd-kw" type="search" placeholder="搜名字或编号" style="max-width:240px;background:#0c0c0f;border:1px solid #3c3c44;color:#dcd8d0;padding:5px 9px;font-size:.78rem;outline:none">' +
+                    '<span id="sd-title" style="color:#c9a35c;letter-spacing:.2em;font-size:.76rem">选择外观</span>' +
+                    '<select id="sd-kw" aria-label="选择形象" style="max-width:160px"><option value="">全部形象</option></select>' +
                     '<span id="sd-tabs" style="display:flex;gap:6px"></span>' +
                     '<span style="flex:1"></span>' +
                     '<label style="background:none;border:1px solid #3c3c44;color:#c9c4b8;padding:4px 11px;cursor:pointer;font-size:.74rem">上传本地图<input id="sd-upload" type="file" accept="image/*" style="display:none"></label>' +
@@ -94,14 +94,19 @@
             b.dataset.tag = t;
             b.textContent = TAG_LABEL[t] + ' ' + n;
             b.onclick = function () {
-                curTag = t;
+                curTag = t; curKw=''; modal.querySelector('#sd-kw').value='';
                 [].forEach.call(tabs.children, function (c) { c.classList.toggle('on', c.dataset.tag === t); });
                 renderGrid();
             };
             tabs.appendChild(b);
         });
 
-        modal.querySelector('#sd-kw').oninput = function () { curKw = this.value.trim().toLowerCase(); renderGrid(); };
+        var select=modal.querySelector('#sd-kw');
+        window.SD_LIBRARY.forEach(x=>select.appendChild(new window.Option(x.name+' · '+TAG_LABEL[x.tag], x.tag+'|'+x.src)));
+        modal.querySelector('#sd-kw').onchange = function () { curKw = this.value;
+            if(curKw) curTag=curKw.split('|')[0];
+            [].forEach.call(tabs.children, c=>c.classList.toggle('on', c.dataset.tag===curTag));
+            renderGrid(); };
         modal.querySelector('#sd-close').onclick = close;
         // ★ 2026-11-09：上传本地图（压缩到 256px 高再存 base64）
         var up = modal.querySelector('#sd-upload');
@@ -128,7 +133,7 @@
         var pool = window.SD_LIBRARY.filter(function (x) {
             if (x.tag !== curTag) return false;
             if (!curKw) return true;
-            return (x.name || '').toLowerCase().indexOf(curKw) >= 0 || x.id.indexOf(curKw) >= 0;
+            return x.tag+'|'+x.src===curKw;
         });
         // 同名去重：同一个 id 只留一张
         var seen = {};
@@ -156,7 +161,7 @@
             close();
         };
         modal.querySelector('#sd-foot').textContent =
-            '共 ' + pool.length + ' 张' + (pool.length > 400 ? '（只显示前 400，用搜索缩小）' : '') +
+            '共 ' + pool.length + ' 张' + (pool.length > 400 ? '（只显示前 400，从下拉框选择更多）' : '') +
             (u ? '　当前单位：' + u.name : '');
     }
 

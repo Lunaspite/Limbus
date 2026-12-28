@@ -5,18 +5,79 @@
 
 const BattleConfig = { CRIT_MULT: 1.2, DMG_PER_STACK: 0.10, MODIFIER_CAP: 1.0, CLASH_WIN_SP: 10, KILL_SP: 10 };
 
+// 可选规则层：原有规则为完整预设；切换只改变结算策略，不改单位、技能、状态数据。
+const FULL_BATTLE_RULES = Object.freeze({
+    clash: true, hitMode: 'coins', order: 'randomSpeed', manualSpeed: false, multipleActions: false, outfits: true,
+    levelScaling: true, physicalResistance: true, affinityResistance: true,
+    thresholdStagger: true, moraleCoinBias: true, moraleSystem: true, criticalHits: true, multiTarget: true, affinityResources: true
+});
+const BATTLE_RULE_PRESETS = Object.freeze({
+    full: FULL_BATTLE_RULES,
+    sequential: Object.freeze({...FULL_BATTLE_RULES, clash: false, order: 'fixedSpeed'}),
+    classic: Object.freeze({...FULL_BATTLE_RULES, clash: false, hitMode: 'single',
+        order: 'fixedSpeed', levelScaling: false, affinityResistance: false,
+        thresholdStagger: false, moraleCoinBias: false, moraleSystem: false, affinityResources: false}),
+    team: Object.freeze({...FULL_BATTLE_RULES, clash: false, hitMode: 'single',
+        order: 'allyFirst', levelScaling: false, affinityResistance: false,
+        thresholdStagger: false, moraleCoinBias: false, moraleSystem: false, affinityResources: false})
+});
+let selectedBattleRules = FULL_BATTLE_RULES;
+let activeBattleRules = null;
+function battleRules() { return activeBattleRules || selectedBattleRules; }
+window.getBattleRules = () => ({...battleRules()});
+window.getBattleRulePresets = () => BATTLE_RULE_PRESETS; // 保留旧接口供兼容测试使用
+window.getDefaultBattleRules = () => ({...FULL_BATTLE_RULES});
+let playbackSpeed = 1;
+window.setBattlePlaybackSpeed = (value) => { if ([0,0.5,1,2,4].includes(value)) playbackSpeed = value; };
+window.isBattleRoundRunning = () => activeBattleRules !== null;
+window.setBattleRules = (input) => {
+    if (activeBattleRules) return false;
+    const next = {...FULL_BATTLE_RULES};
+    for (const key of Object.keys(next)) {
+        if (typeof next[key] === 'boolean' && typeof input?.[key] === 'boolean') next[key] = input[key];
+    }
+    if (['coins', 'fixed', 'single'].includes(input?.hitMode)) next.hitMode = input.hitMode;
+    if (['randomSpeed', 'fixedSpeed', 'allyFirst', 'enemyFirst'].includes(input?.order)) next.order = input.order;
+    // 单段无硬币模式没有碎币对抗；保留闪避、格挡、普通反击等防御路径。
+    if (next.hitMode === 'single') next.clash = false;
+    if (!next.moraleSystem || next.hitMode !== 'coins') next.moraleCoinBias = false;
+    selectedBattleRules = Object.freeze(next);
+    return true;
+};
+function coinMode() { return battleRules().hitMode; }
+function clashEnabled() { return battleRules().clash; }
+function coinBias(u) { return battleRules().moraleCoinBias ? (u.currentSp || 0) : 0; }
+function rollActionSpeed(u) {
+    if (battleRules().manualSpeed && Number.isInteger(u._manualSpeed) && u._manualSpeed >= 1 && u._manualSpeed <= 999) { u.currentSpeed = u._manualSpeed; return; }
+    if (battleRules().order === 'randomSpeed') return rollSpeed(u);
+    u.currentSpeed = Math.max(1, Math.round(((u.speedMin || 2) + (u.speedMax || 5)) / 2));
+}
+function sortBattleActions(actions) {
+    const order = battleRules().order;
+    if (order === 'allyFirst' || order === 'enemyFirst') {
+        const first = order === 'allyFirst' ? 'ally' : 'enemy';
+        return actions.sort((a,b) => Number(b.side === first) - Number(a.side === first));
+    }
+    return actions.sort((a,b) => b.unit.currentSpeed - a.unit.currentSpeed);
+}
+
 window.startCombat = async () => {
+    if (activeBattleRules) return;
+    activeBattleRules = selectedBattleRules;
     try {
-        clearLog();
+        if (window.refreshBattleRuleUI) window.refreshBattleRuleUI();
         const allyTeam = window.allyTeam || [];
         const enemyTeam = window.enemyTeam || [];
         if(allyTeam.length === 0 || enemyTeam.length === 0) { log("错误: 双方至少需要一个单位", 'warn'); return; }
+        if (window.beginBattleLogRound) window.beginBattleLogRound(); else clearLog();
+        if (window.resetCoinBar) window.resetCoinBar();
         
+        const previousGlobals = [...allyTeam, ...enemyTeam].some(u => u._combatStartDone) ? (window.battleGlobals || {}) : {};
         window.battleGlobals = { 
-            bloodfeast: 0,
-            totalAmmoConsumed: 0, // ★★★ 累计弹药消耗计数器 ★★★
-            allySinResources: { wrath: 0, lust: 0, sloth: 0, gluttony: 0, gloom: 0, pride: 0, envy: 0 },
-            enemySinResources: { wrath: 0, lust: 0, sloth: 0, gluttony: 0, gloom: 0, pride: 0, envy: 0 },
+            bloodfeast: previousGlobals.bloodfeast || 0,
+            totalAmmoConsumed: previousGlobals.totalAmmoConsumed || 0, // ★★★ 累计弹药消耗计数器 ★★★
+            allySinResources: { wrath: 0, lust: 0, sloth: 0, gluttony: 0, gloom: 0, pride: 0, envy: 0, ...(previousGlobals.allySinResources || {}) },
+            enemySinResources: { wrath: 0, lust: 0, sloth: 0, gluttony: 0, gloom: 0, pride: 0, envy: 0, ...(previousGlobals.enemySinResources || {}) },
             sinResources: null, // legacy compat via getter below
             forEachAlly: function(fn) { (window.allyTeam||[]).forEach(u => { if(isAlive(u)) fn(u); }); },
             forEachEnemy: function(fn) { (window.enemyTeam||[]).forEach(u => { if(isAlive(u)) fn(u); }); },
@@ -49,33 +110,42 @@ window.startCombat = async () => {
         allyTeam.forEach(u => { if (!u._combatStartDone) { u._combatStartDone = true; triggerAllEvents('combat_start', u, null); } });
         enemyTeam.forEach(u => { if (!u._combatStartDone) { u._combatStartDone = true; triggerAllEvents('combat_start', u, null); } });
 
+        // Generic aura convention: once per round, before turn-start events, living sources only.
+        allUnits.filter(isAlive).forEach(u => triggerAllEvents('aura', u, null));
         allyTeam.forEach(u => processTurnStart(u, null));
         enemyTeam.forEach(u => processTurnStart(u, null));
 
         allUnits.forEach(u => window.calculateStats(u));
-        allUnits.forEach(u => rollSpeed(u));
+        allUnits.forEach(u => rollActionSpeed(u));
         if(window.updateBattleUI) window.updateBattleUI();
 
         const activeAllies = allyTeam.filter(u => !checkStaggerSkip(u) && isAlive(u));
         const activeEnemies = enemyTeam.filter(u => !checkStaggerSkip(u) && isAlive(u));
         
         if (activeAllies.length === 0 && activeEnemies.length === 0) { processTurnEndAll(); return; }
-        if (activeAllies.length === 0 || activeEnemies.length === 0) { processTurnEndAll(); return; }
 
         // 获取所有单位行动
         const unitActions = [];
-        for (const u of activeAllies) {
-            const skill = getTeamSkill(u);
-            if (skill) unitActions.push({ unit: u, skill: skill, side: 'ally' });
+        const multi = battleRules().multipleActions;
+        const roundModifiers = new Map(allUnits.map(u=>[u,{...(u.tempModifiers||{})}]));
+        for (const [side, team] of [['ally', activeAllies], ['enemy', activeEnemies]]) {
+            for (const u of team) {
+                const count = multi ? window.getUnitActionSlotCount(u) : 1;
+                for (let slot = 0; slot < count; slot++) {
+                    const config = slot === 0 ? { skill: u._selectedSkill, target: u._selectedTarget, targetSlot: u._selectedTargetSlot }
+                        : (u._actionSlots?.[slot - 1] || {});
+                    const skill = getTeamSkill(u, config.skill ?? null);
+                    if (!skill) continue;
+                    unitActions.push({ unit:u, skill: multi ? JSON.parse(JSON.stringify(skill)) : skill, side, slot,
+                        target: config.target ?? null, targetSlot: multi ? config.targetSlot ?? null : null,
+                        cancelled:false, finished:false });
+                }
+            }
         }
-        for (const u of activeEnemies) {
-            const skill = getTeamSkill(u);
-            if (skill) unitActions.push({ unit: u, skill: skill, side: 'enemy' });
-        }
-        
+        const actionTarget = (a, foes) => getUnitTarget(a.unit, foes, a.target);
         if (unitActions.length === 0) { log("无可用技能", 'warn'); processTurnEndAll(); return; }
         
-        unitActions.sort((a,b) => b.unit.currentSpeed - a.unit.currentSpeed);
+        sortBattleActions(unitActions);
         
         // ★★★ 监工修复(09-14·用户实测): 拼点去重 ★★★
         //   症状: 默尔索与罗佳双方都用攻击技能且互为指定目标时, 一回合内**拼点了两次**
@@ -90,7 +160,7 @@ window.startCombat = async () => {
         //   `_currentSkill` 残留，而对手的可拼点反击是按"对手技能"去配对的 ⇒ 会把一份
         //   本回合根本不存在的技能拖进拼点。这里在源头清空: 只有真正结算到技能的行动
         //   才重新写入 `_currentSkill`(见下方 line ~188)，因此"没出手的单位"本回合没有技能可被配对。
-        unitActions.forEach((a) => { a.unit._currentSkill = null; a.unit._turnDefenseSkill = null; });
+        allUnits.forEach((u) => { u._currentSkill = null; u._turnDefenseSkill = null; u._declaredSkill = null; u._incomingSlotSkill = null; });
         // ★★★ 轮 93: 「本回合声明使用的技能」——取消判定的**时序**修复 ★★★
         //   轮 76 的 `_cancelledThisTurn` 守卫只在"被取消者**自己行动时**"才置位，
         //   于是存在竞态: A 先行动时去配对手 B 的技能，B 尚未行动 ⇒ 标记还是 false
@@ -102,38 +172,21 @@ window.startCombat = async () => {
         //   修法: 循环前置记下"本回合声明的技能"，配对时**同时**判 `_cancelledThisTurn`
         //   与该技能自身的 `cancelCondition`（决定论、无副作用），二者任一命中即视为"无技能可配对"。
         //   —— 这同时覆盖"取消者尚未行动"与"取消者已行动"两种情况，不需要预扫描。
-        unitActions.forEach((a) => { a.unit._declaredSkill = a.skill || null; });
-        const defSkillOf = (u) => {
-            if (!u || u._cancelledThisTurn) return null;
-            const ds = u._declaredSkill;
-            if (ds && ds.cancelCondition && window.checkCondition(ds.cancelCondition, 0, 0, u, null)) return null;
-            return getTeamSkill(u);
+        unitActions.forEach(a => { if (a.slot === 0) a.unit._declaredSkill = a.skill; });
+        const canRespond = (a) => a && !a.cancelled && !a.unit.isStaggered && isAlive(a.unit) &&
+            !_clashResolved.has(a) &&
+            !(a.skill.cancelCondition && window.checkCondition(a.skill.cancelCondition, 0, 0, a.unit, null));
+        const chooseResponse = (target, source, sourceTeam) => {
+            const candidates = unitActions.filter(a => a.unit === target && canRespond(a) &&
+                (!multi || !a.finished || ['guard','evade','counter'].includes(a.skill.type)) &&
+                (!multi || !Number.isInteger(source.targetSlot) || a.slot === source.targetSlot));
+            const mutual = a => (a.target == null ? actionTarget(a, sourceTeam) === source.unit : sourceTeam[a.target] === source.unit) &&
+                (!multi || !Number.isInteger(a.targetSlot) || a.targetSlot === source.slot);
+            return candidates.find(mutual) || candidates[0] || null;
         };
-        for (const action of unitActions) {
-            if (!isAlive(action.unit) || action.unit.isStaggered) continue;
-            
-            const enemySide = action.side === 'ally' ? activeEnemies : activeAllies;
-            const attackerSideTeam = action.side === 'ally' ? window.allyTeam : window.enemyTeam;
-            const targetSideTeam = action.side === 'ally' ? window.enemyTeam : window.allyTeam;
-            let primaryTarget = getUnitTarget(action.unit, targetSideTeam);
-            if (!primaryTarget) break;
-
-            // ★★★ [无差别攻击]: 条件满足时目标不分敌我 (魔女化90层) ★★★
-            if (action.skill.indiscriminateCondition &&
-                window.checkCondition(action.skill.indiscriminateCondition, 0, 0, action.unit, primaryTarget)) {
-                const pool = [...(window.allyTeam || []), ...(window.enemyTeam || [])].filter(u => isAlive(u) && !u.isStaggered);
-                if (pool.length > 0) {
-                    const pick = pool[Math.floor(Math.random() * pool.length)];
-                    log(`[无差别攻击] ${action.unit.name} 的攻击目标被随机化 → ${pick.name}`, 'warn');
-                    primaryTarget = pick;
-                }
-            }
-
-            log(`◆ <strong class="iu2-c-fff">${action.unit.name}</strong> [${action.skill.name}] → ${primaryTarget.name}`, action.side==='ally'?'ally':'enemy');
-            
-            // ★★★ 攻击前再次确认目标存活 ★★★
-            if (!isAlive(primaryTarget)) continue;
-            
+        const prepareAction = (action, primaryTarget) => {
+            if (action.prepared) return !action.cancelled;
+            if (multi) action.unit.tempModifiers = {...(roundModifiers.get(action.unit)||{})};
             // ★★★ 重置每技能计数器 + 最终攻击容量附加 ★★★
             action.unit._coinBarCoins = [];   // 硬币条可视化: 本次行动的硬币记录
             action.unit._perSkillCounters = {};
@@ -152,8 +205,8 @@ window.startCombat = async () => {
                     if (alt) {
                         if (!action.unit._perTurnCounters) action.unit._perTurnCounters = {};
                         action.unit._perTurnCounters[cntKey] = used + 1;
-                        log(`${action.unit.name}: ${action.skill.name} → ${altName}`, 'info');
-                        action.skill = alt;
+                        log(`${action.unit.displayName||action.unit.name}: ${action.skill.displayName||action.skill.name} → ${altName}`, 'info');
+                        action.skill = multi ? JSON.parse(JSON.stringify(alt)) : alt;
                     }
                 }
             }
@@ -165,15 +218,15 @@ window.startCombat = async () => {
             //       让"已取消"的技能赢了 2 次拼点并打出 12 伤害 + 震颤引爆(合计 ≈122 HP)。
             //     规则: 「取消使用」= 本回合不参与任何拼点, 也就不能作为反击的对手技能。
             if (action.skill.cancelCondition && window.checkCondition(action.skill.cancelCondition,0,0,action.unit,primaryTarget)) {
-                log(`${action.unit.name}: ${action.skill.name} 取消`, 'warn');
+                log(`${action.unit.displayName||action.unit.name}: ${action.skill.displayName||action.skill.name} 取消`, 'warn');
                 if (action.unit._currentSkill === action.skill) action.unit._currentSkill = null;
                 // ★ 必须**无条件**清空: 取消意味着"本回合不出手"。若只在自己相等时清,
                 //   上回合残留的 `_currentSkill`(如预热回合的快刀乱麻)仍会被对手的可拼点反击拿去拼点
                 //   —— 实测那样仍会对目标打出 48 伤害, 属"取消不彻底"。
                 action.unit._currentSkill = null;
-                action.unit._cancelledThisTurn = true;   // ★ 轮 76: 声明表层面也摘除(见 getTeamSkill 配对处)
+                if (!multi) action.unit._cancelledThisTurn = true;   // ★ 轮 76: 声明表层面也摘除(见 getTeamSkill 配对处)
                 action.cancelled = true;
-                continue;
+                return false;
             }
             // ★★★ 加算/减算 技能组切换 ★★★
             //   Wiki《罗佳 脑洞公司E.G.O::泪锋之剑》人格相关信息第 2 条原文:
@@ -193,7 +246,7 @@ window.startCombat = async () => {
                     : (action.unit.type !== 'ABNO' && action.unit.currentSp >= 0);
                 const modeSkills = action.unit.skills.filter(s => s._spModeGroup === action.skill._spModeGroup);
                 const target = modeSkills.find(s => s._spMode === (spOK ? 'blessing' : 'despair'));
-                if (target && target !== action.skill) action.skill = target;
+                if (target && target !== action.skill) action.skill = multi ? JSON.parse(JSON.stringify(target)) : target;
             }
             // ★★★ 首次使用守备技能标记 ★★★
             if ((action.skill.type === 'guard' || action.skill.type === 'counter') && !action.unit._firstGuardUsed) {
@@ -222,11 +275,41 @@ window.startCombat = async () => {
                 window.consumeSinCost(action.skill, sinPool);
             }
             
+            action.prepared = true;
+            return true;
+        };
+        for (const action of unitActions) {
+            if (!isAlive(action.unit) || action.unit.isStaggered) continue;
+            if (multi && _clashResolved.has(action)) continue;
+            
+            const enemySide = action.side === 'ally' ? activeEnemies : activeAllies;
+            const attackerSideTeam = action.side === 'ally' ? window.allyTeam : window.enemyTeam;
+            const targetSideTeam = action.side === 'ally' ? window.enemyTeam : window.allyTeam;
+            let primaryTarget = actionTarget(action, targetSideTeam);
+            if (!primaryTarget) continue;
+
+            // ★★★ [无差别攻击]: 条件满足时目标不分敌我 (魔女化90层) ★★★
+            if (action.skill.indiscriminateCondition &&
+                window.checkCondition(action.skill.indiscriminateCondition, 0, 0, action.unit, primaryTarget)) {
+                const pool = [...(window.allyTeam || []), ...(window.enemyTeam || [])].filter(u => isAlive(u) && !u.isStaggered);
+                if (pool.length > 0) {
+                    const pick = pool[Math.floor(Math.random() * pool.length)];
+                    log(`[无差别攻击] ${action.unit.displayName||action.unit.name} 的攻击目标被随机化 → ${pick.name}`, 'warn');
+                    primaryTarget = pick;
+                }
+            }
+
+            log(`◆ <strong class="iu2-c-fff">${action.unit.displayName||action.unit.name}</strong>${multi ? " [槽"+(action.slot+1)+"]" : ""} [${action.skill.displayName||action.skill.name}] → ${primaryTarget.displayName||primaryTarget.name}`, action.side==='ally'?'ally':'enemy');
+            
+            // ★★★ 攻击前再次确认目标存活 ★★★
+            if (!isAlive(primaryTarget)) continue;
+            
+            if (!prepareAction(action, primaryTarget)) continue;
             // ★★★ 拼点去重(见循环上方 _clashResolved 注释): 本单位的技能已在本回合的
             //   那次拼点里裁决过 → 不再重复进入拼点/伤害阶段。
             //   "使用时"类效果上面已经结算过, 因此不会漏掉 Wiki 的 on_use 语义。★★★
-            if (_clashResolved.has(action.unit)) {
-                log(`${action.unit.name} 本回合的技能已在拼点中结算, 不重复攻击`, 'info');
+            if (_clashResolved.has(action)) {
+                log(`${action.unit.displayName||action.unit.name} 本回合的技能已在拼点中结算, 不重复攻击`, 'info');
                 if(window.updateBattleUI) window.updateBattleUI();
                 continue;
             }
@@ -238,15 +321,12 @@ window.startCombat = async () => {
             //   ★ 轮 93 修复: 该守卫存在**时序竞态** —— 只有"被取消者**已经行动**"才会置位标记,
             //     先手一方配对时读到的仍是 false。改为统一走 `defSkillOf`（见循环前置块）:
             //     同时判 `_cancelledThisTurn` 与该单位本回合**声明技能**的 `cancelCondition`。
-            const defSkill = defSkillOf(primaryTarget);
-
-            // ★★★ 指认拼点判定 (LC 集中遭遇战规则) ★★★
-            // 仅当双方互相指认 (目标的技能也指向攻击者) 时才发生拼点, 否则为单方面攻击
-            const attackerIdx = attackerSideTeam.indexOf(action.unit);
-            const tSel = primaryTarget._selectedTarget;
-            const mutual = (tSel === undefined || tSel === null)
-                ? (getUnitTarget(primaryTarget, attackerSideTeam) === action.unit)
-                : (attackerSideTeam[tSel] === action.unit);
+            const response = chooseResponse(primaryTarget, action, attackerSideTeam);
+            let defSkill = response?.skill || null;
+            const mutual = !!response && (response.target == null
+                ? actionTarget(response, attackerSideTeam) === action.unit
+                : attackerSideTeam[response.target] === action.unit)
+                && (!multi || response.targetSlot == null || response.targetSlot === action.slot);
 
             // ★★★ 只认技能**类型**: 只有攻击技能 / E.G.O 技能会主动发起拼点。
             //     原写法把 subtype === 'enhanced' 也算作主动方, 导致「强化防御 / 强化反击」
@@ -257,20 +337,26 @@ window.startCombat = async () => {
             const isClashableDef = defSkill && (defSkill.type === 'guard' || defSkill.type === 'counter') && defSkill.subtype === 'enhanced';
             const isDefAtk = defSkill && (['attack','ego'].includes(defSkill.type) || ['enhanced','awakening','corrosion'].includes(defSkill.subtype));
 
-            if (isAtk && mutual && (isDefAtk || isClashableDef) && !primaryTarget.isStaggered) {
+            if (multi) { action.unit._incomingSlotSkill = action.skill; primaryTarget._incomingSlotSkill = defSkill; }
+            const mayClash = clashEnabled() && isAtk && mutual && (isDefAtk || isClashableDef) && !primaryTarget.isStaggered;
+            // Multi-slot clashes prepare BOTH independent actions once before rolling.
+            const responseReady = !mayClash || !multi || prepareAction(response, action.unit);
+            if (mayClash && responseReady && isAlive(action.unit) && isAlive(primaryTarget) && !primaryTarget.isStaggered) {
+                defSkill = response.skill;
                 await resolveClash(action.skill, action.unit, defSkill, primaryTarget);
                 // ★★★ 拼点去重: 双方本回合的技能都已在这次拼点里裁决 → 标记, 后续行动不再重复裁决 ★★★
-                _clashResolved.add(action.unit);
-                _clashResolved.add(primaryTarget);
+                _clashResolved.add(action);
+                _clashResolved.add(response);
             } else {
                 // ★★★ 单方面攻击触发器 ★★★
                 triggerAllEvents('on_one_sided', action.unit, primaryTarget);
                 processSkillEffects(action.skill, 'on_one_sided', action.unit, primaryTarget);
                 // ★★★ 恐慌·暗算的"单方面攻击"标记改由 resolveOneSided / resolveAttackVsEvade
                 //     按**结算路径**推导 (N06-2 复查修复, 任务#11) —— 此处不再置位。★★★
-                await resolveInteraction(action.skill, action.unit, defSkill || {type:'none'}, primaryTarget);
+                await resolveInteraction(action.skill, action.unit, (responseReady && defSkill) || {type:'none'}, primaryTarget);
             }
             
+            action.finished = true;
             if(window.updateBattleUI) window.updateBattleUI();
             action.unit._chaosImmune = false; // ★★★ 清除混乱免疫 ★★★
 
@@ -284,7 +370,7 @@ window.startCombat = async () => {
             //     · 次要目标自动选择顺序: 同一目标/部位其余行动槽 → 被指向技能数少 → 站位与速度从低到高
             //       (本引擎每单位 1 槽、每槽 1 技能 → 实际等价于"速度从低到高, 同速按站位")
             //   ⚠ 次要目标是**独立的一次结算**(各自重新掷硬币), 不是"同一伤害打给多个人"。
-            const _capacity = attackCapacityOf(action.unit, action.skill);
+            const _capacity = battleRules().multiTarget ? attackCapacityOf(action.unit, action.skill) : 1;
             if (isAtk && _capacity > 1) {
                 const _foeTeam = (action.side === 'ally') ? (window.enemyTeam || []) : (window.allyTeam || []);
                 const _secondaries = _foeTeam
@@ -298,10 +384,11 @@ window.startCombat = async () => {
                     .map((x) => x.e);
                 for (const sec of _secondaries) {
                     if (!isAlive(sec)) continue;
-                    log(`[群体技能] ${action.unit.name} [${action.skill.name}] → 次要目标 ${sec.name}`, 'info');
-                    const secSkill = getTeamSkill(sec);
+                    log(`[群体技能] ${action.unit.displayName||action.unit.name} [${action.skill.displayName||action.skill.name}] → 次要目标 ${sec.name}`, 'info');
+                    const secSkill = chooseResponse(sec, action, attackerSideTeam)?.skill;
                     // 只有次要目标用**守备技能**时才让它"应对"这次群体攻击; 攻击技能不参与拼点。
                     const secCanRespond = secSkill && ['guard', 'counter', 'evade'].includes(secSkill.type);
+                    if (multi) sec._incomingSlotSkill = secSkill || null;
                     await resolveInteraction(action.skill, action.unit, secCanRespond ? secSkill : { type: 'none' }, sec);
                     if (window.updateBattleUI) window.updateBattleUI();
                 }
@@ -322,11 +409,13 @@ window.startCombat = async () => {
                     }
                 }
             }
+            if (multi) { action.unit.tempModifiers = {...(roundModifiers.get(action.unit)||{})}; if (response && _clashResolved.has(response)) response.unit.tempModifiers = {...(roundModifiers.get(response.unit)||{})}; }
         }
 
         processTurnEndAll();
 
     } catch (err) { console.error(err); log(`回合流程异常：${err.message}`, 'warn'); }
+    finally { activeBattleRules = null; if (window.refreshBattleRuleUI) window.refreshBattleRuleUI(); if (window.renderTeamPanels) window.renderTeamPanels(); }
 };
 
 
@@ -345,8 +434,8 @@ window.clashPanelStart = function(u1, s1, u2, s2) {
     const panel = document.getElementById('clash-panel'); if (!panel) return;
     panel.style.display = 'block';
     const an = document.getElementById('clash-atk-name'), dn = document.getElementById('clash-def-name');
-    if (an) { an.textContent = `[${sideLabelOf(u1)}] ${u1.name}`; an.style.color = u1.side === 'enemy' ? 'var(--enemy)' : 'var(--ally)'; }
-    if (dn) { dn.textContent = `[${sideLabelOf(u2)}] ${u2.name}`; dn.style.color = u2.side === 'enemy' ? 'var(--enemy)' : 'var(--ally)'; }
+    if (an) { an.textContent = `[${sideLabelOf(u1)}] ${u1.displayName||u1.name}`; an.style.color = u1.side === 'enemy' ? 'var(--enemy)' : 'var(--ally)'; }
+    if (dn) { dn.textContent = `[${sideLabelOf(u2)}] ${u2.displayName||u2.name}`; dn.style.color = u2.side === 'enemy' ? 'var(--enemy)' : 'var(--ally)'; }
     const as = document.getElementById('clash-atk-skill'), ds = document.getElementById('clash-def-skill');
     const aIsDef = s1 && ['guard','counter'].includes(s1.type);
     const aLvlTxt = aIsDef ? `防${u1.defenseLevel || 0}` : `攻${u1.offenseLevel || 0}`;
@@ -355,8 +444,8 @@ window.clashPanelStart = function(u1, s1, u2, s2) {
     // ★★★ 修正(2026-09-15): 减算硬币原先一律显示 "+" —— 与 Wiki「变动值-4」不符, 玩家会误以为写成了加算 ★★★
     //   coinSignOf: 技能硬币是否为减算 (取首枚硬币的 coinType, 缺省为加算)
     const s1sign = coinSignOf(s1), s2sign = coinSignOf(s2);
-    if (as) as.textContent = `${s1.name} · 基础${s1.basePower}${s1sign}硬币${s1.coinPower}×${s1.coinCount}${s1sign === '-' ? ' (减算)' : ''} · ${aLvlTxt}`;
-    if (ds) ds.textContent = `${s2.coinCount}×硬币${s2.coinPower}${s2sign}基础${s2.basePower}${s2sign === '-' ? ' (减算)' : ''} · ${dLvlTxt} · ${s2.name}`;
+    if (as) as.textContent = `${s1.displayName||s1.name} · 基础${s1.basePower}${s1sign}硬币${s1.coinPower}×${s1.coinCount}${s1sign === '-' ? ' (减算)' : ''} · ${aLvlTxt}`;
+    if (ds) ds.textContent = `${s2.coinCount}×硬币${s2.coinPower}${s2sign}基础${s2.basePower}${s2sign === '-' ? ' (减算)' : ''} · ${dLvlTxt} · ${s2.displayName||s2.name}`;
     const box = document.getElementById('clash-rounds'); if (box) { box.innerHTML = ''; }
     const res = document.getElementById('clash-result'); if (res) { res.className = 'clash-result'; res.textContent = ''; }
     window._clashCoins = { c1: s1.coinCount, c2: s2.coinCount, n1: s1.coinCount, n2: s2.coinCount };
@@ -394,7 +483,7 @@ window.clashPanelHide = function() {
 };
 
 async function resolveClash(s1, u1, s2, u2) {
-    log(`[Clash] 拼点: ${s1.name} vs ${s2.name}`, 'warn');
+    log(`[Clash] 拼点: ${s1.displayName||s1.name} vs ${s2.displayName||s2.name}`, 'warn');
     // ★★★ #21 词表补齐 T-02: on_clash_start「拼点开始时」★★★
     //   整个拼点一次 (非每轮硬币), 双方各自派发。库表依据: 瓦吉特之眼【先锋】
     //   「拼点开始时，首次拼点目标所有硬币朝向正面的概率减半」。
@@ -454,17 +543,17 @@ async function resolveClash(s1, u1, s2, u2) {
             // ★★★ 原著: 不可摧毁硬币不被普通硬币摧毁, 但会被[截除硬币]摧毁 ★★★
             const oppSevered = coinIsSevered(s1, idx1);
             if (checkIndestructible(s2, idx2, u2) && !oppSevered) {
-                log(`${msg} -> ${tag1}·${u1.name} 胜 (U2硬币[不可摧毁]→碎币, 威力固定为1; 伤害阶段仍会打出)`, 'ally');
+                log(`${msg} -> ${tag1}·${u1.displayName||u1.name} 胜 (U2硬币[不可摧毁]→碎币, 威力固定为1; 伤害阶段仍会打出)`, 'ally');
                 markCoinLost(s2, idx2);   // 碎币: 伤害阶段威力固定为1
                 c2--;                     // 拼点口径: 该硬币已被"拼掉", 拼点继续推进
                 window.clashPanelCoinLoss('u2');
             } else if (coinIsSevered(s2, idx2)) {
-                log(`${msg} -> ${tag1}·${u1.name} 胜 (U2[截除硬币]→碎币, 威力固定为1)`, 'ally');
+                log(`${msg} -> ${tag1}·${u1.displayName||u1.name} 胜 (U2[截除硬币]→碎币, 威力固定为1)`, 'ally');
                 markCoinLost(s2, idx2);
                 c2--;
                 window.clashPanelCoinLoss('u2');
             } else {
-                log(`${msg} -> ${tag1}·${u1.name} 胜 (U2硬币#${idx2+1}被摧毁${oppSevered?' [截除]':''})`, 'ally');
+                log(`${msg} -> ${tag1}·${u1.displayName||u1.name} 胜 (U2硬币#${idx2+1}被摧毁${oppSevered?' [截除]':''})`, 'ally');
                 c2--;
                 window.clashPanelCoinLoss('u2');
             }
@@ -474,17 +563,17 @@ async function resolveClash(s1, u1, s2, u2) {
             window.clashPanelRound(clashCnt, r1.val, r2.val, 'u2');
             const oppSevered2 = coinIsSevered(s2, idx2);
             if (checkIndestructible(s1, idx1, u1) && !oppSevered2) {
-                log(`${msg} -> ${tag2}·${u2.name} 胜 (U1硬币[不可摧毁]→碎币, 威力固定为1; 伤害阶段仍会打出)`, 'enemy');
+                log(`${msg} -> ${tag2}·${u2.displayName||u2.name} 胜 (U1硬币[不可摧毁]→碎币, 威力固定为1; 伤害阶段仍会打出)`, 'enemy');
                 markCoinLost(s1, idx1);
                 c1--;
                 window.clashPanelCoinLoss('u1');
             } else if (coinIsSevered(s1, idx1)) {
-                log(`${msg} -> ${tag2}·${u2.name} 胜 (U1[截除硬币]→碎币, 威力固定为1)`, 'enemy');
+                log(`${msg} -> ${tag2}·${u2.displayName||u2.name} 胜 (U1[截除硬币]→碎币, 威力固定为1)`, 'enemy');
                 markCoinLost(s1, idx1);
                 c1--;
                 window.clashPanelCoinLoss('u1');
             } else {
-                log(`${msg} -> ${tag2}·${u2.name} 胜 (U1硬币#${idx1+1}被摧毁${oppSevered2?' [截除]':''})`, 'enemy');
+                log(`${msg} -> ${tag2}·${u2.displayName||u2.name} 胜 (U1硬币#${idx1+1}被摧毁${oppSevered2?' [截除]':''})`, 'enemy');
                 c1--;
                 window.clashPanelCoinLoss('u1');
             }
@@ -492,6 +581,11 @@ async function resolveClash(s1, u1, s2, u2) {
             // ★★★ 原著: 平局不摧毁硬币、不改变理智, 拼点次数+1 ★★★
             log(`${msg} -> 平局 (不摧毁硬币)`, 'warn');
             window.clashPanelRound(clashCnt, r1.val, r2.val, 'tie');
+            if (coinMode() === 'fixed' && !window.getStatusVal(u1, 'paralyze') && !window.getStatusVal(u2, 'paralyze')) {
+                log('固定判定平局：结束本次对抗，双方无伤害', 'warn');
+                window.clashPanelEnd('◆ 固定判定平局 ◆');
+                return;
+            }
         }
 
         // ★★★ 碎币模型 (作者确认定案) ★★★
@@ -539,6 +633,7 @@ async function resolveClash(s1, u1, s2, u2) {
         else if (c2 > 0 && c1 === 0) winner = u2;
         else if (c1 > 0 && c2 > 0) { log("拼点达99次上限, 双方无胜负之分", 'warn'); window.clashPanelEnd('◆ 拼点达次数上限 · 无胜负 ◆'); return; }
     }
+    if (!winner) { log('双方力竭，拼点无胜负', 'warn'); window.clashPanelEnd('◆ 无胜负 ◆'); return; }
     window.clashPanelEnd(`◆ ${sideLabelOf(winner)}·${winner.name} 拼点胜利 ◆`);
 
     // ★★★ 修复死触发器: 《TRIGGERS》里登记了 on_clash_lose("拼点失败"), 但引擎从不 fire,
@@ -587,11 +682,11 @@ async function resolveClash(s1, u1, s2, u2) {
     if (winner === u1) {
         handleClashWin(u1, u2, clashCnt);
         if (isDef(s1) && s1.type === 'guard') {
-            log(`${u1.name} [强化防御] 拼点胜利! 对方攻击被完全化解`, 'ally');
+            log(`${u1.displayName||u1.name} [强化防御] 拼点胜利! 对方攻击被完全化解`, 'ally');
             // 原著: 依据最终拼点威力使目标混乱阈值前移
             const shift = Math.max(1, Math.round(lastR1 * 0.5));
             u2.thresholdShift = (u2.thresholdShift || 0) + shift;
-            log(`[混乱阈值前移] ${u2.name} +${shift}`, 'warn');
+            log(`[混乱阈值前移] ${u2.displayName||u2.name} +${shift}`, 'warn');
             checkStaggerThresholds(u2);
             c2 = 0; // 对方剩余硬币全部作废
         } else if(s1.type === 'attack' || s1.type === 'ego') {
@@ -599,7 +694,7 @@ async function resolveClash(s1, u1, s2, u2) {
             await resolveOneSided(s1, u1, u2, getEffectiveCoins(s1, c1), clashCnt);
         }
         if (isDef(s1) && s1.type === 'counter') {
-            log(`${u1.name} [强化反击] 回击!`, 'warn');
+            log(`${u1.displayName||u1.name} [强化反击] 回击!`, 'warn');
             await resolveOneSided(s1, u1, u2, getEffectiveCoins(s1, c1), clashCnt, true);
         }
         // ★★★ 碎币模型 (作者确认): 拼点**失败方**若仍有硬币 —— 只可能是被拼掉的
@@ -608,17 +703,17 @@ async function resolveClash(s1, u1, s2, u2) {
         if (!isDef(s2) && (s2.type === 'attack' || s2.type === 'ego') && isAlive(u2)) {
             const _lostCoins = getEffectiveCoins(s2, c2);
             if (_lostCoins > 0) {
-                log(`${u2.name} 拼点失败但仍有碎币 → 打出剩余 ${_lostCoins} 枚`, 'warn');
+                log(`${u2.displayName||u2.name} 拼点失败但仍有碎币 → 打出剩余 ${_lostCoins} 枚`, 'warn');
                 await resolveOneSided(s2, u2, u1, _lostCoins, clashCnt);
             }
         }
     } else if (winner === u2) {
         handleClashWin(u2, u1, clashCnt);
         if (isDef(s2) && s2.type === 'guard') {
-            log(`${u2.name} [强化防御] 拼点胜利! 对方攻击被完全化解`, 'enemy');
+            log(`${u2.displayName||u2.name} [强化防御] 拼点胜利! 对方攻击被完全化解`, 'enemy');
             const shift = Math.max(1, Math.round(lastR2 * 0.5));
             u1.thresholdShift = (u1.thresholdShift || 0) + shift;
-            log(`[混乱阈值前移] ${u1.name} +${shift}`, 'warn');
+            log(`[混乱阈值前移] ${u1.displayName||u1.name} +${shift}`, 'warn');
             checkStaggerThresholds(u1);
             c1 = 0;
         } else if(s2.type === 'attack' || s2.type === 'ego') {
@@ -626,14 +721,14 @@ async function resolveClash(s1, u1, s2, u2) {
             await resolveOneSided(s2, u2, u1, getEffectiveCoins(s2, c2), clashCnt);
         }
         if (isDef(s2) && s2.type === 'counter') {
-            log(`${u2.name} [强化反击] 回击!`, 'warn');
+            log(`${u2.displayName||u2.name} [强化反击] 回击!`, 'warn');
             await resolveOneSided(s2, u2, u1, getEffectiveCoins(s2, c2), clashCnt, true);
         }
         // ★★★ 碎币模型: 拼点失败方(u1)仍有碎币时同样打出 (对称处理) ★★★
         if (!isDef(s1) && (s1.type === 'attack' || s1.type === 'ego') && isAlive(u1)) {
             const _lostCoins1 = getEffectiveCoins(s1, c1);
             if (_lostCoins1 > 0) {
-                log(`${u1.name} 拼点失败但仍有碎币 → 打出剩余 ${_lostCoins1} 枚`, 'warn');
+                log(`${u1.displayName||u1.name} 拼点失败但仍有碎币 → 打出剩余 ${_lostCoins1} 枚`, 'warn');
                 await resolveOneSided(s1, u1, u2, _lostCoins1, clashCnt);
             }
         }
@@ -643,7 +738,7 @@ async function resolveClash(s1, u1, s2, u2) {
 }
 
 async function resolveInteraction(atkSkill, attacker, defSkill, defender) {
-    if (atkSkill.type !== 'attack') return;
+    if (!['attack', 'ego'].includes(atkSkill.type)) return;
     if (!isAlive(attacker) || attacker.isStaggered) return;
 
     // ★★★ 援护防御拦截 ★★★
@@ -667,20 +762,26 @@ async function resolveInteraction(atkSkill, attacker, defSkill, defender) {
             interceptor.statuses.cover_defense.count--;
             if (interceptor.statuses.cover_defense.count <= 0) interceptor.statuses.cover_defense.potency = 0;
         }
-        log(`[援护拦截] ${interceptor.name} [援护防御] 替 ${defender.name} 拦截!`, 'info');
+        log(`[援护拦截] ${interceptor.name} [援护防御] 替 ${defender.displayName||defender.name} 拦截!`, 'info');
         defender = interceptor;
         // 使用拦截者的守备技能
         const guardSkill = interceptor.skills.find(s => s.type === 'guard' && (s.subtype === 'enhanced'));
         defSkill = guardSkill || defSkill;
     }
 
-    log(`>>> <strong>${attacker.name}</strong> 攻击 (${atkSkill.name})`, 'ally');
+    log(`>>> <strong>${attacker.displayName||attacker.name}</strong> 攻击 (${atkSkill.name})`, 'ally');
     if (defSkill.type === 'evade' && !defender.isStaggered) {
-        resolveAttackVsEvade(atkSkill, attacker, defSkill, defender);
+        if (coinMode() === 'single') {
+            const attack = rollSkill(atkSkill, attacker, defender, 0, false).val;
+            const defense = rollSkill(defSkill, defender, attacker, 0, true).val;
+            log(`闪避判定: ${attack} vs ${defense}`, 'warn');
+            if (defense >= attack) window.triggerEvents('on_evade_success', defender, attacker);
+            else await resolveOneSided(atkSkill, attacker, defender, 1, 0);
+        } else resolveAttackVsEvade(atkSkill, attacker, defSkill, defender);
     } else {
         await resolveOneSided(atkSkill, attacker, defender, atkSkill.coinCount, 0);
-        if (defSkill.type === 'counter' && defSkill.subtype !== 'enhanced' && isAlive(defender) && !defender.isStaggered) {
-            log(`${defender.name} [普通反击]`, 'warn');
+        if (defSkill.type === 'counter' && (defSkill.subtype !== 'enhanced' || !clashEnabled()) && isAlive(defender) && !defender.isStaggered) {
+            log(`${defender.displayName||defender.name} [普通反击]`, 'warn');
             await resolveOneSided(defSkill, defender, attacker, defSkill.coinCount, 0, true);
         }
     }
@@ -703,6 +804,12 @@ async function resolveOneSided(skill, attacker, defender, activeCoins, clashCoun
     //   改为在此处按路径推导后, 三个来源各自正确: 单方面攻击/群体次要目标/援护追击 = true;
     //   拼点追击 / 普通·强化反击 = false。
     attacker._oneSidedAction = (clashCount === 0 && !isCounter);
+    const singleHit = coinMode() === 'single';
+    // 单段模式只使用技能基础威力；保留技能级通用时点，不改写原始技能或硬币数组。
+    if (singleHit) {
+        skill = {...skill, coinCount: 1, coinPower: 0, coins: []};
+        activeCoins = 1;
+    }
     activeCoins = Math.min(activeCoins, skill.coinCount);
     const startIndex = skill.coinCount - activeCoins; 
 
@@ -751,7 +858,7 @@ async function resolveOneSided(skill, attacker, defender, activeCoins, clashCoun
                 if (fb >= coinData.ammoCost) {
                     useType = 'fierce_bullet';
                     ammoCount = fb;
-                    log(`${attacker.name} [虎标弹]不足 → 转耗 ${coinData.ammoCost} 发[猛虎标弹]`, 'warn');
+                    log(`${attacker.displayName||attacker.name} [虎标弹]不足 → 转耗 ${coinData.ammoCost} 发[猛虎标弹]`, 'warn');
                 }
             }
             if (ammoCount < coinData.ammoCost) {
@@ -766,11 +873,11 @@ async function resolveOneSided(skill, attacker, defender, activeCoins, clashCoun
                     //     攻击也**不会取消**，但该硬币的命中时增加[烧伤]强度与施加[烧伤]层数效果
                     //     **不会生效**」→ 效果照常结算, 仅烧伤部分作废 (见 apply_status 的 _coinAmmoBurnVoid)。
                     attacker._coinAmmoBurnVoid = true;
-                    log(`${attacker.name} [${window.statusName(ammoType)}]不足! 攻击不取消, 仅[烧伤]效果作废`, 'warn');
+                    log(`${attacker.displayName||attacker.name} [${window.statusName(ammoType)}]不足! 攻击不取消, 仅[烧伤]效果作废`, 'warn');
                 } else {
                     // 其它特殊弹持有者: 该硬币效果整体跳过 (含伤害修正), 攻击继续。
                     attacker._coinAmmoShort = true;
-                    log(`${attacker.name} [${window.statusName(ammoType)}]不足! 该硬币效果跳过`, 'warn');
+                    log(`${attacker.displayName||attacker.name} [${window.statusName(ammoType)}]不足! 该硬币效果跳过`, 'warn');
                 }
             } else if (attacker.statuses && attacker.statuses[useType]) {
                 attacker.statuses[useType].count = Math.max(0, attacker.statuses[useType].count - coinData.ammoCost);
@@ -810,9 +917,9 @@ async function resolveOneSided(skill, attacker, defender, activeCoins, clashCoun
                 // ★ 2026-09-29 用户裁决: 「缺弹不发动」只适用通用弹药; 特殊弹(虎标弹/猛虎标弹/
                 //   加速弹等)缺弹**不取消攻击**, 由各硬币自行判定后果 (插翅虎=仅烧伤作废, 其它=效果跳过)。
                 if (!isGenericAmmo || (attacker.flags && attacker.flags.ammoNoCancel)) {
-                    log(`${attacker.name} [${window.statusName(ammoType)}]不足! 攻击不取消`, 'warn');
+                    log(`${attacker.displayName||attacker.name} [${window.statusName(ammoType)}]不足! 攻击不取消`, 'warn');
                 } else {
-                    log(`${attacker.name} [${window.statusName(ammoType)}]不足! 技能取消`, 'warn');
+                    log(`${attacker.displayName||attacker.name} [${window.statusName(ammoType)}]不足! 技能取消`, 'warn');
                     window.triggerEvents('on_skill_cancel', attacker, defender);
                     break;
                 }
@@ -833,17 +940,17 @@ async function resolveOneSided(skill, attacker, defender, activeCoins, clashCoun
         }
 
         // ★★★ 硬币投掷 (先于[投掷时]词条, 便于词条读取正/反面) ★★★
-        const prob0 = 50 + attacker.currentSp + window.getStatusPotency(attacker, 'mod_heads_prob');
+        const prob0 = 50 + coinBias(attacker) + window.getStatusPotency(attacker, 'mod_heads_prob');
         // ★★★ 恐慌: 苍白恐慌 / 噪音恐慌 = 所有硬币朝向必定是反面 ★★★
         const prob = (window.panicAllCoinsTails && window.panicAllCoinsTails(attacker)) ? -1 : prob0;
         // 麻痹：硬币强制反面
         const parCnt = window.getStatusVal(attacker, 'paralyze');
-        const isHeads = parCnt > 0 ? false : (Math.random() * 100 < prob);
-        if (parCnt > 0 && attacker.statuses && attacker.statuses.paralyze) {
+        const isHeads = !singleHit && parCnt <= 0 && (coinMode() === 'fixed' ? prob >= 0 : Math.random() * 100 < prob);
+        if (!singleHit && parCnt > 0 && attacker.statuses && attacker.statuses.paralyze) {
             attacker.statuses.paralyze.count--;
             if (attacker.statuses.paralyze.count <= 0) attacker.statuses.paralyze.potency = 0;
         }
-        const isCrit = checkPoiseCrit(attacker);
+        const isCrit = battleRules().criticalHits && checkPoiseCrit(attacker);
 
         // ★★★ 本枚硬币共用的 context: 消耗量/剩余硬币数等在词条之间传递 ★★★
         const coinCtx = {
@@ -877,7 +984,7 @@ async function resolveOneSided(skill, attacker, defender, activeCoins, clashCoun
             coin_power: (coinData && coinData.coinPower !== undefined) ? coinData.coinPower : (skill.coinPower || 0)
         };
 
-        window.triggerEvents('on_coin_toss', attacker, defender, coinCtx);
+        if (!singleHit) window.triggerEvents('on_coin_toss', attacker, defender, coinCtx);
         // ★★★ 处理硬币级伤害修正 ★★★
         // [投掷时]/[命中时]/[暴击命中时]/[重复使用-命中时] 的"本硬币伤害+X%"类效果
         // 必须在伤害计算前生效, 才能作用于当前这枚硬币
@@ -923,7 +1030,7 @@ async function resolveOneSided(skill, attacker, defender, activeCoins, clashCoun
         }
 
         // ★★★ 最后一枚硬币触发 ★★★
-        if (i === activeCoins - 1) {
+        if (!singleHit && i === activeCoins - 1) {
             window.triggerEvents('on_last_coin', attacker, defender, coinCtx);
             processSkillEffects(skill, 'on_last_coin', attacker, defender, coinCtx);
         }
@@ -946,7 +1053,7 @@ async function resolveOneSided(skill, attacker, defender, activeCoins, clashCoun
                 if (_bp > 0) {
                     const _heal = Math.round(_bp * _bhFx.healOnHitFromBleed);
                     attacker.currentHp = Math.min(attacker.hp, attacker.currentHp + _heal);
-                    log(`${attacker.name} [呈血] 命中回复 ${_heal} 点体力 (目标流血强度 ${_bp})`, 'ally');
+                    log(`${attacker.displayName||attacker.name} [呈血] 命中回复 ${_heal} 点体力 (目标流血强度 ${_bp})`, 'ally');
                 }
             }
         }
@@ -967,8 +1074,10 @@ async function resolveOneSided(skill, attacker, defender, activeCoins, clashCoun
         processSkillEffects(skill, 'on_hit', attacker, defender, coinCtx); // Skill 级
         
         // 2. 具体正反面 Hit
-        window.triggerEvents(hitTrigger, attacker, defender, coinCtx);
-        processSkillEffects(skill, hitTrigger, attacker, defender, coinCtx); // Skill 级
+        if (!singleHit) {
+            window.triggerEvents(hitTrigger, attacker, defender, coinCtx);
+            processSkillEffects(skill, hitTrigger, attacker, defender, coinCtx);
+        }
 
         // 3. 暴击命中
         if (isCrit) {
@@ -989,7 +1098,7 @@ async function resolveOneSided(skill, attacker, defender, activeCoins, clashCoun
                 : (coinData && coinData.coinType === 'minus') ? 'red' : 'normal',
             destroyed: false, shatter: _barShatter
         });
-        if (window.coinVisualRecord) window.coinVisualRecord({ unit: attacker.name, coins: attacker._coinBarCoins });
+        if (!singleHit && window.coinVisualRecord) window.coinVisualRecord({ unit: attacker.name, coins: attacker._coinBarCoins });
         if (coinData && !attacker._coinAmmoShort) processCoinEffects(coinData, isHeads, attacker, defender, isCrit, dmgDealt, currentCoinIdx, null, coinCtx);
 
         // 5. ★★★ [重复使用 - 命中时] 词条 ★★★
@@ -1003,14 +1112,14 @@ async function resolveOneSided(skill, attacker, defender, activeCoins, clashCoun
         if(window.updateBattleUI) window.updateBattleUI();
         await sleep(200); // 攻击间隔
 
-        if (!isCounter && !attacker.isStaggered && isAlive(defender) && !defender.isStaggered) {
-            const defSkill = getTeamSkill(defender);
+        if (!singleHit && !isCounter && !attacker.isStaggered && isAlive(defender) && !defender.isStaggered) {
+            const defSkill = battleRules().multipleActions ? defender._incomingSlotSkill : getTeamSkill(defender);
             if (defSkill && defSkill.type === 'attack' && hasIndestructibleCoin(defSkill)) {
                 triggerRetaliate = true;
             }
         }
 
-        if (attacker.currentCoinState.shouldReuse) {
+        if (!singleHit && attacker.currentCoinState.shouldReuse) {
             attacker.currentCoinState.shouldReuse = false; 
             attacker.currentCoinState.reusedTimes++;
             attacker.currentCoinState.nextHitIsReuse = true;   // 下一击标记为"重复使用"
@@ -1030,9 +1139,9 @@ async function resolveOneSided(skill, attacker, defender, activeCoins, clashCoun
     processSkillEffects(skill, 'after_attack', attacker, defender);
 
     if (triggerRetaliate && isAlive(defender) && !defender.isStaggered && !isCounter) {
-        log(`[反击] <strong>${defender.name}</strong> 触发[不可摧毁]反击!`, 'warn');
+        log(`[反击] <strong>${defender.displayName||defender.name}</strong> 触发[不可摧毁]反击!`, 'warn');
         await sleep(300);
-        const defSkill = getTeamSkill(defender);
+        const defSkill = battleRules().multipleActions ? defender._incomingSlotSkill : getTeamSkill(defender);
         if(defSkill) await resolveOneSided(defSkill, defender, attacker, defSkill.coinCount, 0, true);
     }
 }
@@ -1216,11 +1325,11 @@ function applyDamage(skill, attacker, defender, coinSeqIdx, isHeads, clashCount,
     // ★★★ Wiki《技能与拼点》④:「强化反击技能在进行攻击时，最终威力**不使用**双方攻击等级差值进行修正补点」
     //   ⇒ 强化反击(counter/enhanced)拼点胜利后的**攻击**不吃等级差加成（拼点阶段照吃，见 rollSkill N04 块）。
     const _noLvlForEnhCounter = skill && skill.type === 'counter' && skill.subtype === 'enhanced';
-    const lvlDiff = _noLvlForEnhCounter ? 0
+    const lvlDiff = (_noLvlForEnhCounter || !battleRules().levelScaling) ? 0
         : skillOffense(attacker, skill) - skillDefense(defender, defSkillOf(defender));
     const levelBonus = lvlDiff / (Math.abs(lvlDiff) + 25);
-    const physVal = physicalDamageValue(defender, skill.dmgType);
-    const sinVal = sinDamageValue(defender, skill.affinity);
+    const physVal = battleRules().physicalResistance ? physicalDamageValue(defender, skill.dmgType) : 1;
+    const sinVal = battleRules().affinityResistance ? sinDamageValue(defender, skill.affinity) : 1;
     const firstMult = 1 + clashBonus + critBonus + levelBonus + resistBonus(physVal) + resistBonus(sinVal);
 
     // ---- 第二类乘算增伤 ----
@@ -1261,7 +1370,7 @@ function applyDamage(skill, attacker, defender, coinSeqIdx, isHeads, clashCount,
     if (takenMult !== 1) finalDmg = finalDmg * takenMult;
     finalDmg = Math.round(finalDmg);   // 原著: 伤害结果四舍五入
 
-    log(`[伤害计算] ${attacker.name} → ${defender.name}：硬币值 ${coinValue} × ${firstMult.toFixed(2)} × ${secondMult.toFixed(2)}，固定加值 ${flatAdd}，保底 ${minDmg}，承伤倍率 ${takenMult.toFixed(2)}，基础结算 ${finalDmg}`);
+    log(`[伤害计算] ${attacker.displayName||attacker.name} → ${defender.displayName||defender.name}：${coinMode() === 'single' ? '基础威力' : '硬币值'} ${coinValue} × ${firstMult.toFixed(2)} × ${secondMult.toFixed(2)}，固定加值 ${flatAdd}，保底 ${minDmg}，承伤倍率 ${takenMult.toFixed(2)}，基础结算 ${finalDmg}`);
     let rupDmg = 0;
     if (window.getStatusVal(defender, 'rupture') > 0 && finalDmg > 0) {
         rupDmg = window.getStatusPotency(defender, 'rupture');
@@ -1365,12 +1474,12 @@ function applyDamage(skill, attacker, defender, coinSeqIdx, isHeads, clashCount,
             // ★★★ [痛觉阻断]: 受到致命伤害时不会使生命值低于1 ★★★
             if (window.getStatusVal(defender, 'pain_block') > 0) {
                 defender.currentHp = 1;
-                log(`[痛觉阻断] ${defender.name} 生命值锁定为1`, 'warn');
+                log(`[痛觉阻断] ${defender.displayName||defender.name} 生命值锁定为1`, 'warn');
             } else if (defender.currentHp <= 0) defender.currentHp = 0;
         }
         
         const style = isCrit ? "color:#ff0; font-size:1.1em;" : (isHeads ? "color:#fe8;" : "color:#f66;");
-        log(`${isHeads?"正面":"反面"} <span style="${style}">${finalDmg}</span> 伤害${clashCount>0?` (拼点增伤+${Math.round(clashBonus*100)}%)`:''}`, 'ally');
+        log(`${coinMode() === 'single' ? '命中' : isHeads?"正面":"反面"} <span style="${style}">${finalDmg}</span> 伤害${clashCount>0?` (拼点增伤+${Math.round(clashBonus*100)}%)`:''}`, 'ally');
         window.triggerEvents('on_hit_taken', defender, attacker);
         checkStaggerThresholds(defender);
     }
@@ -1480,7 +1589,7 @@ function rollSkill(skill, unit, target, coins, isDef, startCoinIdx = 0) {
     //        counter  → 攻击等级 对 攻击等级（修正值在 offenseOffset 上，原本被 skillDefense 丢掉）
     //        guard 等 → 防御等级 对 攻击等级（维持原状）
     let levelContrib = 0;
-    if (target) {
+    if (target && battleRules().levelScaling) {
         const _defSkill = defSkillOf(target);
         const _selfIsCounter = skill && skill.type === 'counter';
         const _defIsCounter = _defSkill && _defSkill.type === 'counter';
@@ -1508,7 +1617,7 @@ function rollSkill(skill, unit, target, coins, isDef, startCoinIdx = 0) {
                                 window.getStatusPotency ? (window.getStatusPotency(target, 'bleed') || 0) : 0);
         val += _bleed > 0 ? _bsFx : -_bsFx;
     }
-    let prob = 50 + unit.currentSp + (window.getStatusPotency(unit, 'mod_heads_prob') || 0);
+    let prob = 50 + coinBias(unit) + (window.getStatusPotency(unit, 'mod_heads_prob') || 0);
     // ★★★ N06-2 复查修复 (任务#11): 原先在此清除 _oneSidedAction —— 但 rollSkill 同时被
     //   "闪避应对"(resolveAttackVsEvade) 调用, 而"攻击 vs 闪避"仍是单方面攻击, 会被误清。
     //   现改由 resolveOneSided / resolveAttackVsEvade 在结算入口按路径显式推导, 此处不再清除。★★★
@@ -1544,7 +1653,7 @@ function rollSkill(skill, unit, target, coins, isDef, startCoinIdx = 0) {
             // 反面: 不贡献硬币威力
             unit._panicTails = true;
             sides.push('tails');
-        } else if (Math.random() * 100 < prob) {
+        } else if (coinMode() === 'fixed' ? prob >= 0 : Math.random() * 100 < prob) {
             // ★★★ Wiki《技能与拼点》: 最终威力 = 基础威力 + (正面硬币数 × 硬币威力)。
             //     减算硬币的硬币威力是负值, 正面时按负值计入; 反面一律不计入。★★★
             val += isMinusCoin ? -power : power;
@@ -1685,13 +1794,13 @@ function triggerTremorBurst(target, factor) {
 }
 function rollSpeed(unit) { unit.currentSpeed = Math.max(1, Math.floor(Math.random() * ((unit.speedMax||5) - (unit.speedMin||2) + 1)) + (unit.speedMin||2)); }
 function checkStaggerSkip(unit) {
-    if (unit.isStaggered) { log(`${unit.name} 混乱跳过`, 'warn'); return true; }
+    if (unit.isStaggered) { log(`${unit.displayName||unit.name} 混乱跳过`, 'warn'); return true; }
     // ★★★ 恐慌 (Wiki《理智值》默认恐慌): 陷入恐慌的单位该回合**无法行动** ★★★
     //   2026-09-29 用户实测裁决: 原实现只认 helpless/selfharm 两个类型 → 其余类型(含未配置)
     //   恐慌状态挂着但照样行动, 体感「恐慌=无」。改为**通用拦截** —— 默认恐慌=无法行动;
     //   类型特定的附加行为 (PANIC_FX[type].panic) 由 applyPanicTurnStart 等处另行结算。
-    if (unit.type !== 'ABNO' && unit.statuses && unit.statuses.panic_full) {
-        log(`${unit.name} 陷入恐慌，本回合无法行动`, 'warn');
+    if (battleRules().moraleSystem && unit.type !== 'ABNO' && unit.statuses && unit.statuses.panic_full) {
+        log(`${unit.displayName||unit.name} 陷入恐慌，本回合无法行动`, 'warn');
         return true;
     }
     return false;
@@ -1729,7 +1838,7 @@ function processTurnEnd(unit, target) {
         if (unit.statuses.overheat) { unit.statuses.overheat.count = 0; unit.statuses.overheat.potency = 0; }
         window.addStatus(unit, 'fierce_bullet', 0, 8);
         window.addStatus(unit, 'heaven_retreat', 0, 1);
-        log(`${unit.name} 装填8猛虎标弹+天退星${unit._overheated ? ' (过热解除)' : ''}`, 'info');
+        log(`${unit.displayName||unit.name} 装填8猛虎标弹+天退星${unit._overheated ? ' (过热解除)' : ''}`, 'info');
     }
     // ★★★ 混乱解除: 通用逻辑 (下方统一处理), 此处不再与弹药装填耦合 ★★★
     // (原 984-992 行将"混乱解除"硬绑弹药装填, 导致任何混乱单位被错误套上弹药 → 已移除)
@@ -1745,7 +1854,7 @@ function processTurnEnd(unit, target) {
         //   能消耗[猛虎标弹]的只有攻击技能(超绝), 原文"使用基础攻击技能消耗"限定自然满足。
         if (!unit.nextTurnStatuses) unit.nextTurnStatuses = {};
         unit.nextTurnStatuses.overheat = { potency: 0, count: 1 };
-        log(`${unit.name} 猛虎标弹耗尽 → 下回合获得[过热]`, 'warn');
+        log(`${unit.displayName||unit.name} 猛虎标弹耗尽 → 下回合获得[过热]`, 'warn');
     }
     // 天退星→心-天退星: 累计消耗≥8, 仅弹药单位
     //   ★ 监工修复(09-14): 判据由 battleGlobals.totalAmmoConsumed(每回合重建, 只统计单回合)
@@ -1754,13 +1863,13 @@ function processTurnEnd(unit, target) {
         && (Number(unit._ammoConsumedTotal) || 0) >= 8 && hasAmmoSkill(unit)) {
         unit.statuses.heaven_retreat.count = 0;
         window.addStatus(unit, 'heart_heaven', 0, 1);
-        log(`${unit.name} 天退星 → 心-天退星!`, 'info');
+        log(`${unit.displayName||unit.name} 天退星 → 心-天退星!`, 'info');
     }
     decayStatus(unit);
     unit.turnStatusDamageTaken = 0; 
     if (unit.isStaggered) {
         unit.isStaggered = false; unit.staggerLevel = 0; unit.thresholdShift = 0;
-        log(`${unit.name} 从混乱中恢复`, 'info');
+        log(`${unit.displayName||unit.name} 从混乱中恢复`, 'info');
         // ★★★ 修复: 混乱解除此前只重置标记, 从未 fire 事件 ——
         //     《TRIGGERS》里登记的 on_stagger_recover / on_stagger_end 因此永久失效
         //     (例: 橘雪莉「大魔女的诅咒」的 [混乱恢复时 +10 魔女因子] 从不触发)。★★★
@@ -1771,14 +1880,14 @@ function processTurnEnd(unit, target) {
     //     *进入默认恐慌状态一回合后* 解除该状态, 且 理智值变为初始值 0 点。
     //     缺了这一步会让 -45 理智的单位永久无法行动(整场锁死)。★★★
     if (window.applyPanicTurnEnd) window.applyPanicTurnEnd(unit);
-    if (unit.statuses && unit.statuses.panic_full) {
+    if (battleRules().moraleSystem && unit.statuses && unit.statuses.panic_full) {
         unit._panicTurns = (unit._panicTurns || 1) - 1;
         if (unit._panicTurns <= 0) {
             delete unit.statuses.panic_full;
             if (unit.statuses.panic_low) delete unit.statuses.panic_low;
             unit.currentSp = 0;
             unit._panicTurns = 0;
-            log(`${unit.name} 解除恐慌（默认恐慌持续一回合），理智值重置为 0`, 'warn');
+            log(`${unit.displayName||unit.name} 解除恐慌（默认恐慌持续一回合），理智值重置为 0`, 'warn');
         }
     }
 }
@@ -1813,6 +1922,18 @@ function decayStatus(unit) {
         const potencyOn = rt ? rt.dims.potency.on : true;
         const countOn = rt ? rt.dims.count.on : true;
         const prevCount = st.count;
+        const prevPotency = st.potency;
+        const expire = () => {
+            const ended = countOn ? prevCount > 0 && st.count <= 0 : potencyOn && prevPotency > 0 && st.potency <= 0;
+            if (!ended || !rt) return;
+            const events = (window.getStatusDef(id)?.events || []).filter(e => e.trigger === 'onExpire');
+            if (!rt.onExpire && !events.length) return;
+            log(`[${window.statusName(rt.id)}] ${unit.displayName||unit.name} 的效果解除`, 'warn');
+            const context = {status_id:id, previousCount:prevCount, previousPotency:prevPotency, reason:'turn_end'};
+            if (rt.onExpire) window.executeAction(rt.onExpire, unit, null, context);
+            // Only the status that expired fires; other active statuses must not receive its expiration.
+            for (const ev of events) if (window.checkCondition(ev.condition, prevCount, prevPotency, unit, null, context)) window.executeAction(ev, unit, null, context);
+        };
 
         // ★★★ 回合结束的特殊结算 (如[充能力场]→转化为[充能]并解除) ★★★
         if (rt && rt.turnEnd && st.count > 0) {
@@ -1820,14 +1941,14 @@ function decayStatus(unit) {
             if (te.to) {
                 const gain = Math.floor(st.count * (te.perCount || 1));
                 window.addStatus(unit, te.to, 0, gain);
-                log(`[${window.statusName(rt.id)}] ${unit.name} 获得 ${gain} 层 [${window.statusName(te.to)}]`, 'info');
+                log(`[${window.statusName(rt.id)}] ${unit.displayName||unit.name} 获得 ${gain} 层 [${window.statusName(te.to)}]`, 'info');
             }
             if (te.removeShield) {
                 const granted = (unit._statusShield && unit._statusShield[id]) || 0;
                 unit.shield = Math.max(0, (unit.shield || 0) - granted);
                 if (unit._statusShield) unit._statusShield[id] = 0;
             }
-            if (te.removeSelf) { st.count = 0; if (potencyOn) st.potency = 0; continue; }
+            if (te.removeSelf) { st.count = 0; if (potencyOn) st.potency = 0; expire(); continue; }
         }
 
         if (mode === 'clear_turn_end') {
@@ -1845,10 +1966,7 @@ function decayStatus(unit) {
         // mode === 'none' → 不衰减 (储备资源/标记)
 
         // ★★★ 状态解除时触发 (如[痛觉阻断]: 解除时使该单位立刻阵亡) ★★★
-        if (rt && rt.onExpire && prevCount > 0 && st.count <= 0) {
-            log(`[${window.statusName(rt.id)}] ${unit.name} 的效果解除`, 'warn');
-            window.executeAction(rt.onExpire, unit, null, {});
-        }
+        expire();
         // ★★★ 清理 0/0 空壳状态 (防止残留与"看似未消去"的观感) ★★★
         // ★★★ 修复: normalizeStatusDef 不透传 isGlobal, 导致 rt.isGlobal 恒为 undefined,
         //     「全局资源(血宴)不会因 0/0 被当作空壳删除」这条规则从不生效。
@@ -1861,6 +1979,7 @@ function decayStatus(unit) {
 }
 function handleKill(k,v) { log(`<span class="log-icon iu2-c-enemy">${window.icon('skull')}</span><strong>${v.name} 阵亡!</strong>`, 'warn');
     triggerAllEvents('on_kill', k, v);
+    if (k) triggerAllEvents('on_target_killed', k, v);
     // ★★★ #34 SP 经济数据驱动化 (2026-09-29) ★★★
     //   ① 击杀+10 不再硬编码 —— on_kill 已在上面派发(k=击杀者, t=受害者), 由击杀者 spRules 的
     //     「击杀敌方单位时，若击杀的敌方单位等级不低于自身，则增加10」规则结算 (等级门槛用
@@ -1886,10 +2005,10 @@ function handleKill(k,v) { log(`<span class="log-icon iu2-c-enemy">${window.icon
     //   葬花针/超亚光蓄能「带有本效果的单位阵亡时…」。kill_self 也走 handleKill → 全死亡路径覆盖。
     triggerAllEvents('on_death', v, k); }
 function initUnitState(u) { if (typeof u.staggerThresholds === 'string') { u.currentThresholds = u.staggerThresholds.split(/[,，\s]+/).map(s => parseInt(s.trim())).filter(n => !isNaN(n)).sort((a,b) => b-a); } else if (Array.isArray(u.staggerThresholds)) { u.currentThresholds = [...u.staggerThresholds].map(Number).sort((a,b)=>b-a); } else { u.currentThresholds = []; } u.shield=0; u.tempModifiers={}; u.thresholdShift=0; u._perSkillCounters = {}; u._perTurnCounters = {}; u._perBattleCounters = {}; u._reloaded = false; u._autoReloaded = false; u._overheated = false; u._firstGuardUsed = false; u._chaosImmune = false; u._spHoldUsed = false; u._spHoldActive = false; }
-function checkBleed(u) { if (!isAlive(u)) return; const pot = window.getStatusPotency(u, 'bleed'); if (pot > 0) { let dmg = pot; const tm=(u.flags&&Number(u.flags.dmgTakenMult)>0)?Number(u.flags.dmgTakenMult):1; if(tm!==1) dmg=Math.round(dmg*tm); u.currentHp -= dmg; u.statuses.bleed.count--; if (u.statuses.bleed.count <= 0) u.statuses.bleed.potency = 0; log(`[流血] ${u.name} -${dmg}`, 'warn'); } }
+function checkBleed(u) { if (!isAlive(u)) return; const pot = window.getStatusPotency(u, 'bleed'); if (pot > 0) { let dmg = pot; const tm=(u.flags&&Number(u.flags.dmgTakenMult)>0)?Number(u.flags.dmgTakenMult):1; if(tm!==1) dmg=Math.round(dmg*tm); u.currentHp -= dmg; u.statuses.bleed.count--; if (u.statuses.bleed.count <= 0) u.statuses.bleed.potency = 0; log(`[流血] ${u.displayName||u.name} -${dmg}`, 'warn'); } }
 function checkPoiseCrit(u) { const pot = window.getStatusPotency(u, 'poise'); const cnt = window.getStatusVal(u, 'poise'); if (pot > 0 && cnt > 0 && Math.random()*100 < pot*5) { u.statuses.poise.count--; return true; } return false; }
-function checkStaggerThresholds(u) { if (!u || !u.currentThresholds || !u.currentThresholds.length) return; const effectiveThresholds = u.currentThresholds.map(t => t + (u.thresholdShift || 0)); const crossed = effectiveThresholds.filter(t => u.currentHp <= t).length; if (crossed > (u.staggerLevel||0)) { u.staggerLevel = crossed; applyStagger(u); } }
-function applyStagger(u) { if (!u.isStaggered && !u._chaosImmune) { u.isStaggered = true; log(`${u.name} 陷入混乱!`, 'warn'); window.triggerEvents('on_stagger', u); } }
+function checkStaggerThresholds(u) { if (!battleRules().thresholdStagger || !u || !u.currentThresholds || !u.currentThresholds.length) return; const effectiveThresholds = u.currentThresholds.map(t => t + (u.thresholdShift || 0)); const crossed = effectiveThresholds.filter(t => u.currentHp <= t).length; if (crossed > (u.staggerLevel||0)) { u.staggerLevel = crossed; applyStagger(u); } }
+function applyStagger(u) { if (!u.isStaggered && !u._chaosImmune) { u.isStaggered = true; log(`${u.displayName||u.name} 陷入混乱!`, 'warn'); window.triggerEvents('on_stagger', u); } }
 function triggerAllEvents(t,u,tgt,ctx) { window.triggerEvents(t,u,tgt,ctx); }
 function isDef(s) { return s.subtype === 'enhanced' && ['guard','counter'].includes(s.type); }
 function isAlive(u) { return u.currentHp > 0; }
@@ -1909,17 +2028,17 @@ function hasAmmoSkill(u) {
     if (sHas && u.statuses && (u.statuses.tiger_bullet || u.statuses.fierce_bullet)) return true;
     return false;
 }
-function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+function sleep(ms) { return playbackSpeed === 0 ? Promise.resolve() : new Promise(r=>setTimeout(r,ms/playbackSpeed)); }
 function getSkill(u,id) { return u.skills[document.getElementById(id)?.value || 0]; }
 // ★★★ 获取单位选择的技能 (优先用户选择，否则按"基础技能组"自动选择) ★★★
-function getTeamSkill(u) { 
+function getTeamSkill(u, selected = u._selectedSkill) { 
     if (!u.skills || u.skills.length === 0) return null;
     // ★★★ 显式「无技能」(_selectedSkill === -1) → 本回合真的不行动 ★★★
     //   不能再兜底到 skills[0]，否则"无技能"会被静默当成"用技能1"（用户实测的 bug）。
     //   注意与 null/undefined 区分：那两者是「自动选择」，走下面的兜底。
-    if (u._selectedSkill === -1) return null;
-    if (u._selectedSkill !== undefined && u._selectedSkill !== null && u.skills[u._selectedSkill]) {
-        return u.skills[u._selectedSkill];
+    if (selected === -1) return null;
+    if (selected !== undefined && selected !== null && u.skills[selected]) {
+        return u.skills[selected];
     }
     // 基础技能组切换 (如魔女化: 用减算组; 否则用加算组)
     if (u.baseSkillGroups) {
@@ -1934,17 +2053,17 @@ function getTeamSkill(u) {
     return u.skills[0]; 
 }
 // ★★★ 获取单位选择的目标 ★★★
-function getUnitTarget(attacker, enemyTeam) {
+function getUnitTarget(attacker, enemyTeam, selected = attacker._selectedTarget) {
     // ★★★ [反驳]: 带有反驳的单位, 技能目标被改为施加者 (可无视速度) ★★★
     if (attacker && attacker.statuses && attacker.statuses.refute && attacker.statuses.refute.count > 0) {
         const src = attacker.statuses.refute.source;
         if (src && isAlive(src)) return src;
     }
-    if (attacker._selectedTarget !== undefined && attacker._selectedTarget !== null && enemyTeam[attacker._selectedTarget] && isAlive(enemyTeam[attacker._selectedTarget])) {
-        return enemyTeam[attacker._selectedTarget];
+    if (selected !== undefined && selected !== null && enemyTeam[selected] && isAlive(enemyTeam[selected])) {
+        return enemyTeam[selected];
     }
     // 默认：对方速度最高的存活单位
-    const validTargets = enemyTeam.filter(u => isAlive(u) && !u.isStaggered);
+    const validTargets = enemyTeam.filter(u => isAlive(u));
     if (validTargets.length === 0) return null;
     // ★★★ 通用词条接线: 攻击欲望 (aggro_up / aggro_down) ★★★
     //   既有的目标选择是"对方速度最高的存活单位"。攻击欲望提升/降低此前是僵尸状态,
@@ -1973,7 +2092,7 @@ function handleClashWin(w, l, n) { log(`<span class="log-icon iu2-c-gold">${wind
         if (window.log) window.log(`${w.name} [憎恶] 拼点胜利 → 下回合攻击等级提升 +${_pfx.onClashWinUp}`, 'info');
     } }
 function doRetaliate(skill, u, t, coins) { log(`<span class="log-icon iu2-c-d8963c">${window.icon('swap')}</span>反击`, 'warn'); resolveOneSided(skill, u, t, coins, 0, false, true); }
-function handleStandardGuard(s, u, t) { if(s.type==='guard' && s.subtype!=='enhanced' && !u.isStaggered) { u._chaosImmune = true; const defContrib = (u.defenseLevel || 0) - (t ? (t.offenseLevel || 0) : 0); const roll = s.basePower + defContrib; u.shield = (u.shield||0) + Math.max(0, roll); log(`${u.name} [普通防御] 获得护盾: ${Math.max(0, roll)}`, 'info'); } }
+function handleStandardGuard(s, u, t) { if(s.type==='guard' && (s.subtype!=='enhanced' || !clashEnabled()) && !u.isStaggered) { u._chaosImmune = true; const defContrib = battleRules().levelScaling ? (u.defenseLevel || 0) - (t ? (t.offenseLevel || 0) : 0) : 0; const roll = s.basePower + defContrib; u.shield = (u.shield||0) + Math.max(0, roll); log(`${u.displayName||u.name} [普通防御] 获得护盾: ${Math.max(0, roll)}`, 'info'); } }
 function processCoinEffects(c, h, u, t, isCrit, damage, coinIdx, onlyTrigger, baseCtx) {
     if (!c.effects) return;
     // ★★★ 同一枚硬币的效果共用 context ★★★
@@ -2027,6 +2146,6 @@ function prettifyLog(m) {
     if (_leak) console.warn('[log-i18n] 疑似英文 id 泄漏到战斗日志:', _leak[0], '←', m);
     return s;
 }
-function log(m,t) { const d=document.getElementById('combat-log'); if(d) { const cls = t==='ally'?'log-ally':t==='enemy'?'log-enemy':t==='warn'?'log-warn':t==='turn'?'log-turn':'log-info'; d.insertAdjacentHTML('beforeend', `<div class="log-entry ${cls}"><span class="log-text">${prettifyLog(m)}</span></div>`); d.scrollTop = d.scrollHeight; } }
-window.clearCombatLog = function() { const d = document.getElementById('combat-log'); if (d) d.innerHTML = ''; if (window.resetCoinBar) window.resetCoinBar(); }
+function log(m,t) { if (window.appendBattleLog) { window.appendBattleLog(prettifyLog(m), t); return; } const d=document.getElementById('combat-log'); if(d) { const cls = t==='ally'?'log-ally':t==='enemy'?'log-enemy':t==='warn'?'log-warn':t==='turn'?'log-turn':'log-info'; d.insertAdjacentHTML('beforeend', `<div class="log-entry ${cls}"><span class="log-text">${prettifyLog(m)}</span></div>`); d.scrollTop = d.scrollHeight; } }
+window.clearCombatLog = function() { if (window.resetBattleLog) window.resetBattleLog(false); const d = document.getElementById('combat-log'); if (d) d.innerHTML = ''; if (window.resetCoinBar) window.resetCoinBar(); }
 function clearLog() { const d=document.getElementById('combat-log'); if(d) d.innerHTML=''; }

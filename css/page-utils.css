@@ -5,7 +5,7 @@
  * 否则会出现"内联时生效、换 class 后失效"的视觉变化。仍然低于 ID 选择器与 !important，
  * 与内联 style 的相对关系保持一致；且不使用 !important，保证 JS 的行内覆盖依旧生效。
  *
- * 等价性由 .dsh-battle-test/audit-visual-equivalence.mjs 逐元素比对计算样式来证明。
+ * 等价性由 tests/audit-visual-equivalence.mjs 逐元素比对计算样式来证明。
  */
 .iu-advanced-block.iu-advanced-block { display:none; margin-top:8px; border-top:1px dashed rgba(201,163,92,0.3); padding-top:8px; }
 .iu-btn-block-mt10.iu-btn-block-mt10 { width:100%; margin-top:10px; }

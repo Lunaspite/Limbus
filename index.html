@@ -4,10 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <title>Limbus Combat Sim v2.0</title>
+    <title>Limbussim · 战斗与时装</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/battle.css">
+    <link rel="stylesheet" href="css/rule-options.css">
+    <link rel="stylesheet" href="css/player-guide.css">
     <link rel="stylesheet" href="css/page-utils.css">
     <link rel="stylesheet" href="css/js-utils.css">
 </head>
@@ -16,12 +18,59 @@
         <nav class="top-nav">
             <span class="nav-title nav-title-sep">LIMBUS SIM</span>
             <div class="nav-actions">
+                <a href="#battle-rules" class="nav-btn" id="rule-nav" title="展开规则配置">规则配置<i class="nav-go">›</i></a>
                 <span class="nav-btn nav-current" title="当前页面: 战斗模拟"><span data-icon="swords"></span>战斗</span>
                 <a href="editor.html" class="nav-btn" title="跳转到: 单位编辑器页面"><span data-icon="users"></span>单位<i class="nav-go">›</i></a>
                 <a href="status_editor.html" class="nav-btn" title="跳转到: 状态逻辑构建页面"><span data-icon="spark"></span>状态<i class="nav-go">›</i></a>
                 <a href="data_manager.html" class="nav-btn" title="跳转到: 数据管理中心页面"><span data-icon="data"></span>数据<i class="nav-go">›</i></a>
             </div>
         </nav>
+
+        <details class="rule-options" id="battle-rules">
+            <summary><span>战斗规则</span><span class="rule-current" id="rule-summary">随机速度 · 随机硬币 · 拼点 · 时装</span></summary>
+            <div class="rule-content">
+                <div class="rule-toolbar">
+                    <button type="button" id="rule-reset">恢复全部默认规则</button>
+                    <button type="button" id="rule-demo">恢复默认编队</button>
+                </div>
+                <div class="rule-groups">
+                    <fieldset class="rule-group">
+                        <legend>行动顺序</legend>
+                        <label>出手顺序<select data-rule="order"><option value="randomSpeed">随机速度排序</option><option value="fixedSpeed">速度区间均值排序</option><option value="allyFirst">我方先行</option><option value="enemyFirst">敌方先行</option></select></label>
+
+                        <label class="rule-sub">允许在单位卡片指定速度<select data-rule="manualSpeed"><option value="true" >是</option><option value="false">否</option></select></label>
+                        <label>多行动槽<select data-rule="multipleActions"><option value="true" >是</option><option value="false">否</option></select></label>
+                        <small>开启多行动槽后，每回合可选 1–6 个技能。</small><label>时装规则<select data-rule="outfits"><option value="true">开启</option><option value="false">关闭</option></select></label><small>在编队卡片换装，保留原有属性和技能。</small>
+                    </fieldset>
+                    <fieldset class="rule-group">
+                        <legend>命中判定</legend>
+                        <label>命中方式<select data-rule="hitMode"><option value="coins">随机硬币多段</option><option value="fixed">固定正面多段（保留强制反面）</option><option value="single">基础威力单次命中</option></select></label>
+
+                        <label class="rule-sub">双方指认时拼点<select data-rule="clash"><option value="true" >是</option><option value="false">否</option></select></label>
+                        <small id="rule-clash-note"></small>
+                    </fieldset>
+                    <fieldset class="rule-group">
+                        <legend>理智与资源</legend>
+                        <label>理智变化与恐慌<select data-rule="moraleSystem"><option value="true" >是</option><option value="false">否</option></select></label>
+                        <label>理智影响硬币概率<select data-rule="moraleCoinBias"><option value="true" >是</option><option value="false">否</option></select></label>
+                        <small id="rule-morale-note"></small>
+                        <label>属性团队资源获取与消耗<select data-rule="affinityResources"><option value="true" >是</option><option value="false">否</option></select></label>
+                    </fieldset>
+                    <fieldset class="rule-group">
+                        <legend>伤害与状态</legend>
+                        <label>攻防等级差修正<select data-rule="levelScaling"><option value="true" >是</option><option value="false">否</option></select></label>
+                        <label>物理类型抗性<select data-rule="physicalResistance"><option value="true" >是</option><option value="false">否</option></select></label>
+                        <label>属性抗性<select data-rule="affinityResistance"><option value="true" >是</option><option value="false">否</option></select></label>
+                        <label>生命阈值混乱<select data-rule="thresholdStagger"><option value="true" >是</option><option value="false">否</option></select></label>
+                        <label>暴击判定<select data-rule="criticalHits"><option value="true" >是</option><option value="false">否</option></select></label>
+                        <label>群体攻击容量<select data-rule="multiTarget"><option value="true" >是</option><option value="false">否</option></select></label>
+                    </fieldset>
+                </div>
+                <p class="rule-description" id="rule-description"></p>
+                <p class="rule-note">规则独立生效，冲突项自动禁用。切换仅影响后续回合，不改写单位、技能和状态定义。</p>
+                <a class="rule-secondary" href="engine/index.html">高级规则包工作台 ›</a>
+            </div>
+        </details>
 
         <div class="battle-layout">
             <!-- 双方编队 -->
@@ -38,6 +87,7 @@
                 <div class="team-panel enemy" id="enemy-team-panel">
                     <div id="enemy-sin-bar" class="sin-bar side-sin-bar"></div>
                     <h4>敌 方 编 队</h4>
+                    <label class="enemy-source-label">候选范围<select id="enemy-only"><option value="false">所有单位</option><option value="true">仅敌人</option></select></label>
                     <select id="enemy-unit-select" class="unit-picker" onchange="addToTeamFromSelect('enemy')">
                         <option value="">-- 添加单位 --</option>
                     </select>
@@ -46,11 +96,11 @@
             </div>
 
             <!-- 战斗场面：SD 小人对峙（左我方 右敌方） -->
-            <section class="stage-workspace"><div id="coin-bar"></div><details open id="stage-fold"><summary>战斗画面 <small>拖动单位到对方以指定目标</small></summary><div class="battle-stage" id="battle-stage"><canvas id="target-lines" aria-hidden="true"></canvas>
+            <section class="stage-workspace"><details open id="stage-fold"><summary>战斗画面 <small>拖动单位到对方以指定目标</small></summary><div class="battle-stage" id="battle-stage"><canvas id="target-lines" aria-hidden="true"></canvas>
                 <div class="stage-side stage-ally" id="stage-ally"></div>
                 <div class="stage-side stage-enemy" id="stage-enemy"></div>
             </div>
-
+                <div class="coin-dock"><div class="coin-dock-label">硬币结算</div><div id="coin-bar"></div></div>
             </details></section>
             <!-- 拼点面板 (边狱巴士风格) -->
             <div class="clash-panel iu-hidden" id="clash-panel">
@@ -73,13 +123,15 @@
 
             <!-- 战斗记录 -->
             <div class="log-panel">
-                <div class="log-panel-title"><span>战斗记录</span><button class="log-clear-btn" onclick="clearCombatLog()" title="清空记录">清空</button></div>
+                <div class="log-panel-title"><span>战斗日志 <small id="log-count">0 条</small></span><div class="log-tools"><button type="button" id="log-export">导出 TXT</button><button class="log-clear-btn" onclick="clearCombatLog()" title="清空记录">清空</button></div></div>
+                <div class="log-toolbar"><select id="log-filter" aria-label="日志类别"><option value="all">全部事件</option><option value="clash">拼点</option><option value="damage">伤害 / 回复</option><option value="status">状态 / 资源</option><option value="warn">警告</option><option value="system">回合 / 行动</option></select><select id="log-search" aria-label="按单位或技能筛选"><option value="">所有单位与技能</option></select><label>跟随最新<select id="log-follow"><option value="true" >是</option><option value="false">否</option></select></label></div>
                 <div id="combat-log" class="log-area"></div>
             </div>
         </div>
 
         <div class="bottom-action-bar">
-            <button class="btn-main" onclick="startCombat()">开始拼点</button>
+            <button class="btn-main" id="start-round-btn" onclick="startCombat()">开始拼点</button>
+            <label class="playback-control">动画速度<select id="playback-speed" aria-label="动画速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="0">即时</option></select></label>
             <button class="btn-sub" onclick="resetCombat()">重置</button>
             <button class="btn-sub" onclick="clearAllTeams()">清空编队</button>
             <button class="btn-sub" id="music-toggle-btn" onclick="toggleMusicPanel()" title="音乐播放器">♪</button>
@@ -93,7 +145,7 @@
                 <button class="music-close" onclick="toggleMusicPanel()" title="关闭"><span data-icon="close"></span></button>
             </h5>
             <div class="music-now" id="music-now">未加载曲目 — 点击下方导入本地音乐</div>
-            <input type="range" class="music-seek" id="music-seek" min="0" max="100" value="0" oninput="musicSeek(this.value)">
+            <input type="number" step="1" class="music-seek" id="music-seek" min="0" max="100" value="0" oninput="musicSeek(this.value)">
             <div class="music-controls">
                 <button onclick="musicPrev()" title="上一首"><span data-icon="swap"></span></button>
                 <button class="music-play-btn" id="music-play-btn" onclick="musicTogglePlay()" title="播放/暂停">▶</button>
@@ -102,7 +154,7 @@
             </div>
             <div class="music-sub">
                 <span>音量</span>
-                <input type="range" id="music-vol" min="0" max="100" value="70" oninput="musicSetVolume(this.value)">
+                <input type="number" step="1" id="music-vol" min="0" max="100" value="70" oninput="musicSetVolume(this.value)">
                 <span id="music-vol-label">70</span>
             </div>
             <div class="music-list" id="music-list"></div>
@@ -111,34 +163,37 @@
         </div>
     </div>
 
-    <script src="js/icons.js?v=20260913c"></script>
+    <script src="js/icons.js?v=20261228wardrobe1"></script>
     <script>
         // 将 data-icon 属性替换为对应 SVG 图标
         document.querySelectorAll('[data-icon]').forEach(el => {
             el.outerHTML = (window.ICONS && window.ICONS[el.dataset.icon]) || '';
         });
     </script>
-    <script src="js/constants.js?v=20260913c"></script>
-    <script src="js/status-meta.js?v=20261022a"></script>
-    <script src="js/core_logic.js?v=20260913c"></script>
-    <script src="js/units_honglu.js?v=20260913c"></script>
-    <script src="js/units_yukari.js?v=20260913c"></script>
+    <script src="js/constants.js?v=20261228wardrobe1"></script>
+    <script src="js/status-meta.js?v=20261228wardrobe1"></script>
+    <script src="js/core_logic.js?v=20261228wardrobe1"></script>
+    <script src="js/units_honglu.js?v=20261228wardrobe1"></script>
+    <script src="js/units_yukari.js?v=20261228wardrobe1"></script>
     <!-- ★ 2026-11-09: 追加人格 Cinq协会 南部5科科长 堂吉诃德（10305，effects 补全版跨过基线空壳） -->
-    <script src="js/units_donquixote.js?v=20261109a"></script>
+    <script src="js/units_donquixote.js?v=20261228wardrobe1"></script>
     <!-- ★ P3: 官方 196 个人格基线（面板+技能壳；effects 为空，脚本→效果待 P9 取证） -->
-    <script src="js/units_official.js?v=20261018a"></script>
+    <script src="js/units_official.js?v=20261228wardrobe1"></script>
     <!-- ★ P4: 官方素材索引（立绘/技能图标/状态图标/技能框；路径由 manifest 生成，勿硬编码） -->
-    <script src="js/official-assets.js?v=20261018a"></script>
-    <script src="js/battle_system.js?v=20260913c"></script>
-    <script src="js/coin-bar.js?v=20260913c"></script>   <!-- 硬币条可视化(纯渲染, 任务#13) -->
-    <script src="js/editor_system.js?v=20260913c"></script>
-    <script src="js/music_player.js?v=20260913c"></script>
-    <script src="js/main.js?v=20260913c"></script>
+    <script src="js/official-assets.js?v=20261228wardrobe1"></script>
+    <script src="js/battle_system.js?v=20261228wardrobe1"></script>
+    <script src="js/battle-log.js?v=20261228wardrobe1"></script>
+    <script src="js/coin-bar.js?v=20261228wardrobe1"></script>   <!-- 硬币条可视化(纯渲染, 任务#13) -->
+    <script src="js/editor_system.js?v=20261228wardrobe1"></script>
+    <script src="js/music_player.js?v=20261228wardrobe1"></script>
+    <script src="js/main.js?v=20261228wardrobe1"></script>
     <!-- ★ SD 挑图：点场面小人从 935 张官方素材（art/chibi 等）里挑，或上传本地图（2026-11-09） -->
-    <script src="js/sd-library.js?v=20261109a"></script>
-    <script src="js/sd_picker.js?v=20261109a"></script>
+    <script src="js/sd-library.js?v=20261228wardrobe1"></script>
+    <script src="js/sd_picker.js?v=20261228wardrobe1"></script>
     <!-- ★ chibi 人物主体包围盒（tools/official/build-chibi-box.mjs 生成）：站位框等比缩放用 -->
-    <script src="js/official-chibi-box.js?v=20261206a"></script>
-    <script src="js/stage_view.js?v=20261206a"></script>
+    <script src="js/official-chibi-box.js?v=20261228wardrobe1"></script>
+    <script src="js/stage_view.js?v=20261228wardrobe1"></script>
+    <script src="js/rule-options-ui.js?v=20261228wardrobe1"></script>
+    <script src="js/player-guide.js?v=20261228wardrobe1"></script>
 </body>
 </html>

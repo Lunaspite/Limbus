@@ -1,7 +1,7 @@
-/* css/preview.css —— 由 .dsh-battle-test/preview.html 的 <style> 块外提（P3 样式外提，语义等值搬运）
-   来源页面: .dsh-battle-test/preview.html（生成器: .dsh-battle-test/render-preview.mjs）
+/* css/preview.css —— 由 tests/preview.html 的 <style> 块外提（P3 样式外提，语义等值搬运）
+   来源页面: tests/preview.html（生成器: tests/render-preview.mjs）
    归一化内容哈希: c6d0e424bd4f1292
-   ⚠ 搬迁不改写声明；如需改动请同时更新 .dsh-battle-test/baseline/inline-styles-baseline.json 的口径说明 */
+   ⚠ 搬迁不改写声明；如需改动请同时更新 tests/baseline/inline-styles-baseline.json 的口径说明 */
 body { padding: 24px; font-family: system-ui, sans-serif; }
 h2 { color: var(--gold-bright, #e0c070); font-size: 1rem; margin: 22px 0 8px; border-bottom: 1px solid rgba(201,163,92,.35); padding-bottom: 6px; }
 table { border-collapse: collapse; width: 100%; }

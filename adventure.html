@@ -50,12 +50,12 @@
 </div>
 
 <!-- 引擎：与战斗模拟器共用同一套脚本，不改一行内核 -->
-<script src="js/constants.js"></script>
-<script src="js/status-meta.js"></script>
-<script src="js/core_logic.js"></script>
-<script src="js/units_official.js"></script>
-<script src="js/official-assets.js"></script>
-<script src="js/battle_system.js"></script>
+<script src="js/constants.js?v=20261228wardrobe1"></script>
+<script src="js/status-meta.js?v=20261228wardrobe1"></script>
+<script src="js/core_logic.js?v=20261228wardrobe1"></script>
+<script src="js/units_official.js?v=20261228wardrobe1"></script>
+<script src="js/official-assets.js?v=20261228wardrobe1"></script>
+<script src="js/battle_system.js?v=20261228wardrobe1"></script>
 
 <script>
 /* ─────────────────────────────────────────────
@@ -213,7 +213,7 @@ function render(nodeKey) {
 /* 启动：走引擎自己的载入路径，和模拟器首页一致 */
 if (!window.loadData) {
   elTitle.textContent = '引擎载入失败';
-  elProse.textContent = 'js/ 下的脚本没有加载成功，确认文件路径。';
+  elProse.textContent = '战斗加载失败，请刷新后重试。';
 } else {
   window.loadData();
   UNIT_DB = window.unitDatabase || [];

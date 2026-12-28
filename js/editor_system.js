@@ -8,6 +8,12 @@
 // ==========================================================
 
 window.resetCombat = function() {
+    if (window.isBattleRoundRunning?.()) return;
+    const slotPlans = [window.allyTeam||[],window.enemyTeam||[]].map(team => team.map(u => ({
+        _outfit:u._outfit,_actionSlotCount:u._actionSlotCount,_selectedSkill:u._selectedSkill,_selectedTarget:u._selectedTarget,
+        _selectedTargetSlot:u._selectedTargetSlot,_actionSlots:JSON.parse(JSON.stringify(u._actionSlots||[]))
+    })));
+    const speedOverrides = [window.allyTeam||[],window.enemyTeam||[]].map(team => team.map(u => u._manualSpeed));
     // 保存当前编队中的单位索引
     const allyIndices = (window.allyTeam||[]).map(u => window.unitDatabase.indexOf(window.unitDatabase.find(db => db.name === u.name)));
     const enemyIndices = (window.enemyTeam||[]).map(u => window.unitDatabase.indexOf(window.unitDatabase.find(db => db.name === u.name)));
@@ -15,28 +21,35 @@ window.resetCombat = function() {
     window.clearTeams();
     allyIndices.forEach(i => { if(i >= 0) window.addToTeam('ally', i); });
     enemyIndices.forEach(i => { if(i >= 0) window.addToTeam('enemy', i); });
+    [window.allyTeam,window.enemyTeam].forEach((team,j) => team.forEach((u,i) => { Object.assign(u,slotPlans[j][i]); u._manualSpeed = speedOverrides[j][i]; if (window.getBattleRules?.().manualSpeed && Number.isInteger(u._manualSpeed)) u.currentSpeed = u._manualSpeed; }));
+    if (window.saveTeamsState) window.saveTeamsState();
     renderTeamPanels();
     const d = document.getElementById('combat-log');
-    if(d) d.innerHTML = '<div class="log-entry log-turn">战斗已重置 · 全部单位恢复</div>';
+    if (window.resetBattleLog) { window.resetBattleLog(true); window.log("战斗已重置 · 全部单位恢复", "turn"); }
+    else if(d) d.innerHTML = '<div class="log-entry log-turn">战斗已重置 · 全部单位恢复</div>';
     // ★ P5: 硬币条一并复位，避免上一场的硬币残留在界面上
     if (window.resetCoinBar) window.resetCoinBar();
 }
 
 window.clearAllTeams = function() {
+    if (window.isBattleRoundRunning?.()) return;
+    if (window.resetCoinBar) window.resetCoinBar();
     window.clearTeams();
     if (window.saveTeamsState) window.saveTeamsState();
     renderTeamPanels();
     const d = document.getElementById('combat-log');
-    if(d) d.innerHTML = '<div class="log-entry log-turn">编队已清空</div>';
+    if (window.resetBattleLog) { window.resetBattleLog(true); window.log("编队已清空", "turn"); }
+    else if(d) d.innerHTML = '<div class="log-entry log-turn">编队已清空</div>';
 }
 
 window.addToTeamFromSelect = function(side) {
+    if (window.isBattleRoundRunning?.()) return;
     const sel = document.getElementById(`${side}-unit-select`);
     if (!sel || sel.value === '') return;
     const unit = window.addToTeam(side, parseInt(sel.value));
     if (unit && window.log) {
         const sideName = side === 'ally' ? '我方' : '敌方';
-        window.log(`${sideName}加入: ${unit.name}`, 'info');
+        window.log(`${sideName}加入: ${unit.displayName||unit.name}`, 'info');
     }
     renderTeamPanels();
     sel.value = '';
@@ -45,6 +58,7 @@ window.addToTeamFromSelect = function(side) {
 window.renderTeamPanels = function() {
     renderTeamSide('ally');
     renderTeamSide('enemy');
+    window.refreshLogChoices?.();
     updateSinResourceDisplay();
 }
 
@@ -125,12 +139,62 @@ window.estimateClashOdds = function(mySkill, myUnit, targetSkill, targetUnit) {
     return { label: '绝望', cls: 'odds-hopeless' };
 }
 
+function renderActionSlotExtras(unit, side, idx, enemies, rules) {
+    if (!rules.multipleActions) return '';
+    const count = window.getUnitActionSlotCount(unit);
+    const disabled = window.isBattleRoundRunning?.() ? 'disabled' : '';
+    function targetSlots(selection, targetIndex) {
+        const max = Number.isInteger(targetIndex) && enemies[targetIndex] ? window.getUnitActionSlotCount(enemies[targetIndex]) : 6;
+        return '<option value="">目标槽: 自动</option>' + Array.from({length:max},(_,i)=>`<option value="${i}" ${selection===i?'selected':''}>目标槽 ${i+1}</option>`).join('');
+    }
+    let html = `<label class="action-slot-count">行动槽 <select ${disabled} onchange="setUnitActionSlotCount('${side}',${idx},this.value)" aria-label="行动槽数量">${Array.from({length:6},(_,i)=>`<option value="${i+1}" ${count===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label>
+      <label class="action-slot-label">第 1 槽 <select ${disabled} aria-label="第1槽目标行动槽" onchange="setUnitSlotPlan('${side}',${idx},0,'targetSlot',this.value)">${targetSlots(unit._selectedTargetSlot,unit._selectedTarget)}</select></label>`;
+    for (let slot=1;slot<count;slot++) {
+        const plan=unit._actionSlots?.[slot-1] || {};
+        const skills = '<option value="auto">自动选择技能</option><option value="-1" '+(plan.skill===-1?'selected':'')+'>无技能</option>'+(unit.skills||[]).map((sk,i)=>`<option value="${i}" ${plan.skill===i?'selected':''}>${sk.displayName||sk.name}</option>`).join('');
+        const targets = '<option value="">指认: 自动</option>'+enemies.map((enemy,i)=>`<option value="${i}" ${plan.target===i?'selected':''}>${enemy.displayName||enemy.name}</option>`).join('');
+        html += `<div class="action-slot-plan"><span>第 ${slot+1} 槽</span>
+          <select ${disabled} aria-label="第${slot+1}槽技能" onchange="setUnitSlotPlan('${side}',${idx},${slot},'skill',this.value)">${skills}</select>
+          <select ${disabled} aria-label="第${slot+1}槽目标" onchange="setUnitSlotPlan('${side}',${idx},${slot},'target',this.value)">${targets}</select>
+          <select ${disabled} aria-label="第${slot+1}槽目标行动槽" onchange="setUnitSlotPlan('${side}',${idx},${slot},'targetSlot',this.value)">${targetSlots(plan.targetSlot,plan.target)}</select></div>`;
+    }
+    return html;
+}
+window.setUnitActionSlotCount = function(side, idx, value) {
+    if (window.isBattleRoundRunning?.()) return;
+    const u=(side==='ally'?window.allyTeam:window.enemyTeam)?.[idx];const n=Number(value);
+    if (!u || !Number.isInteger(n) || n<1 || n>6) return;
+    u._actionSlotCount=n;
+    const foes = side==='ally'?window.enemyTeam:window.allyTeam;
+    (foes||[]).forEach(f=>{
+        if(f._selectedTarget===idx && f._selectedTargetSlot>=n) f._selectedTargetSlot=null;
+        (f._actionSlots||[]).forEach(p=>{if(p&&p.target===idx&&p.targetSlot>=n)p.targetSlot=null;});
+    });
+    window.saveTeamsState?.();window.renderTeamPanels?.();
+};
+window.setUnitSlotPlan = function(side, idx, slot, field, value) {
+    if (window.isBattleRoundRunning?.()) return;
+    const team=side==='ally'?window.allyTeam:window.enemyTeam, foes=side==='ally'?window.enemyTeam:window.allyTeam;
+    const u=team?.[idx];if(!u||!Number.isInteger(slot)||slot<0||slot>=window.getUnitActionSlotCount(u))return;
+    if (!['skill','target','targetSlot'].includes(field) || (slot===0&&field!=='targetSlot')) return;
+    const n=value===''||value==='auto'?null:Number(value);
+    if(n!==null&&(!Number.isInteger(n)||(field==='skill'?(n< -1||n>=(u.skills||[]).length):field==='target'?(n<0||n>=(foes||[]).length):(n<0||n>=6))))return;
+    if(slot===0)u._selectedTargetSlot=n;
+    else {
+        const slots=u._actionSlots||(u._actionSlots=[]);
+        const p=slots[slot-1]||(slots[slot-1]={});
+        p[field]=n;if(field==='target')p.targetSlot=null;
+    }
+    window.saveTeamsState?.();window.renderTeamPanels?.();
+};
+
 window.renderTeamSide = function(side) {
     const container = document.getElementById(`${side}-team-units`);
     const team = side === 'ally' ? (window.allyTeam || []) : (window.enemyTeam || []);
     const enemyTeam = side === 'ally' ? (window.enemyTeam || []) : (window.allyTeam || []);
     if (!container) return;
 
+    const rules = window.getBattleRules ? window.getBattleRules() : {clash:true,hitMode:'coins',multiTarget:true};
     let html = '';
     if (team.length === 0) {
         html += `<div class="empty-hint">${window.icon('users')}上方选择框添加单位</div>`;
@@ -144,8 +208,9 @@ window.renderTeamSide = function(side) {
         const sideClass = side === 'ally' ? 'ally-side' : 'enemy-side';
         // ★ U2e: 无自定义头像时，官方人格改用 SD 小人（Q 版战斗形象）；素材缺失回退「?」
         const _sd = (!unit.avatar && window.officialSdOf) ? window.officialSdOf(unit) : '';
-        const avatarHtml = unit.avatar
-            ? `<img src="${unit.avatar}" class="unit-avatar" onerror="this.parentElement.querySelector('.unit-avatar').outerHTML='<div class=\\'unit-avatar avatar-absent\\'>?</div>'">`
+        const costume = window.battleOutfit?.(unit);
+        const avatarHtml = costume || unit.avatar
+            ? `<img src="${costume || unit.avatar}" class="unit-avatar" onerror="this.parentElement.querySelector('.unit-avatar').outerHTML='<div class=\\'unit-avatar avatar-absent\\'>?</div>'">`
             : (_sd
                 ? `<img src="${_sd}" class="unit-avatar" onerror="this.outerHTML='<div class=\\'unit-avatar avatar-absent\\'>?</div>'">`
                 : `<div class="unit-avatar avatar-absent">?</div>`);
@@ -172,8 +237,9 @@ window.renderTeamSide = function(side) {
         if (unit.skills && unit.skills.length > 0) {
             skillOpts += unit.skills.map((s, si) => {
                 const egoMark = s.type==='ego' ? ' [EGO]' : '';
-                const wMark = (s.attackWeight||1) > 1 ? ` W${s.attackWeight}` : '';
-                return `<option value="${si}" ${unit._selectedSkill===si?'selected':''}>${s.name} (基础${s.basePower}${(s.coins||[]).some(c=>c&&c.coinType==='minus')?'-':'+'}硬币${s.coinPower}×${s.coinCount})${egoMark}${wMark}</option>`;
+                const wMark = rules.multiTarget && (s.attackWeight||1) > 1 ? ` W${s.attackWeight}` : '';
+                const powerText = rules.hitMode === 'single' ? `基础${s.basePower} · 单次` : `基础${s.basePower}${(s.coins||[]).some(c=>c&&c.coinType==='minus')?'-':'+'}硬币${s.coinPower}×${s.coinCount}`;
+                return `<option value="${si}" ${unit._selectedSkill===si?'selected':''}>${s.displayName||s.name} (${powerText})${egoMark}${wMark}</option>`;
             }).join('');
         }
 
@@ -181,7 +247,7 @@ window.renderTeamSide = function(side) {
         let targetOpts = '<option value="">指认: 自动</option>';
         enemyTeam.forEach((eu, ei) => {
             if (eu.currentHp > 0) {
-                targetOpts += `<option value="${ei}" ${unit._selectedTarget===ei?'selected':''}>指认: ${eu.name}</option>`;
+                targetOpts += `<option value="${ei}" ${unit._selectedTarget===ei?'selected':''}>指认: ${eu.displayName||eu.name}</option>`;
             }
         });
 
@@ -202,7 +268,7 @@ window.renderTeamSide = function(side) {
             const iTargetIt = (mySel === undefined || mySel === null)
                 ? (getUnitTarget(unit, oppTeamArr) === eu)
                 : (oppTeamArr[mySel] === eu);
-            if (iTargetIt && !clashPair) {
+            if (rules.clash && iTargetIt && !clashPair) {
                 const mySkill = getTeamSkill(unit);
                 const itsSkill = getTeamSkill(eu);
                 const odds = window.estimateClashOdds(mySkill, unit, itsSkill, eu);
@@ -211,12 +277,12 @@ window.renderTeamSide = function(side) {
         });
 
         html += `<div class="unit-card-mini ${sideClass}${staggeredClass}${deadClass}" id="unit-${side}-${idx}">
-            ${clashPair ? `<div class="clash-ribbon" title="与 ${clashPair.with.name} 互相指认, 将进行拼点">拼点${clashPair.odds ? `<span class="odds ${clashPair.odds.cls}">${clashPair.odds.label}</span>` : ''}</div>` : ''}
+            ${clashPair && !rules.multipleActions ? `<div class="clash-ribbon" title="与 ${clashPair.with.displayName||clashPair.with.name} 互相指认, 将进行拼点">拼点${clashPair.odds ? `<span class="odds ${clashPair.odds.cls}">${clashPair.odds.label}</span>` : ''}</div>` : ''}
             ${avatarHtml}
             <div class="unit-info-mini">
                 <div class="unit-name-row">
-                    <span class="unit-speed-orb" title="速度值 (决定行动顺序)">${unit.currentSpeed||0}</span>
-                    <span class="unit-name-mini">${unit.name}</span>
+                    <span class="unit-speed-orb" title="速度值（基础区间：${unit.speedMin}–${unit.speedMax}；按行动顺序规则判定）">${unit.currentSpeed||0}</span>
+                    <span class="unit-name-mini">${unit.displayName||unit.name}</span>
                     <span class="unit-lv">Lv.${unit.level||45}</span>
                 </div>
                 <div class="unit-bars-mini">
@@ -232,8 +298,12 @@ window.renderTeamSide = function(side) {
                     ${attackersOnMe.length?`<span class="targeted-by" title="被对方指认">← ${attackersOnMe.join('、')}</span>`:''}
                 </div>
                 <div class="unit-selects">
-                    <select onchange="setUnitSkill('${side}',${idx},this.value)" title="选择使用的技能">${skillOpts}</select>
-                    <select onchange="setUnitTarget('${side}',${idx},this.value)" title="指认攻击目标: 双方互相指认时触发拼点">${targetOpts}</select>
+                    ${rules.outfits ? outfitControl(unit,side,idx) : ''}
+                    ${rules.manualSpeed ? `<label class="manual-speed-label">指定速度 <input class="manual-speed-input" type="number" min="1" max="999" step="1" placeholder="自动" value="${Number.isInteger(unit._manualSpeed) ? unit._manualSpeed : ''}" ${window.isBattleRoundRunning?.() ? 'disabled' : ''} onchange="setUnitManualSpeed('${side}',${idx},this.value)" title="留空按行动顺序规则计算"></label>` : ''}
+                    ${rules.multipleActions ? '<span class="action-slot-label">第 1 槽 · 技能与目标</span>' : ''}
+                    <select ${window.isBattleRoundRunning?.() ? 'disabled' : ''} onchange="setUnitSkill('${side}',${idx},this.value)" title="选择使用的技能">${skillOpts}</select>
+                    <select ${window.isBattleRoundRunning?.() ? 'disabled' : ''} onchange="setUnitTarget('${side}',${idx},this.value)" title="${rules.clash ? '指认攻击目标: 双方互相指认时触发拼点' : '选择本次技能目标'}">${targetOpts}</select>
+                    ${renderActionSlotExtras(unit,side,idx,enemyTeam,rules)}
                 </div>
                 <div class="unit-status-mini">${renderStatusChips(unit)}</div>
             </div>
@@ -247,13 +317,14 @@ window.renderTeamSide = function(side) {
     if (sel && window.unitDatabase) {
         const current = sel.value;
         sel.innerHTML = '<option value="">-- 添加单位 --</option>' + 
-            window.unitDatabase.map((u,i) => `<option value="${i}">${u.name} (Lv.${u.level})</option>`).join('');
+            window.unitDatabase.map((u,i) => ({u,i})).filter(({u}) => side !== 'enemy' || document.getElementById('enemy-only')?.value !== 'true' || window.isEnemyRosterUnit(u)).map(({u,i}) => `<option value="${i}">${u.displayName||u.name} (Lv.${u.level})</option>`).join('');
         sel.value = current;
     }
 }
 
 // ★★★ 设置单位选择的技能 ★★★
 window.setUnitSkill = function(side, idx, skillIdx) {
+    if (window.isBattleRoundRunning?.()) return;
     const team = side === 'ally' ? window.allyTeam : window.enemyTeam;
     if (team && team[idx]) {
         // 'auto'/'' → null(自动); '-1' → -1(无技能, 引擎返回 null 技能); 其它 → 技能索引
@@ -265,16 +336,20 @@ window.setUnitSkill = function(side, idx, skillIdx) {
 
 // ★★★ 设置单位选择的目标 ★★★
 window.setUnitTarget = function(side, idx, targetIdx) {
+    if (window.isBattleRoundRunning?.()) return;
     const team = side === 'ally' ? window.allyTeam : window.enemyTeam;
     if (team && team[idx]) {
         team[idx]._selectedTarget = targetIdx === '' ? null : parseInt(targetIdx);
+        team[idx]._selectedTargetSlot = null;
         if (window.saveTeamsState) window.saveTeamsState();
+        if (window.getBattleRules?.().multipleActions) window.renderTeamPanels?.();
     }
 }
 
 // 修复: 原 wrapper 递归调用自身导致栈溢出, 这里保存核心实现后再包装
 window._coreRemoveFromTeam = window.removeFromTeam;
 window.removeFromTeam = function(side, idx) {
+    if (window.isBattleRoundRunning?.()) return;
     window._coreRemoveFromTeam(side, idx);
     renderTeamPanels();
 }
@@ -344,14 +419,26 @@ window.updateSinResourceDisplay = function() {
 
 let editingUnitIndex = -1, editingSkillIndex = -1, editingPassiveIndex = -1;
 
+window.setUnitManualSpeed = (side, idx, value) => {
+    if (window.isBattleRoundRunning?.()) return;
+    const u = (side === 'ally' ? window.allyTeam : window.enemyTeam)[idx];
+    if (!u) return;
+    const speed = Number(value);
+    if (value === '') delete u._manualSpeed;
+    else if (Number.isInteger(speed) && speed >= 1 && speed <= 999) { u._manualSpeed = speed; u.currentSpeed = speed; }
+    if (window.saveTeamsState) window.saveTeamsState();
+    window.renderTeamPanels();
+};
+
 window.initBattlePage = function() {
     // ★★★ 恢复上次编队与技能/目标选择 (刷新不丢失) ★★★
     if (window.loadTeamsState && window.loadTeamsState()) {
         renderTeamPanels();
         const d = document.getElementById('combat-log');
-        if (d) d.innerHTML = '<div class="log-entry log-turn">已恢复上次编队 · 单位状态已重置</div>';
+        if (window.resetBattleLog) { window.resetBattleLog(true); window.log("已恢复上次编队 · 单位状态已重置", "turn"); }
+        else if (d) d.innerHTML = '<div class="log-entry log-turn">已恢复上次编队 · 单位状态已重置</div>';
     } else {
-        renderTeamPanels();
+        if (window.loadExistingRoster) window.loadExistingRoster(true); else renderTeamPanels();
     }
 }
 
@@ -475,7 +562,7 @@ window.renderUnitList = function(keyword) {
     const hidden = window.unitDatabase.filter((u) => u && u._nonPlayable).length;
     const list = window.unitDatabase.map((u, i) => ({ u, i }))
         .filter(({ u }) => showNonPlayableUnits || !u._nonPlayable)
-        .filter(({ u }) => !kw || (u.name || '').toLowerCase().includes(kw));
+        .filter(({ i }) => !kw || String(i)===kw);
     const cards = list.length === 0
         ? `<div class="empty-hint">${window.icon('search')}没有匹配「${keyword}」的单位</div>`
         : list.map(({ u, i }) => {
@@ -491,7 +578,7 @@ window.renderUnitList = function(keyword) {
         <div class="unit-list-card${u.type==='ABNO' ? ' abno' : ''}${i === editingUnitIndex ? ' active' : ''}" data-unit-idx="${i}" onclick="startEditUnit(${i})">
             ${thumb}
             <div class="iu2-minw-0--fl-1">
-                <div class="unit-list-name">${u.name}</div>
+                <div class="unit-list-name">${u.displayName||u.name}</div>
                 <div class="unit-list-meta">Lv.${u.level} · HP ${u.baseHp} · ${u.type==='ABNO'?'异想体':'人类'} · 技能 ${(u.skills||[]).length} / 被动 ${(u.passives||[]).length}</div>
             </div>
             <div class="unit-list-actions">
@@ -501,12 +588,12 @@ window.renderUnitList = function(keyword) {
         </div>
     `;}).join('');
     c.innerHTML = `
-        <div class="search-box"><input type="text" placeholder="搜索单位名称..." value="${keyword||''}" oninput="renderUnitList(this.value)"></div>
+        <div class="search-box"><select aria-label="筛选单位" onchange="renderUnitList(this.value)"><option value="">全部单位</option>${window.unitDatabase.map((u,i)=>u._nonPlayable&&!showNonPlayableUnits?'':`<option value="${i}" ${kw===String(i)?'selected':''}>${u.displayName||u.name}</option>`).join('')}</select></div>
         ${cards}
         ${hidden ? `<div class="unit-list-card">
             <div class="iu2-minw-0--fl-1">
                 <div class="unit-list-name">${showNonPlayableUnits ? '已显示' : '已隐藏'} ${hidden} 个序章剧情形态</div>
-                <div class="unit-list-meta">非可玩人格（KidAppearance / season 0 / rank 1 / Wiki 无该 id）</div>
+                <div class="unit-list-meta">仅用于剧情的形象</div>
             </div>
             <div class="unit-list-actions">
                 <button class="btn btn-secondary btn-sm" onclick="toggleNonPlayableUnits()">${showNonPlayableUnits ? '隐藏' : '显示'}</button>
@@ -537,7 +624,7 @@ window.refreshUnitListSelection = function () {
 };
 
 window.createNewUnit = () => {
-    window.unitDatabase.push({ name: '新单位', level: 45, baseHp: 80, skills: [], passives: [] });
+    window.unitDatabase.push({ name: freshInternalKey('unit'), displayName:'新单位', level: 45, baseHp: 80, skills: [], passives: [] });
     window.saveData();
     renderUnitList();
     startEditUnit(window.unitDatabase.length - 1);   // ★ 单页：新建后直接进右栏编辑
@@ -611,9 +698,9 @@ window.startEditUnit = (idx) => {
     // 官方口径 = 体力上限的 65% / 35% / 15%（P0 取证：breakSection.sectionList 即百分比；LCT 同款文案「灰机数据校对」）
     const stagTools = '<div class="iu2-d-flex--gap-8px--ai-center">' +
         '<button class="btn btn-secondary btn-sm iu2-w-auto" onclick="setStaggerAuto()" ' +
-        'title="按官方占比 65% / 35% / 15% 填三档（P0 已取证：官方 sectionList 即最大体力百分比）">按体力自动计算</button>' +
+        'title="按官方占比 65% / 35% / 15% 填三档（按最大体力计算）">按体力自动计算</button>' +
         '<label class="iu2-d-flex--ai-center--gap-4px" title="锁定后，改体力/等级会按当前各档百分比重算绝对值">' +
-        `<input type="checkbox" ${window._stagLockPct ? 'checked' : ''} onchange="toggleStaggerLock(this.checked)">锁定为百分比</label></div>`;
+        `锁定为百分比<select onchange="toggleStaggerLock(this.value==='true')">${booleanOptions(window._stagLockPct)}</select></label></div>`;
     const _traitPool = (() => {
         const out = (typeof getAllTraitOptions === 'function') ? Object.keys(getAllTraitOptions()) : [];
         (Array.isArray(u.traits) ? u.traits : []).forEach((t) => { if (t && out.indexOf(t) < 0) out.push(t); });
@@ -626,14 +713,15 @@ window.startEditUnit = (idx) => {
     editor.innerHTML = `
     <div class="editor-section">
         <div class="section-header"><span>基本信息</span><button class="btn btn-secondary btn-sm" onclick="exitUnitEditor()">返回</button></div>
-        <div class="input-row"><div class="input-group iu2-fl-2"><label>名称</label><input value="${u.name}" onchange="updateUnitKV('name', this.value)"></div>
+        <div class="input-row"><div class="input-group iu2-fl-2"><label>名称</label><input type="text" data-display-name maxlength="60" value="${u.displayName||u.name}" onchange="setDisplayName('Unit',this)"></div>
         <div class="input-group"><label>类型</label><select onchange="updateUnitKV('type', this.value)"><option value="HUMAN" ${u.type==='HUMAN'?'selected':''}>人类</option><option value="ABNO" ${u.type==='ABNO'?'selected':''}>异想体</option></select></div></div>
+        <div class="input-group full-width"><label>编队分类</label><select onchange="updateUnitKV('isEnemy', this.value === 'true')"><option value="false" ${!window.isEnemyRosterUnit(u) ? 'selected' : ''}>普通单位</option><option value="true" ${window.isEnemyRosterUnit(u) ? 'selected' : ''}>敌人（默认编队候选）</option></select></div>
         <div class="input-group full-width iu2-mb-8px">
             <label>头像</label>
             <div class="iu2-d-flex--gap-8px--ai-center">
                 ${u.avatar ? `<img class="iu2-w-48px--h-48px--br-50--objectfit-cover--bd-2pxsolid4" src="${u.avatar}">` : `<div class="iu2-w-48px--h-48px--br-50--bg-222--bd-2pxsolid444--d-fle">?</div>`}
                 <input class="iu2-fs-07rem--fl-1" type="file" accept="image/*" onchange="uploadAvatar(this)">
-                <input class="iu2-fs-07rem--fl-1" value="${u.avatar||''}" onchange="updateUnitKV('avatar', this.value)" placeholder="或粘贴URL">
+                <button class="btn btn-secondary" onclick="openSdPicker(${editingUnitIndex})">从图库选择</button>
             </div>
         </div>
         
@@ -642,6 +730,10 @@ window.startEditUnit = (idx) => {
             <div class="input-group"><label>Lv</label><input type="number" value="${u.level}" onchange="updateUnitKV('level', this.value)"></div>
         </div>
         
+        <div class="input-row">
+            <div class="input-group"><label>生命成长 / 级</label><input type="number" min="0" step="0.01" value="${u.hpGrowth ?? 2.2}" onchange="updateUnitKV('hpGrowth', this.value)"></div>
+        </div>
+
         <div class="input-row iu2-bg-222--pad-4px--br-4px--mb-5px">
             <div class="input-group"><label>速度下限</label><input type="number" value="${sMin}" onchange="updateUnitKV('speedMinBase', this.value)"></div>
             <div class="input-group"><label>速度上限</label><input type="number" value="${sMax}" onchange="updateUnitKV('speedMaxBase', this.value)"></div>
@@ -657,14 +749,12 @@ window.startEditUnit = (idx) => {
                 <div class="iu2-d-flex--gap-6px--ai-center">
                     <select class="iu2-w-150px--fs-07rem" multiple size="3" title="点选已有标签（按住 Ctrl 可多选）"
                         onchange="updateUnitTraits(Array.from(this.selectedOptions).map(function(o){return o.value}).join(', '))">${traitOpts}</select>
-                    <input class="iu2-w-132px--fs-07rem" list="dl_unit_traits" placeholder="＋ 新增标签" onchange="addUnitTrait(this.value); this.value=''">
-                    <datalist id="dl_unit_traits">${_traitPool.map((t) => `<option value="${t}"></option>`).join('')}</datalist>
+                    <button class="btn btn-secondary btn-sm" onclick="addUnitTrait(nextTraitKey())">新增标签</button>
                 </div>
             </div>
         </div>
         <div class="input-group full-width iu2-mb-4px">
-            <label class="iu2-d-flex--gap-6px--ai-center" title="Wiki《理智值》原文: 拥有理智槽的单位理智值不高于-20 且不为-45 时, 按自身恐慌类型进入[士气低落]。默认**无** —— 勾选后该单位才会在 SP≤-20 时进入士气低落(并赋予敌人1层同类型效果)。">
-                <input type="checkbox" ${u.hasLowMorale === true ? 'checked' : ''} ${u.type === 'ABNO' ? 'disabled' : ''} onchange="updateUnitKV('hasLowMorale', this.checked)"> 拥有士气低落效果（SP ≤ -20）
+            <label class="iu2-d-flex--gap-6px--ai-center" title="开启后，理智降至 -20 时触发士气低落。">拥有士气低落效果（SP ≤ -20）<select ${u.type === 'ABNO' ? 'disabled' : ''} onchange="updateUnitKV('hasLowMorale', this.value==='true')">${booleanOptions(u.hasLowMorale)}</select>
             </label>
         </div>
         <div class="input-group full-width iu2-mb-4px">
@@ -676,12 +766,16 @@ window.startEditUnit = (idx) => {
             <div class="input-group"><label class="iu2-c-c9c4b8--d-flex--ai-center--gap-4px">${window.icon('slash')} 斩击</label><input type="number" step="0.1" value="${res.slash}" onchange="updateRes('slash', this.value)"></div>
             <div class="input-group"><label class="iu2-c-c9c4b8--d-flex--ai-center--gap-4px">${window.icon('pierce')} 突刺</label><input type="number" step="0.1" value="${res.pierce}" onchange="updateRes('pierce', this.value)"></div>
             <div class="input-group"><label class="iu2-c-c9c4b8--d-flex--ai-center--gap-4px">${window.icon('blunt')} 打击</label><input type="number" step="0.1" value="${res.blunt}" onchange="updateRes('blunt', this.value)"></div></div></div>
+        <div class="res-group"><label>属性抗性倍率（留空 = 默认 1）</label>
+            <div class="input-row affinity-res-editor">
+            ${[['wrath','暴怒'],['lust','色欲'],['sloth','怠惰'],['gluttony','暴食'],['gloom','忧郁'],['pride','傲慢'],['envy','嫉妒']].map(([id,label])=>`<div class="input-group"><label>${label}</label><input type="number" min="0" step="0.1" value="${u.sinResistances?.[id]??1}" onchange="updateUnitAffinityResistance('${id}',this.value)"></div>`).join('')}
+            </div></div>
         <div><div class="section-sub"><span>被动技能 (${(u.passives||[]).length})</span><button class="btn btn-add btn-sm iu2-w-auto" onclick="addPassive()">${window.icon('plus')}</button></div>
             ${(u.passives||[]).length===0?`<div class="empty-hint">${window.icon('book')}还没有被动，点右上角 + 添加</div>`:''}
-            ${(u.passives||[]).map((p,i)=>`<div class="skill-card iu2-borderleft-3pxsolidgold--mb-5px"><div class="skill-info"><span class="skill-name">${p.name}</span><span class="skill-stats">效果 ${(p.effects||[]).length} 条</span></div><button class="btn btn-secondary btn-sm" onclick="editPassiveDetail(${i})">配置</button></div>`).join('')}</div>
+            ${(u.passives||[]).map((p,i)=>`<div class="skill-card iu2-borderleft-3pxsolidgold--mb-5px"><div class="skill-info"><span class="skill-name">${p.displayName||p.name}</span><span class="skill-stats">效果 ${(p.effects||[]).length} 条</span></div><button class="btn btn-secondary btn-sm" onclick="editPassiveDetail(${i})">配置</button></div>`).join('')}</div>
         <div><div class="section-sub"><span class="iu2-c-enemy">战斗技能 (${(u.skills||[]).length})</span><button class="btn btn-add btn-sm iu2-w-auto" onclick="addSkill()">${window.icon('plus')}</button></div>
             ${(u.skills||[]).length===0?`<div class="empty-hint">${window.icon('swords')}还没有技能，点右上角 + 添加</div>`:''}
-            ${u.skills.map((s,i)=>`<div class="skill-card" style="margin-bottom:5px; ${s.type==='ego'?'border-color:rgba(201,163,92,0.5);':''}"><div class="skill-info"><span class="skill-name">${s.name} ${s.type==='ego'?'<span class="sin-badge sin-pride">E.G.O</span>':''}</span><span class="skill-stats">${SKILL_TYPES[s.type]||s.type} · ${DAMAGE_TYPES[s.dmgType]||s.dmgType||'-'} · ${s.basePower}+${s.coinPower}x${s.coinCount}</span></div><button class="btn btn-secondary btn-sm" onclick="editSkillDetail(${i})">配置</button></div>`).join('')}</div>
+            ${u.skills.map((s,i)=>`<div class="skill-card" style="margin-bottom:5px; ${s.type==='ego'?'border-color:rgba(201,163,92,0.5);':''}"><div class="skill-info"><span class="skill-name">${s.displayName||s.name} ${s.type==='ego'?'<span class="sin-badge sin-pride">E.G.O</span>':''}</span><span class="skill-stats">${SKILL_TYPES[s.type]||s.type} · ${DAMAGE_TYPES[s.dmgType]||s.dmgType||'-'} · ${s.basePower}+${s.coinPower}x${s.coinCount}</span></div><button class="btn btn-secondary btn-sm" onclick="editSkillDetail(${i})">配置</button></div>`).join('')}</div>
         <div class="iu2-h-50px"></div>
     </div>`;
     // ★ #34 理智值规则积木区 (skill-blocks.js 同款渲染; 幂等种子保证 Wiki 标准条件组在场)
@@ -698,7 +792,7 @@ window.startEditUnit = (idx) => {
 }
 
 window.updateUnitKV = (k,v) => { 
-    const numKeys = ['baseHp','level', 'speedMinBase', 'speedMaxBase'];
+    const numKeys = ['baseHp','level', 'speedMinBase', 'speedMaxBase','hpGrowth','offenseOffset','defenseVar'];
     let finalVal = v;
     if (k === 'staggerThresholds') {
         const parts = v.split(/[,，\s]+/).map(s => parseInt(s)).filter(n => !isNaN(n));
@@ -706,6 +800,7 @@ window.updateUnitKV = (k,v) => {
         finalVal = parts.join(', ');
     } else if (numKeys.includes(k)) {
         finalVal = Number(v);
+        if (!Number.isFinite(finalVal) || (k==='hpGrowth' && finalVal<0)) return;
     } else if (k === 'hasLowMorale') {
         // ★ 2026-09-28: 复选框布尔 —— 原样存; 未设置 === false === 无士气低落
         finalVal = (v === true || v === 'true');
@@ -727,6 +822,18 @@ window.updateUnitKV = (k,v) => {
     }
     window.saveData();
 }
+window.updateUnitSource = value => {
+    const u=window.unitDatabase[editingUnitIndex];if(!u)return;
+    const v=String(value||'').trim();
+    if(v && !/^https?:\/\/[^\s<>"']+$/i.test(v)){alert('请输入有效的 http 或 https 网址');return;}
+    u.sourceUrl=v;u.sourceStatus='unreviewed';window.saveData();window.startEditUnit(editingUnitIndex);
+};
+window.updateUnitAffinityResistance = (key,value) => {
+    if(!['wrath','lust','sloth','gluttony','gloom','pride','envy'].includes(key))return;
+    const u=window.unitDatabase[editingUnitIndex];const n=value===''?1:Number(value);
+    if(!u||!Number.isFinite(n)||n<0)return;
+    (u.sinResistances||(u.sinResistances={}))[key]=n;window.saveData();
+};
 // ★★★ 单位标签编辑 (逗号分隔) —— 供"只对某类单位生效"的效果使用 ★★★
 //   例: 给鸿璐打上 "鸿璐" 标签后, 贾丘恐慌的「对除鸿璐以外的目标造成的伤害+20%」才能正确判定。
 window.updateUnitTraits = (v) => {
@@ -751,7 +858,7 @@ window.setStaggerAt = (idx, v) => {
 //   maxHp = round(baseHp + hpGrowth × level) —— 与 calculateStats 同式，纯函数无副作用。
 window.staggerMaxHp = function (u) {
     if (!u) return 0;
-    return Math.round((Number(u.baseHp) || 0) + (Number(u.hpGrowth) || 0) * (Number(u.level) || 45));
+    return Math.round((Number(u.baseHp) || 80) + (u.hpGrowth==null || !Number.isFinite(Number(u.hpGrowth)) ? 2.2 : Number(u.hpGrowth)) * (Number(u.level) || 45));
 };
 // 读 DOM 输入框即时算百分比（oninput 时存档未更新，必须读输入框而不是 staggerThresholds）
 window.refreshStaggerPctsFromInputs = function () {
@@ -805,7 +912,7 @@ window.addUnitTrait = (v) => {
 window.updateRes = (k,v) => { if(!window.unitDatabase[editingUnitIndex].resistances) window.unitDatabase[editingUnitIndex].resistances={slash:1,pierce:1,blunt:1}; window.unitDatabase[editingUnitIndex].resistances[k]=parseFloat(v); window.saveData(); }
 
 window.addSkill = () => { 
-    const sk = {name:"新技能", type:"attack", dmgType:"slash", basePower:4, coinPower:4, coinCount:1, attackWeight:1, effects:[], coins:[]}; 
+    const sk = {name:freshInternalKey("skill"),displayName:"新技能", type:"attack", dmgType:"slash", basePower:4, coinPower:4, coinCount:1, attackWeight:1, effects:[], coins:[]}; 
     // 自动创建硬币对象
     for(let i=0; i<sk.coinCount; i++) sk.coins.push({coinType:'plus', isIndestructible:false, coinPower:sk.coinPower, effects:[]});
     window.unitDatabase[editingUnitIndex].skills.push(sk); 
@@ -845,7 +952,7 @@ window.toggleBlockMode = function() { window.setBlockMode(!window.isBlockMode())
 window.openBlockEditor = function(unitIdx, skillIdx) {
     try {
         localStorage.setItem('editingTarget', JSON.stringify({ unitIndex: unitIdx, skillIndex: skillIdx }));
-    } catch (e) { alert('无法写入 localStorage，积木编辑器可能读不到目标'); }
+    } catch (e) { alert('浏览器无法保存，请检查可用空间'); }
     // ★ 2026-10-18: 合并独立页 —— 不再跳 skill_editor.html，直接在本页展开积木区编辑。
     if (typeof unitIdx === 'number') editingUnitIndex = unitIdx;
     if (typeof editSkillDetail === 'function') editSkillDetail(skillIdx);
@@ -862,14 +969,14 @@ window.editSkillDetail = (sIdx) => {
     
     editor.innerHTML = `
     <div class="editor-section iu2-bc-f88">
-        <div class="section-header"><span>技能: ${s.name}</span>
+        <div class="section-header"><span>技能: ${s.displayName||s.name}</span>
             <span class="iu2-d-flex--gap-6px--ai-center">
                 <button class="btn btn-secondary btn-sm" onclick="toggleBlockMode()">${window.isBlockMode() ? '表单模式' : '积木模式'}</button>
                 <button class="btn btn-secondary btn-sm" onclick="startEditUnit(${editingUnitIndex})">返回</button>
             </span>
         </div>
         ${renderWikiDescPanel(s)}
-        <div class="input-group full-width"><label>名称</label><input value="${s.name}" onchange="updateSkillKV('name', this.value)"></div>
+        <div class="input-group full-width"><label>名称</label><input type="text" data-display-name maxlength="60" value="${s.displayName||s.name}" onchange="setDisplayName('Skill',this)"></div>
         <div class="input-row">
             <div class="input-group"><label>类型</label><select onchange="updateSkillKV('type', this.value)">${Object.entries(SKILL_TYPES).map(([k,v])=>`<option value="${k}" ${s.type===k?'selected':''}>${v}</option>`).join('')}</select></div>
             <div class="input-group"><label>属性</label><select onchange="updateSkillKV('affinity', this.value)">${Object.entries(SIN_TYPES).map(([k,v])=>`<option value="${k}" ${s.affinity===k?'selected':''}>${v}</option>`).join('')}</select></div>
@@ -886,7 +993,7 @@ window.editSkillDetail = (sIdx) => {
         </div>
         <div class="cond-box">
             <div class="input-row iu2-mb-0">
-                <div class="input-group iu2-fl-2"><label class="iu2-c-coinyellow">替换为技能 (满足条件时)</label><input list="dl_replace_skill" value="${s.replaceSkill||''}" onchange="updateSkillKV('replaceSkill', this.value)" placeholder="可下拉选择或直接输入"><datalist id="dl_replace_skill">${Object.keys(getAllSkillOptions()).map(n=>`<option value="${n}"></option>`).join('')}</datalist></div>
+                <div class="input-group iu2-fl-2"><label class="iu2-c-coinyellow">替换为技能 (满足条件时)</label><select aria-label="替换技能" onchange="updateSkillKV('replaceSkill', this.value)">${skillRefOptions(s.replaceSkill,window.unitDatabase[editingUnitIndex].skills)}</select></div>
                 <div class="input-group iu2-fl-2">
                     <label class="iu2-c-888--fs-06rem">条件</label>
                     <div class="iu2-d-flex--gap-3px">
@@ -1067,15 +1174,15 @@ window.updateSkillCoinProperty = (cIdx, k, v) => {
     }
 }
 
-window.addPassive = () => { window.unitDatabase[editingUnitIndex].passives.push({name:"新被动", effects:[]}); window.saveData(); startEditUnit(editingUnitIndex); }
+window.addPassive = () => { window.unitDatabase[editingUnitIndex].passives.push({name:freshInternalKey("passive"),displayName:"新被动", effects:[]}); window.saveData(); startEditUnit(editingUnitIndex); }
 window.editPassiveDetail = (pIdx) => {
     editingPassiveIndex = pIdx;
     const p = window.unitDatabase[editingUnitIndex].passives[pIdx];
     const editor = document.getElementById('editor-area');
     editor.innerHTML = `
     <div class="editor-section iu2-bc-d4a017">
-        <div class="section-header"><span>被动: ${p.name}</span><button class="btn btn-secondary btn-sm" onclick="startEditUnit(${editingUnitIndex})">返回</button></div>
-        <div class="input-group full-width"><label>名称</label><input value="${p.name}" onchange="updatePassiveKV('name', this.value)"></div>
+        <div class="section-header"><span>被动: ${p.displayName||p.name}</span><button class="btn btn-secondary btn-sm" onclick="startEditUnit(${editingUnitIndex})">返回</button></div>
+        <div class="input-group full-width"><label>名称</label><input type="text" data-display-name maxlength="60" value="${p.displayName||p.name}" onchange="setDisplayName('Passive',this)"></div>
         <div class="iu2-mt-15px"><div class="section-header iu2-bd-none"><span class="iu2-fs-08rem">效果</span><button class="btn btn-secondary btn-sm" onclick="addPassiveEffect()">+</button></div>${renderEffectList(p.effects, -4)}</div>
         <button class="btn btn-danger iu2-w-100--mt-20px" onclick="if(confirm('删除?')) { window.unitDatabase[editingUnitIndex].passives.splice(editingPassiveIndex,1); window.saveData(); startEditUnit(editingUnitIndex); }">删除被动</button>
     </div>`;
@@ -1090,7 +1197,7 @@ window.renderStatusList = function(keyword) {
     if (!c) return;
     const kw = (keyword || '').trim().toLowerCase();
     const list = window.customStatusDatabase.map((s, i) => ({ s, i }))
-        .filter(({ s }) => !kw || (s.name || '').toLowerCase().includes(kw) || (s.id || '').toLowerCase().includes(kw));
+        .filter(({ i }) => !kw || String(i)===kw);
     const catInfo = { temporary: { label: '增益/减益', color: '#d8cf7a' }, resource: { label: '资源', color: '#5b8fd4' }, status: { label: '异常', color: '#e56b6b' } };
     const cards = list.length === 0
         ? `<div class="empty-hint iu2-gridcolumn-span2">${window.icon('search')}没有匹配「${keyword}」的状态</div>`
@@ -1109,8 +1216,8 @@ window.renderStatusList = function(keyword) {
             const _desc = _m && _m.desc ? _plain(_m.desc) : '';
             return `
         <div class="editor-section iu2-m-0--bc-rgba2011639204--cursor-pointer--pad-10px" onclick="startEditStatus(${i})">
-            <div class="iu2-c-goldbright--fw-bold--overflow-hidden--te-ellipsis">${s.name}</div>
-            <div class="iu2-fs-068rem--c-textdim--ff-uimonospacemonospace--overf">${s.id}</div>
+            <div class="iu2-c-goldbright--fw-bold--overflow-hidden--te-ellipsis">${s.displayName||s.name}</div>
+            
             <div class="iu2-mt-4px"><span class="sin-badge" style="color:${cat.color};">${cat.label}</span></div>
             ${_desc ? `<div class="iu2-fs-068rem--c-textdim--ff-uimonospacemonospace--overf" title="${_esc(_desc)}">${_esc(_desc)}</div>` : ''}
         </div>`;
@@ -1122,8 +1229,13 @@ window.renderStatusList = function(keyword) {
         const box = document.createElement('div');
         box.id = 'status-search-box';
         box.className = 'search-box';
-        box.innerHTML = `<input type="text" placeholder="搜索状态名称 / ID..." oninput="renderStatusList(this.value)">`;
+        box.innerHTML = `<select aria-label="筛选状态" onchange="renderStatusList(this.value)"><option value="">全部状态</option></select>`;
         section.insertBefore(box, c);
+    }
+    const filter = document.querySelector?.('#status-search-box select');
+    if (filter) {
+        filter.replaceChildren(new window.Option('全部状态',''),...window.customStatusDatabase.map((st,i)=>new window.Option(st.name,String(i))));
+        filter.value=kw;
     }
 }
 window.createNewStatus = () => {
@@ -1159,7 +1271,7 @@ window.startEditStatus = (idx) => {
     // 去掉彩色 emoji（原先句首带一个彩色符号）
     if (_pv) _pv.textContent = (window.getStatusSentence ? window.getStatusSentence(s) : '');
     document.getElementById('st-name').value = s.name;
-    document.getElementById('st-id').value = s.id;
+    const desc=document.getElementById('st-desc'); if (desc) desc.textContent=s.description||'';
     document.getElementById('st-max-potency').value = s.maxPotency || 99;
     document.getElementById('st-max-count').value = s.maxCount || 99;
     // 填充四轴表单 (强度/层数/衰减/结算)
@@ -1218,7 +1330,7 @@ window.updateStatusExt = function(k, v) {
 };
 window.fillExtForm = function(s) {
     const set = (id, v) => { const e = document.getElementById(id); if (e) e.value = (v === undefined || v === null) ? '' : v; };
-    const chk = (id, v) => { const e = document.getElementById(id); if (e) e.checked = !!v; };
+    const chk = (id, v) => { const e = document.getElementById(id); if (e) e.value = String(!!v); };
     chk('st-no-extra-gain', s.noExtraGain);
     set('st-shield-per-count', s.shieldPerCount);
     set('st-wcorp-shield-per-count', s.wCorpShieldPerCount);
@@ -1283,32 +1395,6 @@ window.loadPanicData = function() {
     } catch (e) { }
     window.registerCustomPanicTypes();
 };
-window.registerCustomPanicTypes = function() {
-    if (typeof PANIC_TYPES === 'undefined') return;
-    const fxTable = (typeof PANIC_FX !== 'undefined') ? PANIC_FX : null;
-    // 首次调用时记下内置类型名, 之后禁止自定义类型覆盖内置 id
-    if (!window._builtinPanicKeys) window._builtinPanicKeys = Object.keys(PANIC_TYPES);
-    // ★★★ 先撤销上一轮注册的键 ★★★
-    //   原实现只做"叠加注册", 于是「改内部ID」与「删除恐慌类型」都会在 PANIC_TYPES / PANIC_FX
-    //   里留下幽灵条目 —— 单位编辑器的「恐慌类型」下拉框会继续列出已经删掉的类型。
-    for (const k of (window._registeredCustomPanicKeys || [])) {
-        if (window._builtinPanicKeys.includes(k)) continue;   // 绝不误删内置类型
-        delete PANIC_TYPES[k];
-        if (fxTable) delete fxTable[k];
-    }
-    const keys = [];
-    window.customPanicDatabase.forEach((p) => {
-        if (!p || !p.id) return;
-        if (window._builtinPanicKeys.includes(p.id)) return;  // id 与内置撞名 → 不覆盖, 也不登记
-        PANIC_TYPES[p.id] = { name: p.name || p.id, low: p.lowDesc || null, panic: p.panicDesc || null };
-        if (fxTable) fxTable[p.id] = {
-            low: JSON.parse(JSON.stringify(p.low || {})),
-            panic: JSON.parse(JSON.stringify(p.panic || {})),
-        };
-        keys.push(p.id);
-    });
-    window._registeredCustomPanicKeys = keys;
-};
 window.ensurePanicSection = function() {
     if (document.getElementById('panic-list-section')) return;
     const host = document.querySelector('.container') || document.body;
@@ -1336,7 +1422,7 @@ window.renderPanicList = function() {
         ? `<div class="empty-hint iu2-gridcolumn-span2">还没有自定义恐慌类型 —— 下面新建一个, 它会出现在每个角色的「恐慌类型」下拉框里</div>`
         : window.customPanicDatabase.map((p, i) => `
         <div class="editor-section iu2-m-0--pad-10px--cursor-pointer" onclick="startEditPanic(${i})">
-            <div class="iu2-c-goldbright--fw-bold">${p.name}</div>
+            <div class="iu2-c-goldbright--fw-bold">${p.displayName||p.name}</div>
             <div class="iu2-fs-068rem--c-textdim--ff-uimonospacemonospace">${p.id}</div>
         </div>`).join(''))
         + `<div class="input-group iu2-gridcolumn-span2">
@@ -1453,19 +1539,15 @@ window.startEditPanic = function(idx) {
             <div class="section-header"><span>编辑恐慌类型</span>
                 <button class="btn btn-secondary btn-sm" onclick="closePanicEditor()">返回</button></div>
             <div class="input-row">
-                <div class="input-group"><label>显示名称</label><input value="${p.name}" onchange="updatePanicField('name', this.value)"></div>
-                <div class="input-group"><label>内部ID</label><input value="${p.id}" onchange="updatePanicField('id', this.value)"></div>
+                <div class="input-group"><label>显示名称</label><input type="text" data-display-name maxlength="60" value="${p.displayName||p.name}" onchange="updatePanicField('name', cleanLabel(this))"></div>
+
             </div>
             <!-- ★★★ P8: 积木式恐慌效果（js/panic-blocks.js 适配层）★★★
                  句子即 Wiki 语序（回合开始/结束 → 对自身施加 → 数值 → 状态），一块一个动作；
                  下方 <details> 里的 15 个原始字段仍然保留（fallback + 无原文不猜时的精确微调）。 -->
             <div id="panic-blocks-host"></div>
             <details>
-                <summary>原始字段编辑（备用）</summary>
-            <div class="input-group full-width iu2-mb-10px"><label>士气低落 · 效果文字 (Wiki 原文, 仅展示)</label>
-                <input value="${p.lowDesc || ''}" onchange="updatePanicField('lowDesc', this.value)"></div>
-            <div class="input-group full-width iu2-mb-10px"><label>陷入恐慌 · 效果文字 (Wiki 原文, 仅展示)</label>
-                <input value="${p.panicDesc || ''}" onchange="updatePanicField('panicDesc', this.value)"></div>
+                <summary>详细设置</summary>
             ${rowEditor('low', '士气低落', 'turnStart')}
             ${rowEditor('low', '士气低落', 'turnEnd')}
             ${flagEditor('low', '士气低落')}
@@ -1624,7 +1706,7 @@ function renderWikiDescPanel(s) {
     }
     if (!lines.length) return '';
     return `<div class="cond-box iu2-bc-coinyellow--mb-8px">
-        <div class="iu2-fs-066rem--c-coinyellow--ls-005em--mb-4px">◈ Wiki 风格描述（由下方数据自动生成，可对照 Wiki 原文）</div>
+        <div class="iu2-fs-066rem--c-coinyellow--ls-005em--mb-4px">技能效果预览</div>
         ${lines.map((l) => `<div class="iu2-fs-078rem--c-d8c9a8--lh-15">${esc(l)}</div>`).join('')}
     </div>`;
 }
@@ -1705,13 +1787,11 @@ function renderEffectParams(eff, cIdx, eIdx) {
                     // ★ 2026-10-22: 基础值 —— 换算结果在它之上累加（可为负）。
                     //   配「等级差(目标-自身) + 基础10 + 每1级×10」就等于 10 + max(0, 目标等级-自身等级)×10。
                     else if (pKey === 'offset') block += `<input class="iu2-w-52px" type="number" placeholder="基础" value="${val !== undefined && val !== '' ? val : 0}" onchange="${updateFnName}, '${fullKey}', this.value)" title="基础值：换算结果在它之上累加，可为负">`;
-                    // ★ 2026-10-22: 表达式框此前**根本没有渲染分支** —— 下拉能选到"表达式"，却没有地方填公式。
-                    //   保留它作兜底，但提示优先用上面的下拉组合。
-                    else if (pKey === 'formula') block += `<input class="iu2-w-118px--fs-07rem" type="text" placeholder="兜底用：如 min(20, floor(self.sp/2))" value="${String(val === undefined ? '' : val).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" onchange="${updateFnName}, '${fullKey}', this.value)" title="能用下拉组合出来就别写公式">`;
+                    else if (pKey === 'formula') block += `<select aria-label="计算方式" onchange="${updateFnName}, '${fullKey}', this.value)">${formulaChoices(val)}</select>`;
                     else if (pKey === 'target') block += `<select class="iu2-w-48px" onchange="${updateFnName}, '${fullKey}', this.value)"><option value="self" ${val==='self'?'selected':''}>自身</option><option value="target" ${val==='target'?'selected':''}>目标</option></select>`;
                     else if (pKey === 'stat') block += `<select class="iu2-w-72px" onchange="${updateFnName}, '${fullKey}', this.value)">${Object.entries(STAT_OPTIONS).map(([k,v]) => `<option value="${k}" ${val===k?'selected':''}>${v}</option>`).join('')}</select>`;
-                    else if (pKey === 'status_id') block += `<span class="iu2-fs-062rem--c-888">自身</span><select class="iu2-w-74px" onchange="${updateFnName}, '${fullKey}', this.value)">${getAllStatusOptions().map(s => `<option value="${s.id}" ${val===s.id?'selected':''}>${s.name}</option>`).join('')}</select>`;
-                    else if (pKey === 'status_id_b') block += `<span class="iu2-fs-062rem--c-888">目标</span><select class="iu2-w-74px" onchange="${updateFnName}, '${fullKey}', this.value)">${getAllStatusOptions().map(s => `<option value="${s.id}" ${val===s.id?'selected':''}>${s.name}</option>`).join('')}</select>`;
+                    else if (pKey === 'status_id') block += `<span class="iu2-fs-062rem--c-888">自身</span><select class="iu2-w-74px" onchange="${updateFnName}, '${fullKey}', this.value)">${getAllStatusOptions().map(s => `<option value="${s.id}" ${val===s.id?'selected':''}>${s.displayName||s.name}</option>`).join('')}</select>`;
+                    else if (pKey === 'status_id_b') block += `<span class="iu2-fs-062rem--c-888">目标</span><select class="iu2-w-74px" onchange="${updateFnName}, '${fullKey}', this.value)">${getAllStatusOptions().map(s => `<option value="${s.id}" ${val===s.id?'selected':''}>${s.displayName||s.name}</option>`).join('')}</select>`;
                     else if (pKey === 'per_stack') block += `<input class="iu2-w-42px" type="number" placeholder="每N" value="${val||1}" onchange="${updateFnName}, '${fullKey}', this.value)" title="每N点强度/层数折算为1点">`;
                     else if (pKey === 'multiplier') block += `<input class="iu2-w-42px" type="number" step="0.1" placeholder="×1" value="${val||1}" onchange="${updateFnName}, '${fullKey}', this.value)" title="倍率: 默认1, 0.5=减半, 2=翻倍">`;
                     else if (pKey === 'max_limit') block += `<input class="iu2-w-40px" type="number" placeholder="上限" value="${val||''}" onchange="${updateFnName}, '${fullKey}', this.value)">`;
@@ -1720,7 +1800,7 @@ function renderEffectParams(eff, cIdx, eIdx) {
                     // ★★★ 「乘法值 A×B÷因子」的 A/B 来源与状态选择 ★★★
                     //   缺了这两个, 该模式在界面上根本配不出来 (原先落到"不渲染")。
                     else if (pKey === 'source_a' || pKey === 'source_b') block += `<select class="iu2-w-120px--fs-066rem" onchange="${updateFnName}, '${fullKey}', this.value)" title="${pKey === 'source_a' ? 'A 的来源' : 'B 的来源'}">${Object.entries(MULTIPLY_SOURCE_OPTIONS).map(([k,v]) => `<option value="${k}" ${val===k?'selected':''}>${v}</option>`).join('')}</select>`;
-                    else if (pKey === 'status_id_a' || pKey === 'status_id_b') block += `<select class="iu2-w-88px--fs-066rem" onchange="${updateFnName}, '${fullKey}', this.value)" title="对应的状态"><option value="">-状态-</option>${getAllStatusOptions().map(s => `<option value="${s.id}" ${val===s.id?'selected':''}>${s.name}</option>`).join('')}</select>`;
+                    else if (pKey === 'status_id_a' || pKey === 'status_id_b') block += `<select class="iu2-w-88px--fs-066rem" onchange="${updateFnName}, '${fullKey}', this.value)" title="对应的状态"><option value="">-状态-</option>${getAllStatusOptions().map(s => `<option value="${s.id}" ${val===s.id?'selected':''}>${s.displayName||s.name}</option>`).join('')}</select>`;
                 });
                 block += `</div>`;
             }
@@ -1733,7 +1813,7 @@ function renderEffectParams(eff, cIdx, eIdx) {
         if (type === 'select_status') {
             const sid = val;
             // 给select加id用于联动
-            return `<div><select class="iu2-fl-1--fs-07rem" id="sel_${uniquePrefix}" onchange="${updateFnName}, '${key}', this.value);toggleStatusDynFields('${uniquePrefix}')"><option value="">-选择状态-</option>${getAllStatusOptions().map(s => `<option value="${s.id}" ${sid===s.id?'selected':''}>${s.name}</option>`).join('')}</select>
+            return `<div><select class="iu2-fl-1--fs-07rem" id="sel_${uniquePrefix}" onchange="${updateFnName}, '${key}', this.value);toggleStatusDynFields('${uniquePrefix}')"><option value="">-选择状态-</option>${getAllStatusOptions().map(s => `<option value="${s.id}" ${sid===s.id?'selected':''}>${s.displayName||s.name}</option>`).join('')}</select>
             <script>setTimeout(function(){toggleStatusDynFields('${uniquePrefix}')},100);</script></div>`;
         }
         if (type === 'number') return `<span class="iu2-d-inlineflex--ai-center--gap-4px--m-04px">`
@@ -1757,17 +1837,13 @@ function renderEffectParams(eff, cIdx, eIdx) {
         if (type === 'select_flag')           return sel(UNIT_FLAG_OPTIONS);
         if (type === 'select_tremor_variant') return sel(getTremorVariantOptions());
         if (type === 'select_trait')          return sel(getAllTraitOptions());
-        // ★★★ 技能名是"引用已有对象", 但用户也可能还没建好那个技能 ——
-        //   用 datalist: 点开有下拉候选, 也能直接手打。纯 select 会把人锁死。
         if (type === 'select_skill') {
-            const listId = `dl_skill_${uniquePrefix}_${key}`;
-            return `<input class="iu2-w-132px--fs-07rem" list="${listId}" value="${val}" placeholder="可下拉选择或直接输入" onchange="${updateFnName}, '${key}', this.value)">`
-                 + `<datalist id="${listId}">${Object.keys(getAllSkillOptions()).map((n) => `<option value="${n}"></option>`).join('')}</datalist>`;
+            return `<select class="iu2-w-132px--fs-07rem" onchange="${updateFnName}, '${key}', this.value)">${skillRefOptions(val)}</select>`;
         }
         if (type === 'select_status_multi') {
             const picked = String(val || '').split(',').map((s) => s.trim()).filter(Boolean);
             return `<select class="iu2-w-150px--fs-07rem" multiple size="4" title="${input.label||key}" onchange="${updateFnName}, '${key}', Array.from(this.selectedOptions).map(function(o){return o.value}).join(','))">`
-                + getAllStatusOptions().map((s) => `<option value="${s.id}" ${picked.indexOf(s.id) >= 0 ? 'selected' : ''}>${s.name}</option>`).join('')
+                + getAllStatusOptions().map((s) => `<option value="${s.id}" ${picked.indexOf(s.id) >= 0 ? 'selected' : ''}>${s.displayName||s.name}</option>`).join('')
                 + `</select>`;
         }
         return '';
@@ -1789,7 +1865,7 @@ function getAllTraitOptions() {
 }
 function getAllSkillOptions() {
     const out = {};
-    (window.unitDatabase || []).forEach((u) => (u.skills || []).forEach((s) => { if (s.name) out[s.name] = s.name; }));
+    (window.unitDatabase || []).forEach((u) => (u.skills || []).forEach((s) => { if (s.name) out[s.name] = s.displayName||s.name; }));
     return out;
 }
 
@@ -1875,7 +1951,8 @@ function renderConditionBuilder(cond, cIdx, eIdx) {
         <select class="iu2-w-118px--fs-07rem" onchange="${updateFn}, 'type', this.value)">
             <option value="none" ${type==='none'?'selected':''}>无条件</option>
             <option value="stat" ${type==='stat'?'selected':''}>属性/资源</option>
-            <option value="status_count" ${type==='status_count'?'selected':''}>状态层数</option>
+            <option value="status_count" ${type==='status_count'?'selected':''}>状态主轴数值</option>
+            <option value="status_raw_count" ${type==='status_raw_count'?'selected':''}>状态实际层数（Count）</option>
             <option value="status_potency" ${type==='status_potency'?'selected':''}>状态强度</option>
             <option value="status_sum" ${type==='status_sum'?'selected':''}>强度求和(自+敌)</option>
             <option value="status_count_sum" ${type==='status_count_sum'?'selected':''}>层数求和(自+敌)</option>
@@ -1891,7 +1968,7 @@ function renderConditionBuilder(cond, cIdx, eIdx) {
             <option value="skill_uses_ammo" ${type==='skill_uses_ammo'?'selected':''}>本技能消耗弹药</option>
             <option value="skill_uses_minus_coin" ${type==='skill_uses_minus_coin'?'selected':''}>本技能是减算硬币技能</option>
             <option value="ammo_is_last" ${type==='ammo_is_last'?'selected':''}>本技能耗尽最后的弹药</option>
-            <option value="skill_name" ${type==='skill_name'?'selected':''}>正在结算的技能是(按名)</option>
+            <option value="skill_name" ${type==='skill_name'?'selected':''}>使用指定技能时</option>
             <option value="trait" ${type==='trait'?'selected':''}>单位标签</option>
             <option value="has_tag" ${type==='has_tag'?'selected':''}>单位标签(包含匹配)</option>
             <option value="sin_resource" ${type==='sin_resource'?'selected':''}>罪孽资源持有量</option>
@@ -1912,7 +1989,7 @@ function renderConditionBuilder(cond, cIdx, eIdx) {
                  + `</select>`;
         } else if (type === 'gained_status') {
             // ★★★ 本次事件中"刚获得的状态"是否为指定状态 (用于"首次获得X时") ★★★
-            html += `<select class="iu2-w-98px--fs-07rem" onchange="${updateFn}, 'status_id', this.value)"><option value="">-状态-</option>${getAllStatusOptions().map(s => `<option value="${s.id}" ${cond.status_id===s.id?'selected':''}>${s.name}</option>`).join('')}</select>`;
+            html += `<select class="iu2-w-98px--fs-07rem" onchange="${updateFn}, 'status_id', this.value)"><option value="">-状态-</option>${getAllStatusOptions().map(s => `<option value="${s.id}" ${cond.status_id===s.id?'selected':''}>${s.displayName||s.name}</option>`).join('')}</select>`;
         } else if (type === 'ammo_used') {
             // ★★★ 「若本枚硬币效果消耗了<弹药>，则…」(Wiki《默尔索拇指东部指挥官IIII》) ★★★
             //   引擎读 self._coinAmmoUsed —— 无额外参数, 只要用下面的 op/value 比较即可,
@@ -1922,12 +1999,12 @@ function renderConditionBuilder(cond, cIdx, eIdx) {
             // ★★★ 「…**最后一枚硬币命中前**…」★★★
             //   引擎读 context.remaining_coins: 最后一枚硬币时它等于 1 (不是 0)。
             //   常规写法: op:'==' value:1。
-            html += `<span class="iu2-fs-062rem--c-888">(仅本技能最后一枚硬币; 配合 op=等于 value=1)</span>`;
+            html += `<span class="iu2-fs-062rem--c-888">(仅本技能最后一枚硬币，选择等于 1 表示满足)</span>`;
         } else if (type === 'coin_is_first') {
             // ★★★ 「自身**基础攻击技能的首枚硬币**命中时」★★★
             //   引擎读 context.coin_index === context.first_coin_index。
             //   常规写法: op:'==' value:1。
-            html += `<span class="iu2-fs-062rem--c-888">(仅本轮首枚硬币; 配合 op=等于 value=1)</span>`;
+            html += `<span class="iu2-fs-062rem--c-888">(仅本轮首枚硬币，选择等于 1 表示满足)</span>`;
         } else if (type === 'skill_type') {            // ★★★ 「仅适用于自身的基础攻击技能」这类限定 ★★★
             //   引擎读 context.skill_type (正在结算的技能的类型), 而不是单位自身技能 ——
             //   反击/援护防御场景下两者不同, 必须用前者。
@@ -1941,16 +2018,13 @@ function renderConditionBuilder(cond, cIdx, eIdx) {
         } else if (type === 'skill_name') {
             // ★★★ 按技能名收窄 (「使"快刀乱麻"中的所有硬币转化为不可摧毁」) ★★★
             //   技能名用下拉框 (候选来自实时技能库), 不做自由文本 —— 避免拼写不一致导致条件永不成立。
-            const skOpts = getAllSkillOptions();
-            html += `<select class="iu2-w-118px--fs-07rem" onchange="${updateFn}, 'skill_name', this.value)"><option value="">-技能-</option>`
-                 + Object.keys(skOpts).map((s) => `<option value="${s}" ${cond.skill_name===s?'selected':''}>${s}</option>`).join('')
-                 + `</select><span class="iu2-fs-06rem--c-888">(按名包含匹配)</span>`;
+            html += `<select class="iu2-w-118px--fs-07rem" onchange="${updateFn}, 'skill_name', this.value)">${skillRefOptions(cond.skill_name)}</select>`;
         } else if (type === 'rupture_dealt' || type === 'skill_uses_ammo' || type === 'skill_uses_minus_coin' || type === 'ammo_is_last') {            // ★★★ 三个"是/否"型技能与裁决判定口 (无额外参数, 用下面的 op/value 比较) ★★★
             //   rupture_dealt        —— 本枚硬币打出了[破裂]伤害 (浮士德支援「快刀」)
             //   skill_uses_ammo      —— 正在结算的技能消耗[弹药] (默尔索支援「猛虎暴跃」)
             //   skill_uses_minus_coin—— 正在结算的技能是减算硬币技能 (罗佳支援「为所有绝望之人…」)
             //   常规写法: op:'==' value:1
-            html += `<span class="iu2-fs-062rem--c-888">(是/否; 配合 op=等于 value=1)</span>`;
+            html += `<span class="iu2-fs-062rem--c-888">(是/否，选择等于 1 表示满足)</span>`;
         } else if (type === 'consumed_amount') {
             // ★★★ 「若消耗了N层<状态>」/「每消耗N层<状态>」★★★
             //   不选状态 = 本次技能累计消耗总量 (context.consumedTotal);
@@ -2001,11 +2075,11 @@ function renderConditionBuilder(cond, cIdx, eIdx) {
         } else if (type === 'coin_ammo_used') {
             // ★ 2026-10-15 (任务#6): 引擎 case 'coin_ammo_used' —— 本枚硬币**实际扣减了弹药**时才成立
             //   (Wiki 默尔索「天退星刀」: 使消耗[虎标弹]的硬币威力+1, 仅在该硬币有剩余弹药可消耗时)。无额外参数。
-            html += `<span class="iu2-fs-062rem--c-888">(本枚硬币实际消耗了弹药; 配合 op=等于 value=1)</span>`;
+            html += `<span class="iu2-fs-062rem--c-888">(本枚硬币实际消耗了弹药，选择等于 1 表示满足)</span>`;
         } else {
             // 单状态: 需选目标
             html += `<select class="iu2-w-50px--fs-07rem" onchange="${updateFn}, 'target', this.value)"><option value="self" ${cond.target==='self'?'selected':''}>自身</option><option value="target" ${cond.target==='target'?'selected':''}>目标</option></select>`;
-            html += `<select class="iu2-w-70px--fs-07rem" onchange="${updateFn}, 'status_id', this.value)"><option value="">-状态-</option>${getAllStatusOptions().map(s => `<option value="${s.id}" ${cond.status_id===s.id?'selected':''}>${s.name}</option>`).join('')}</select>`;
+            html += `<select class="iu2-w-70px--fs-07rem" onchange="${updateFn}, 'status_id', this.value)"><option value="">-状态-</option>${getAllStatusOptions().map(s => `<option value="${s.id}" ${cond.status_id===s.id?'selected':''}>${s.displayName||s.name}</option>`).join('')}</select>`;
         }
 
         html += `<select class="iu2-w-40px--fs-07rem" onchange="${updateFn}, 'op', this.value)">
@@ -2097,3 +2171,79 @@ window.removeEffect = (cIdx, eIdx) => {
     if (cIdx === -1) s.effects.splice(eIdx, 1); else s.coins[cIdx].effects.splice(eIdx, 1);
     window.saveData(); editSkillDetail(editingSkillIndex);
 }
+
+function outfitControl(unit,side,index) {
+    const pool=window.SD_LIBRARY || [];
+    const selected=pool.findIndex(x=>x.src===unit._outfit);
+    return `<label class="outfit-choice">时装<select aria-label="时装" ${window.isBattleRoundRunning?.()?'disabled':''}
+      onfocus="fillOutfits(this)" onpointerdown="fillOutfits(this)" onchange="chooseOutfit('${side}',${index},this.value)">
+      <option value="-1">默认外观</option>${selected<0?'':'<option selected value="'+selected+'">'+pool[selected].name+'</option>'}</select></label>`;
+}
+window.fillOutfits = el => {
+    if (el.dataset.ready) return;
+    const old=el.value;
+    const groups={};
+    el.replaceChildren(new window.Option('默认外观','-1'));
+    (window.SD_LIBRARY || []).forEach((x,i)=>{
+        if(!groups[x.tag]) {
+            const group=document.createElement('optgroup');
+            group.label=({chibi:'战斗形象',sd:'头像',extra:'其他'})[x.tag]||'其他';
+            groups[x.tag]=group;
+            el.appendChild(group);
+        }
+        const unit=window.unitDatabase.find(u=>String(u.officialId)===String(x.id));
+        groups[x.tag].appendChild(new window.Option(unit?.displayName||unit?.name||x.name,String(i)));
+    });
+    el.value=old; el.dataset.ready='1';
+};
+window.chooseOutfit = (side, index, value) => {
+    const u=(side==='ally'?window.allyTeam:window.enemyTeam)[index];
+    if (!u || window.isBattleRoundRunning?.() || !window.getBattleRules?.().outfits) return;
+    if(value==='-1') delete u._outfit;
+    else if(window.SD_LIBRARY?.[Number(value)]) u._outfit=window.SD_LIBRARY[Number(value)].src;
+    else return;
+    window.saveTeamsState?.();
+    window.renderTeamPanels?.();
+    window.renderBattleStage?.();
+};
+
+function freshInternalKey(kind) {
+    return kind+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10);
+}
+function booleanOptions(v) {
+    return '<option value="false" '+(!v?'selected':'')+'>否</option><option value="true" '+(v?'selected':'')+'>是</option>';
+}
+function nextTraitKey() {
+    const pool=getAllTraitOptions();
+    let i=1; while (pool['自定义标签 '+i]) i++;
+    return '自定义标签 '+i;
+}
+function optionMarkup(value,label,current) {
+    const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+    return '<option value="'+esc(value)+'" '+(value===current?'selected':'')+'>'+esc(label)+'</option>';
+}
+function skillRefOptions(value,skills) {
+    const options=skills?Object.fromEntries(skills.map(sk=>[sk.name,sk.displayName||sk.name])):getAllSkillOptions();
+    if (value&&!Object.hasOwn(options,value)) options[value]='保留原有技能';
+    return optionMarkup('','未选择',value)+Object.entries(options).map(([k,v])=>optionMarkup(k,v,value)).join('');
+}
+function formulaChoices(value) {
+    const options=[['','请选择计算方式'],['clash_count','拼点次数'],['10+(clash_count-1)*2','首次 10，之后每次增加 2'],['self.sp','自身理智'],['target.sp','目标理智'],['floor(self.sp/2)','自身理智的一半（向下取整）']];
+    if (value&&!options.some(([k])=>k===value)) options.unshift([value,'沿用已保存的计算方式']);
+    return options.map(([k,v])=>optionMarkup(k,v,value)).join('');
+}
+function cleanLabel(input) {
+    const v=input.value.trim().replace(/[<>&"']/g,'').slice(0,60);
+    input.value=v||input.defaultValue;
+    return input.value;
+}
+window.setDisplayName = (kind,input) => {
+    const unit=window.unitDatabase[editingUnitIndex];
+    const obj=kind==='Unit'?unit:kind==='Skill'?unit.skills[editingSkillIndex]:unit.passives[editingPassiveIndex];
+    obj.displayName=cleanLabel(input);
+    window.saveData();
+    renderUnitList(window._unitListKeyword);
+    if (kind==='Unit') window.startEditUnit(editingUnitIndex);
+    else if (kind==='Skill') window.editSkillDetail(editingSkillIndex);
+    else window.editPassiveDetail(editingPassiveIndex);
+};
