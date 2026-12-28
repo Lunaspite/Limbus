@@ -171,7 +171,8 @@
             if (el.classList.contains('section-header')) return;
             if (t === '头像') { put('01', el); return; }
             if (t === '名称') { put('02', el); return; }
-            if (t === 'HP' || t === '速度下限' || t.indexOf('混乱阈值') === 0) { put('05', el); return; }
+            if (t === 'HP' || t === '生命成长 / 级' || t === '速度下限' || t.indexOf('混乱阈值') === 0) { put('05', el); return; }
+            if (t.indexOf('资料来源') === 0) { put('04',el); return; }
             if (t.indexOf('理智值规则') === 0) { put('03', el); return; }
             if (el.classList.contains('res-group')) { put('06', el); return; }
             if (t.indexOf('拥有士气低落') >= 0) { put('12', el); return; }
@@ -230,7 +231,7 @@
             + numGroup('防御等级修正 defCorrection', 'defenseVar', u.defenseVar || 0,
                 '官方 defCorrection；防御等级 = 等级 + 本值（core_logic.js:2236）')
         ));
-        var noField04 = noteBox('赛季 SEASON / 拼点速度 DUEL / 侵蚀补位技能 / 行动槽权重条件：本项目无对应字段（见 LCT字段对照表.md）。');
+        var noField04 = noteBox('赛季 SEASON / 拼点速度 DUEL / 侵蚀补位技能 / 行动槽权重条件：尚无字段；战斗页支持独立多行动槽（见 LCT字段对照表.md）。');
         noField04.classList.add('form-hint');
         put('04', noField04);
 

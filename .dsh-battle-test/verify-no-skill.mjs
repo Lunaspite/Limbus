@@ -61,7 +61,7 @@ console.log('\n=== ② UI 三态与引擎取值一致（源码层） ===');
   check('setUnitSkill: -1 → -1（无技能）', /skillIdx === '-1' \? -1/.test(ed));
 
   const bs = fs.readFileSync('js/battle_system.js', 'utf8');
-  check('引擎对 -1 显式返回 null（不再兜底 skills[0]）', /if \(u\._selectedSkill === -1\) return null;/.test(bs));
+  check('引擎对 -1 显式返回 null（不再兜底 skills[0]）', /if \((?:u\._selectedSkill|selected) === -1\) return null;/.test(bs));
 }
 
 console.log('\n=== ③ 端到端：双方都「无技能」→ 回合无行动 ===');

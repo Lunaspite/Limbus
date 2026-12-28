@@ -411,7 +411,8 @@ window.createDefaultStatusDB = function() {
 window.createDefaultDB = function() {
     const fs = {
         name: "浮士德 黑兽-卯魁首", type: "HUMAN", level: 60, baseHp: 76, hpGrowth: 3.19,
-        offenseOffset: 0, defenseVar: 3, speedMinBase: 3, speedMaxBase: 7,
+        offenseOffset: 0, defenseVar: 3, speedMinBase: 4, speedMaxBase: 7,
+        sourceUrl: "https://limbuscompany.wiki.gg/wiki/Mao_Faust", sourceStatus: "partial",
         staggerThresholds: "134",
         resistances: { slash: 0.5, pierce: 1.0, blunt: 2.0 },
         skills: [
@@ -2228,7 +2229,7 @@ window.calculateStats = function(unit) {
     if(!unit) return;
     // ★★★ 通用词条接线: 体力上限提升 (hp_max_up) —— 上限变化时同步调整现存体力, 否则会变成削弱 ★★★
     const _hpUp = window.getStatusPotency(unit, 'hp_max_up') || 0;
-    const _newMaxHp = Math.round((Number(unit.baseHp)||80) + ((Number(unit.hpGrowth)||2.2) * (Number(unit.level)||45))) + _hpUp;
+    const _newMaxHp = Math.round((Number(unit.baseHp)||80) + ((unit.hpGrowth == null || !Number.isFinite(Number(unit.hpGrowth)) ? 2.2 : Number(unit.hpGrowth)) * (Number(unit.level)||45))) + _hpUp;
     if (unit.hp !== undefined && _newMaxHp > unit.hp) unit.currentHp = (unit.currentHp || 0) + (_newMaxHp - unit.hp);
     else if (unit.hp !== undefined && _newMaxHp < unit.hp && unit.currentHp > _newMaxHp) unit.currentHp = _newMaxHp;
     unit.hp = _newMaxHp;
@@ -4075,6 +4076,14 @@ window.addToTeam = function(side, idx) {
 };
 
 window.removeFromTeam = function(side, teamIndex) {
+    const foes = side === 'ally' ? (window.enemyTeam || []) : (window.allyTeam || []);
+    const adjusted = value => !Number.isInteger(value) ? null : value === teamIndex ? null : value > teamIndex ? value-1 : value;
+    foes.forEach(u => {
+        const was = u._selectedTarget;
+        u._selectedTarget = adjusted(was);
+        if (was === teamIndex) u._selectedTargetSlot = null;
+        (u._actionSlots || []).forEach(s => { if(!s)return; if(s.target === teamIndex) s.targetSlot=null; s.target=adjusted(s.target); });
+    });
     if (side === 'ally') {
         window.allyTeam.splice(teamIndex, 1);
         window.allyTeam.forEach((u,i) => u.teamIndex = i);
@@ -4125,11 +4134,23 @@ window.TEAMS_STORAGE_KEY = 'lc_sim_teams_v40';
 const _idOf = (u) => (u && u.officialId !== undefined && u.officialId !== null) ? String(u.officialId) : null;
 const _refOf = (u) => u ? { officialId: _idOf(u), name: u.name || null } : null;
 
+// Battle-only slot configuration: independent plan, max six actions per unit.
+window.getUnitActionSlotCount = u => Math.max(1, Math.min(6, Number.isInteger(u?._actionSlotCount) ? u._actionSlotCount : 1));
+function slotTargetRef(foes, index) { return Number.isInteger(index) && foes?.[index] ? _refOf(foes[index]) : null; }
 window.saveTeamsState = function() {
     try {
         const pack = (team, foeTeam) => (team || []).map(u => ({
             ..._refOf(u),
             manualSpeed: Number.isInteger(u._manualSpeed) ? u._manualSpeed : null,
+            actionSlotCount: window.getUnitActionSlotCount(u),
+            targetSlot: Number.isInteger(u._selectedTargetSlot) ? u._selectedTargetSlot : null,
+            targetIndex: Number.isInteger(u._selectedTarget) ? u._selectedTarget : null,
+            actionSlots: (u._actionSlots || []).slice(0,5).map(slot => ({
+                skill: Number.isInteger(slot?.skill) ? slot.skill : null,
+                targetIndex: Number.isInteger(slot?.target) ? slot.target : null,
+                target: slotTargetRef(foeTeam, slot?.target),
+                targetSlot: Number.isInteger(slot?.targetSlot) ? slot.targetSlot : null
+            })),
             skill: (u._selectedSkill === undefined || u._selectedSkill === null) ? null : u._selectedSkill,
             targetName: (u._selectedTarget !== undefined && u._selectedTarget !== null && foeTeam && foeTeam[u._selectedTarget]) ? foeTeam[u._selectedTarget].name : null,
             target: (u._selectedTarget !== undefined && u._selectedTarget !== null && foeTeam && foeTeam[u._selectedTarget])
@@ -4179,6 +4200,8 @@ window.loadTeamsState = function() {
                 restoredEntries[side].push(entry);
                 if (Number.isInteger(entry.manualSpeed) && entry.manualSpeed >= 1 && entry.manualSpeed <= 999) { unit._manualSpeed = entry.manualSpeed; if (window.getBattleRules?.().manualSpeed) unit.currentSpeed = entry.manualSpeed; }
                 unit._selectedSkill = (entry.skill === null || entry.skill === undefined) ? null : entry.skill;
+                unit._actionSlotCount = window.getUnitActionSlotCount({_actionSlotCount:entry.actionSlotCount});
+                unit._selectedTargetSlot = Number.isInteger(entry.targetSlot) && entry.targetSlot >= 0 && entry.targetSlot < 6 ? entry.targetSlot : null;
             });
         };
         restore('ally', data.ally);
@@ -4189,9 +4212,15 @@ window.loadTeamsState = function() {
                 const entry = (list || [])[i];
                 if (!entry) return;
                 let ti = -1;
-                if (entry.target) ti = foeTeam.findIndex(f => matchesRef(f, entry.target));
+                if (Number.isInteger(entry.targetIndex) && matchesRef(foeTeam[entry.targetIndex], entry.target)) ti = entry.targetIndex;
+                if (ti < 0 && entry.target) ti = foeTeam.findIndex(f => matchesRef(f, entry.target));
                 if (ti < 0 && entry.targetName) ti = foeTeam.findIndex(f => matchesRef(f, { name: entry.targetName }));
                 u._selectedTarget = ti >= 0 ? ti : null;
+                u._actionSlots = (Array.isArray(entry.actionSlots) ? entry.actionSlots : []).slice(0,5).map(slot => {
+                    const fi = Number.isInteger(slot?.targetIndex) && matchesRef(foeTeam[slot.targetIndex],slot.target) ? slot.targetIndex : foeTeam.findIndex(f=>matchesRef(f,slot?.target));
+                    return {skill:Number.isInteger(slot?.skill) && slot.skill >= -1 && slot.skill < (u.skills||[]).length ? slot.skill : null,
+                        target:fi >= 0 ? fi : null, targetSlot:Number.isInteger(slot?.targetSlot) && slot.targetSlot>=0 && slot.targetSlot<6 ? slot.targetSlot : null};
+                });
             });
         };
         applyTargets(window.allyTeam, window.enemyTeam, restoredEntries.ally);

@@ -70,6 +70,7 @@ const typeOf = (a) => {
 };
 const violations = inputTags.filter((t) => {
   const ty = typeOf(t.attrs);
+  if (ty === "url" && t.file === "js/editor_system.js" && t.attrs.includes("updateUnitSource(")) return false; // provenance URL, never a combat parameter
   if (VALUE_TYPES.includes(ty)) return false;              // 数值/开关/文件 —— 合规
   if (ty === 'search' && t.file === 'js/sd_picker.js' && t.attrs.includes('id="sd-kw"')) return false; // library filter, not rule parameter
   if (/\blist\s*=/.test(t.attrs)) return false;            // datalist → 名字候选

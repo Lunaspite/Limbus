@@ -8,6 +8,11 @@
 // ==========================================================
 
 window.resetCombat = function() {
+    if (window.isBattleRoundRunning?.()) return;
+    const slotPlans = [window.allyTeam||[],window.enemyTeam||[]].map(team => team.map(u => ({
+        _actionSlotCount:u._actionSlotCount,_selectedSkill:u._selectedSkill,_selectedTarget:u._selectedTarget,
+        _selectedTargetSlot:u._selectedTargetSlot,_actionSlots:JSON.parse(JSON.stringify(u._actionSlots||[]))
+    })));
     const speedOverrides = [window.allyTeam||[],window.enemyTeam||[]].map(team => team.map(u => u._manualSpeed));
     // 保存当前编队中的单位索引
     const allyIndices = (window.allyTeam||[]).map(u => window.unitDatabase.indexOf(window.unitDatabase.find(db => db.name === u.name)));
@@ -16,7 +21,7 @@ window.resetCombat = function() {
     window.clearTeams();
     allyIndices.forEach(i => { if(i >= 0) window.addToTeam('ally', i); });
     enemyIndices.forEach(i => { if(i >= 0) window.addToTeam('enemy', i); });
-    [window.allyTeam,window.enemyTeam].forEach((team,j) => team.forEach((u,i) => { u._manualSpeed = speedOverrides[j][i]; if (window.getBattleRules?.().manualSpeed && Number.isInteger(u._manualSpeed)) u.currentSpeed = u._manualSpeed; }));
+    [window.allyTeam,window.enemyTeam].forEach((team,j) => team.forEach((u,i) => { Object.assign(u,slotPlans[j][i]); u._manualSpeed = speedOverrides[j][i]; if (window.getBattleRules?.().manualSpeed && Number.isInteger(u._manualSpeed)) u.currentSpeed = u._manualSpeed; }));
     if (window.saveTeamsState) window.saveTeamsState();
     renderTeamPanels();
     const d = document.getElementById('combat-log');
@@ -27,6 +32,7 @@ window.resetCombat = function() {
 }
 
 window.clearAllTeams = function() {
+    if (window.isBattleRoundRunning?.()) return;
     if (window.resetCoinBar) window.resetCoinBar();
     window.clearTeams();
     if (window.saveTeamsState) window.saveTeamsState();
@@ -37,6 +43,7 @@ window.clearAllTeams = function() {
 }
 
 window.addToTeamFromSelect = function(side) {
+    if (window.isBattleRoundRunning?.()) return;
     const sel = document.getElementById(`${side}-unit-select`);
     if (!sel || sel.value === '') return;
     const unit = window.addToTeam(side, parseInt(sel.value));
@@ -131,6 +138,55 @@ window.estimateClashOdds = function(mySkill, myUnit, targetSkill, targetUnit) {
     return { label: '绝望', cls: 'odds-hopeless' };
 }
 
+function renderActionSlotExtras(unit, side, idx, enemies, rules) {
+    if (!rules.multipleActions) return '';
+    const count = window.getUnitActionSlotCount(unit);
+    const disabled = window.isBattleRoundRunning?.() ? 'disabled' : '';
+    function targetSlots(selection, targetIndex) {
+        const max = Number.isInteger(targetIndex) && enemies[targetIndex] ? window.getUnitActionSlotCount(enemies[targetIndex]) : 6;
+        return '<option value="">目标槽: 自动</option>' + Array.from({length:max},(_,i)=>`<option value="${i}" ${selection===i?'selected':''}>目标槽 ${i+1}</option>`).join('');
+    }
+    let html = `<label class="action-slot-count">行动槽 <select ${disabled} onchange="setUnitActionSlotCount('${side}',${idx},this.value)" aria-label="行动槽数量">${Array.from({length:6},(_,i)=>`<option value="${i+1}" ${count===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label>
+      <label class="action-slot-label">第 1 槽 <select ${disabled} aria-label="第1槽目标行动槽" onchange="setUnitSlotPlan('${side}',${idx},0,'targetSlot',this.value)">${targetSlots(unit._selectedTargetSlot,unit._selectedTarget)}</select></label>`;
+    for (let slot=1;slot<count;slot++) {
+        const plan=unit._actionSlots?.[slot-1] || {};
+        const skills = '<option value="auto">自动选择技能</option><option value="-1" '+(plan.skill===-1?'selected':'')+'>无技能</option>'+(unit.skills||[]).map((sk,i)=>`<option value="${i}" ${plan.skill===i?'selected':''}>${sk.name}</option>`).join('');
+        const targets = '<option value="">指认: 自动</option>'+enemies.map((enemy,i)=>`<option value="${i}" ${plan.target===i?'selected':''}>${enemy.name}</option>`).join('');
+        html += `<div class="action-slot-plan"><span>第 ${slot+1} 槽</span>
+          <select ${disabled} aria-label="第${slot+1}槽技能" onchange="setUnitSlotPlan('${side}',${idx},${slot},'skill',this.value)">${skills}</select>
+          <select ${disabled} aria-label="第${slot+1}槽目标" onchange="setUnitSlotPlan('${side}',${idx},${slot},'target',this.value)">${targets}</select>
+          <select ${disabled} aria-label="第${slot+1}槽目标行动槽" onchange="setUnitSlotPlan('${side}',${idx},${slot},'targetSlot',this.value)">${targetSlots(plan.targetSlot,plan.target)}</select></div>`;
+    }
+    return html;
+}
+window.setUnitActionSlotCount = function(side, idx, value) {
+    if (window.isBattleRoundRunning?.()) return;
+    const u=(side==='ally'?window.allyTeam:window.enemyTeam)?.[idx];const n=Number(value);
+    if (!u || !Number.isInteger(n) || n<1 || n>6) return;
+    u._actionSlotCount=n;
+    const foes = side==='ally'?window.enemyTeam:window.allyTeam;
+    (foes||[]).forEach(f=>{
+        if(f._selectedTarget===idx && f._selectedTargetSlot>=n) f._selectedTargetSlot=null;
+        (f._actionSlots||[]).forEach(p=>{if(p&&p.target===idx&&p.targetSlot>=n)p.targetSlot=null;});
+    });
+    window.saveTeamsState?.();window.renderTeamPanels?.();
+};
+window.setUnitSlotPlan = function(side, idx, slot, field, value) {
+    if (window.isBattleRoundRunning?.()) return;
+    const team=side==='ally'?window.allyTeam:window.enemyTeam, foes=side==='ally'?window.enemyTeam:window.allyTeam;
+    const u=team?.[idx];if(!u||!Number.isInteger(slot)||slot<0||slot>=window.getUnitActionSlotCount(u))return;
+    if (!['skill','target','targetSlot'].includes(field) || (slot===0&&field!=='targetSlot')) return;
+    const n=value===''||value==='auto'?null:Number(value);
+    if(n!==null&&(!Number.isInteger(n)||(field==='skill'?(n< -1||n>=(u.skills||[]).length):field==='target'?(n<0||n>=(foes||[]).length):(n<0||n>=6))))return;
+    if(slot===0)u._selectedTargetSlot=n;
+    else {
+        const slots=u._actionSlots||(u._actionSlots=[]);
+        const p=slots[slot-1]||(slots[slot-1]={});
+        p[field]=n;if(field==='target')p.targetSlot=null;
+    }
+    window.saveTeamsState?.();window.renderTeamPanels?.();
+};
+
 window.renderTeamSide = function(side) {
     const container = document.getElementById(`${side}-team-units`);
     const team = side === 'ally' ? (window.allyTeam || []) : (window.enemyTeam || []);
@@ -219,7 +275,7 @@ window.renderTeamSide = function(side) {
         });
 
         html += `<div class="unit-card-mini ${sideClass}${staggeredClass}${deadClass}" id="unit-${side}-${idx}">
-            ${clashPair ? `<div class="clash-ribbon" title="与 ${clashPair.with.name} 互相指认, 将进行拼点">拼点${clashPair.odds ? `<span class="odds ${clashPair.odds.cls}">${clashPair.odds.label}</span>` : ''}</div>` : ''}
+            ${clashPair && !rules.multipleActions ? `<div class="clash-ribbon" title="与 ${clashPair.with.name} 互相指认, 将进行拼点">拼点${clashPair.odds ? `<span class="odds ${clashPair.odds.cls}">${clashPair.odds.label}</span>` : ''}</div>` : ''}
             ${avatarHtml}
             <div class="unit-info-mini">
                 <div class="unit-name-row">
@@ -241,8 +297,10 @@ window.renderTeamSide = function(side) {
                 </div>
                 <div class="unit-selects">
                     ${rules.manualSpeed ? `<label class="manual-speed-label">指定速度 <input class="manual-speed-input" type="number" min="1" max="999" step="1" placeholder="自动" value="${Number.isInteger(unit._manualSpeed) ? unit._manualSpeed : ''}" ${window.isBattleRoundRunning?.() ? 'disabled' : ''} onchange="setUnitManualSpeed('${side}',${idx},this.value)" title="留空按行动顺序规则计算"></label>` : ''}
-                    <select onchange="setUnitSkill('${side}',${idx},this.value)" title="选择使用的技能">${skillOpts}</select>
-                    <select onchange="setUnitTarget('${side}',${idx},this.value)" title="${rules.clash ? '指认攻击目标: 双方互相指认时触发拼点' : '选择本次技能目标'}">${targetOpts}</select>
+                    ${rules.multipleActions ? '<span class="action-slot-label">第 1 槽 · 技能与目标</span>' : ''}
+                    <select ${window.isBattleRoundRunning?.() ? 'disabled' : ''} onchange="setUnitSkill('${side}',${idx},this.value)" title="选择使用的技能">${skillOpts}</select>
+                    <select ${window.isBattleRoundRunning?.() ? 'disabled' : ''} onchange="setUnitTarget('${side}',${idx},this.value)" title="${rules.clash ? '指认攻击目标: 双方互相指认时触发拼点' : '选择本次技能目标'}">${targetOpts}</select>
+                    ${renderActionSlotExtras(unit,side,idx,enemyTeam,rules)}
                 </div>
                 <div class="unit-status-mini">${renderStatusChips(unit)}</div>
             </div>
@@ -263,6 +321,7 @@ window.renderTeamSide = function(side) {
 
 // ★★★ 设置单位选择的技能 ★★★
 window.setUnitSkill = function(side, idx, skillIdx) {
+    if (window.isBattleRoundRunning?.()) return;
     const team = side === 'ally' ? window.allyTeam : window.enemyTeam;
     if (team && team[idx]) {
         // 'auto'/'' → null(自动); '-1' → -1(无技能, 引擎返回 null 技能); 其它 → 技能索引
@@ -274,16 +333,20 @@ window.setUnitSkill = function(side, idx, skillIdx) {
 
 // ★★★ 设置单位选择的目标 ★★★
 window.setUnitTarget = function(side, idx, targetIdx) {
+    if (window.isBattleRoundRunning?.()) return;
     const team = side === 'ally' ? window.allyTeam : window.enemyTeam;
     if (team && team[idx]) {
         team[idx]._selectedTarget = targetIdx === '' ? null : parseInt(targetIdx);
+        team[idx]._selectedTargetSlot = null;
         if (window.saveTeamsState) window.saveTeamsState();
+        if (window.getBattleRules?.().multipleActions) window.renderTeamPanels?.();
     }
 }
 
 // 修复: 原 wrapper 递归调用自身导致栈溢出, 这里保存核心实现后再包装
 window._coreRemoveFromTeam = window.removeFromTeam;
 window.removeFromTeam = function(side, idx) {
+    if (window.isBattleRoundRunning?.()) return;
     window._coreRemoveFromTeam(side, idx);
     renderTeamPanels();
 }
@@ -664,6 +727,16 @@ window.startEditUnit = (idx) => {
             <div class="input-group"><label>Lv</label><input type="number" value="${u.level}" onchange="updateUnitKV('level', this.value)"></div>
         </div>
         
+        <div class="input-row">
+            <div class="input-group"><label>生命成长 / 级</label><input type="number" min="0" step="0.01" value="${u.hpGrowth ?? 2.2}" onchange="updateUnitKV('hpGrowth', this.value)"></div>
+        </div>
+        <div class="input-group full-width">
+            <label>资料来源（仅记录出处，不自动覆盖数据）</label>
+            <input type="url" aria-label="资料来源网址" placeholder="https://..." value="${String(u.sourceUrl||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" onchange="updateUnitSource(this.value)">
+            <select aria-label="资料核验状态" onchange="updateUnitKV('sourceStatus',this.value)">
+                ${[['unreviewed','未逐项核验'],['partial','部分核验'],['verified','人工核验完成'],['original','原创 / 自定义']].map(([v,t])=>`<option value="${v}" ${(u.sourceStatus||'unreviewed')===v?'selected':''}>${t}</option>`).join('')}
+            </select>
+        </div>
         <div class="input-row iu2-bg-222--pad-4px--br-4px--mb-5px">
             <div class="input-group"><label>速度下限</label><input type="number" value="${sMin}" onchange="updateUnitKV('speedMinBase', this.value)"></div>
             <div class="input-group"><label>速度上限</label><input type="number" value="${sMax}" onchange="updateUnitKV('speedMaxBase', this.value)"></div>
@@ -698,6 +771,10 @@ window.startEditUnit = (idx) => {
             <div class="input-group"><label class="iu2-c-c9c4b8--d-flex--ai-center--gap-4px">${window.icon('slash')} 斩击</label><input type="number" step="0.1" value="${res.slash}" onchange="updateRes('slash', this.value)"></div>
             <div class="input-group"><label class="iu2-c-c9c4b8--d-flex--ai-center--gap-4px">${window.icon('pierce')} 突刺</label><input type="number" step="0.1" value="${res.pierce}" onchange="updateRes('pierce', this.value)"></div>
             <div class="input-group"><label class="iu2-c-c9c4b8--d-flex--ai-center--gap-4px">${window.icon('blunt')} 打击</label><input type="number" step="0.1" value="${res.blunt}" onchange="updateRes('blunt', this.value)"></div></div></div>
+        <div class="res-group"><label>属性抗性倍率（留空 = 默认 1）</label>
+            <div class="input-row affinity-res-editor">
+            ${[['wrath','暴怒'],['lust','色欲'],['sloth','怠惰'],['gluttony','暴食'],['gloom','忧郁'],['pride','傲慢'],['envy','嫉妒']].map(([id,label])=>`<div class="input-group"><label>${label}</label><input type="number" min="0" step="0.1" value="${u.sinResistances?.[id]??1}" onchange="updateUnitAffinityResistance('${id}',this.value)"></div>`).join('')}
+            </div></div>
         <div><div class="section-sub"><span>被动技能 (${(u.passives||[]).length})</span><button class="btn btn-add btn-sm iu2-w-auto" onclick="addPassive()">${window.icon('plus')}</button></div>
             ${(u.passives||[]).length===0?`<div class="empty-hint">${window.icon('book')}还没有被动，点右上角 + 添加</div>`:''}
             ${(u.passives||[]).map((p,i)=>`<div class="skill-card iu2-borderleft-3pxsolidgold--mb-5px"><div class="skill-info"><span class="skill-name">${p.name}</span><span class="skill-stats">效果 ${(p.effects||[]).length} 条</span></div><button class="btn btn-secondary btn-sm" onclick="editPassiveDetail(${i})">配置</button></div>`).join('')}</div>
@@ -720,7 +797,7 @@ window.startEditUnit = (idx) => {
 }
 
 window.updateUnitKV = (k,v) => { 
-    const numKeys = ['baseHp','level', 'speedMinBase', 'speedMaxBase'];
+    const numKeys = ['baseHp','level', 'speedMinBase', 'speedMaxBase','hpGrowth','offenseOffset','defenseVar'];
     let finalVal = v;
     if (k === 'staggerThresholds') {
         const parts = v.split(/[,，\s]+/).map(s => parseInt(s)).filter(n => !isNaN(n));
@@ -728,6 +805,7 @@ window.updateUnitKV = (k,v) => {
         finalVal = parts.join(', ');
     } else if (numKeys.includes(k)) {
         finalVal = Number(v);
+        if (!Number.isFinite(finalVal) || (k==='hpGrowth' && finalVal<0)) return;
     } else if (k === 'hasLowMorale') {
         // ★ 2026-09-28: 复选框布尔 —— 原样存; 未设置 === false === 无士气低落
         finalVal = (v === true || v === 'true');
@@ -749,6 +827,18 @@ window.updateUnitKV = (k,v) => {
     }
     window.saveData();
 }
+window.updateUnitSource = value => {
+    const u=window.unitDatabase[editingUnitIndex];if(!u)return;
+    const v=String(value||'').trim();
+    if(v && !/^https?:\/\/[^\s<>"']+$/i.test(v)){alert('请输入有效的 http 或 https 网址');return;}
+    u.sourceUrl=v;u.sourceStatus='unreviewed';window.saveData();window.startEditUnit(editingUnitIndex);
+};
+window.updateUnitAffinityResistance = (key,value) => {
+    if(!['wrath','lust','sloth','gluttony','gloom','pride','envy'].includes(key))return;
+    const u=window.unitDatabase[editingUnitIndex];const n=value===''?1:Number(value);
+    if(!u||!Number.isFinite(n)||n<0)return;
+    (u.sinResistances||(u.sinResistances={}))[key]=n;window.saveData();
+};
 // ★★★ 单位标签编辑 (逗号分隔) —— 供"只对某类单位生效"的效果使用 ★★★
 //   例: 给鸿璐打上 "鸿璐" 标签后, 贾丘恐慌的「对除鸿璐以外的目标造成的伤害+20%」才能正确判定。
 window.updateUnitTraits = (v) => {
@@ -773,7 +863,7 @@ window.setStaggerAt = (idx, v) => {
 //   maxHp = round(baseHp + hpGrowth × level) —— 与 calculateStats 同式，纯函数无副作用。
 window.staggerMaxHp = function (u) {
     if (!u) return 0;
-    return Math.round((Number(u.baseHp) || 0) + (Number(u.hpGrowth) || 0) * (Number(u.level) || 45));
+    return Math.round((Number(u.baseHp) || 80) + (u.hpGrowth==null || !Number.isFinite(Number(u.hpGrowth)) ? 2.2 : Number(u.hpGrowth)) * (Number(u.level) || 45));
 };
 // 读 DOM 输入框即时算百分比（oninput 时存档未更新，必须读输入框而不是 staggerThresholds）
 window.refreshStaggerPctsFromInputs = function () {

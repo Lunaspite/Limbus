@@ -116,3 +116,5 @@
         gap: 8px;
     }
 }
+.affinity-res-editor {flex-wrap:wrap}
+.affinity-res-editor .input-group {flex:1 1 75px;min-width:60px}
