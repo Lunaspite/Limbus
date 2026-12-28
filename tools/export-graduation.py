@@ -67,7 +67,7 @@ p=sec.footer.paragraphs[0];p.style='Footer';p.alignment=WD_ALIGN_PARAGRAPH.CENTE
 field=OxmlElement('w:fldSimple');field.set(qn('w:instr'),'PAGE');p._p.append(field)
 heading('目录')
 # Static page numbers are updated against the actual rendered draft. Headings remain editable.
-toc=[('内容摘要 / Abstract',2),('一、项目背景与需求分析',3),('二、项目开发过程',3),('三、总体架构与数据模型',3),('四、核心功能与算法实现',4),('五、系统测试与结果',5),('六、总结与展望',5),('参考文献',5),('致谢',6)]
+toc=[('内容摘要 / Abstract',2),('一、项目背景与需求分析',3),('二、项目开发过程',3),('三、总体架构与数据模型',3),('四、核心功能与算法实现',4),('五、系统测试与结果',5),('六、总结与展望',5),('参考文献',6),('致谢',7)]
 import sys,json
 if len(sys.argv)>1: toc=json.loads(Path(sys.argv[1]).read_text())
 for name,page in toc:add(f'{name}\t{page}','TOC Entry')
@@ -82,7 +82,8 @@ for line in lines[1:]:
             p=heading('Abstract');p.paragraph_format.space_before=Pt(14)
         elif mode=='正文':
             doc.add_page_break();heading(title.replace('——','\n——'))
-        elif mode=='参考文献':add('参考文献','Heading 1')
+        elif mode=='参考文献':
+            doc.add_page_break();add('参考文献','Heading 1')
         elif mode=='致谢':doc.add_page_break();heading('致谢')
         continue
     if line.startswith('### '):add(line[4:],'Heading 1');continue
