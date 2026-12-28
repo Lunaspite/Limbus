@@ -34,3 +34,14 @@ c.SD_LIBRARY=[{id:'10101',name:'Base',src:'test.png'}];
 assert.match(c.outfitControl({_outfit:'test.png'},'ally',0),/selected value="0">自定义外观/);
 assert.equal(c.outfitLabel({name:'补充'}),'补充');
 assert.equal((source.match(/min="1" max="9999" step="1" value="\$\{sM(in|ax)\}"/g)||[]).length,2);
+const stage=fs.readFileSync('js/stage_view.js','utf8');
+vm.runInContext(stage.slice(stage.indexOf('var CHIBI_INDEX'),stage.indexOf('function buildPips'))+
+    stage.slice(stage.indexOf('function stageFigureHtml'),stage.indexOf('function renderStageSide')),c);
+for (const u of [{name:'罗佳 泪锋之剑 EGO',displayName:'新名字'}, ...[10212,10411,11112,10512,10616].map(officialId=>({name:'test',officialId}))]){
+    const before=JSON.stringify(u);
+    const file=c.stageFigureHtml(u).match(/src="([^"]+)"/)?.[1];
+    assert.ok(file && fs.existsSync(file),String(file));
+    assert.equal(JSON.stringify(u),before);
+    assert.match(c.stageFigureHtml({...u,avatar:'mine.png'}),/src="mine.png"/);
+}
+assert.equal(c.officialSdOf({name:'custom',displayName:'罗佳 泪锋之剑 EGO'}),'');

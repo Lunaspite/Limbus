@@ -62,7 +62,7 @@ const linked = new Set();
 for (const p of PAGES) {
   const t = read(p);
   for (const m of t.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g)) {
-    const href = m[1].replace(/^\//, '');
+    const href = m[1].split(/[?#]/,1)[0].replace(/^\//, '');
     linked.add(href);
     check(`${p} → ${href} 存在`, fs.existsSync(path.join(ROOT, href)));
   }
