@@ -1262,6 +1262,10 @@ window.seedSpBaseRules = function(unit) {
     return true;
 };
 
+// 仅移除旧版本临时生成的演示记录；绝不按名称前缀或单位类型误删原库。
+window.isRetiredDemoUnit = u => !!u && u.officialId == null &&
+    (u.demoUnit === true || u.name === '演示 · 哨站守卫' || u.name === '演示 · 巡逻机关');
+
 window.loadData = function() {
     // ★★★ P2 幂等迁移 (2026-10-18) ★★★
     //   旧存档把官方单位混在主键里 (未来 P3 导入后也会出现"用户手改存档") → 先剥离到覆盖层,
@@ -1270,6 +1274,14 @@ window.loadData = function() {
     try {
         const u = localStorage.getItem('lc_sim_units_v40'); 
         window.unitDatabase = u ? JSON.parse(u) : window.createDefaultDB();
+        if (u && Array.isArray(window.unitDatabase)) {
+            const kept = window.unitDatabase.filter(unit => !window.isRetiredDemoUnit(unit));
+            if (kept.length !== window.unitDatabase.length) {
+                window.unitDatabase = kept;
+                // 原始主库只删除这两类旧演示数据；不重写官方覆盖层、状态或其它存档。
+                try { localStorage.setItem('lc_sim_units_v40', JSON.stringify(kept)); } catch (_) {}
+            }
+        }
         const s = localStorage.getItem('lc_sim_status_v40');
         window.customStatusDatabase = s ? JSON.parse(s) : window.createDefaultStatusDB();
     } catch(e) { window.unitDatabase = window.createDefaultDB(); }
@@ -4016,6 +4028,22 @@ window.executeAction = function(evt, u, target, context = {}) {
 
 window.isEnemyRosterUnit = u => !!u && (u.isEnemy === true || (u.isEnemy !== false && (u.type === "ABNO" || u.type === "ENEMY")));
 
+// 默认编队只从已有单位库选取，不创建、保存或篡改单位定义。
+window.populateExistingTeams = function(sides = ['ally', 'enemy']) {
+    const db = window.unitDatabase || [];
+    const usable = db.map((unit, index) => ({unit, index})).filter(({unit}) =>
+        unit && !window.isRetiredDemoUnit(unit) && Array.isArray(unit.skills) && unit.skills.length > 0);
+    const occupied = () => new Set([...(window.allyTeam || []), ...(window.enemyTeam || [])].map(u => u.name));
+    for (const side of sides) {
+        const team = side === 'ally' ? window.allyTeam : window.enemyTeam;
+        if (team.length) continue;
+        const candidates = usable.filter(({unit}) => !occupied().has(unit.name));
+        const pick = candidates.find(({unit}) => side === 'enemy' ? window.isEnemyRosterUnit(unit) : !window.isEnemyRosterUnit(unit)) || candidates[0];
+        if (pick) window.addToTeam(side, pick.index);
+    }
+    if (window.saveTeamsState) window.saveTeamsState();
+};
+
 window.addToTeam = function(side, idx) {
     const dbUnit = window.unitDatabase[idx];
     if (!dbUnit) return null;
@@ -4133,6 +4161,8 @@ window.loadTeamsState = function() {
             return false;
         };
         const resolveIdx = (ref) => window.unitDatabase.findIndex(u => matchesRef(u, ref));
+        const removedDemoSides = [];
+        const restoredEntries = {ally: [], enemy: []};
         const restore = (side, list) => {
             (list || []).forEach(entry => {
                 if (!entry) return;
@@ -4140,9 +4170,13 @@ window.loadTeamsState = function() {
                 const ref = (entry.officialId !== undefined || entry.target !== undefined)
                     ? { officialId: entry.officialId, name: entry.name } : { name: entry.name };
                 const idx = resolveIdx(ref);
-                if (idx < 0) return;
+                if (idx < 0) {
+                    if (window.isRetiredDemoUnit(entry)) removedDemoSides.push(side);
+                    return;
+                }
                 const unit = window.addToTeam(side, idx);
                 if (!unit) return;
+                restoredEntries[side].push(entry);
                 if (Number.isInteger(entry.manualSpeed) && entry.manualSpeed >= 1 && entry.manualSpeed <= 999) { unit._manualSpeed = entry.manualSpeed; if (window.getBattleRules?.().manualSpeed) unit.currentSpeed = entry.manualSpeed; }
                 unit._selectedSkill = (entry.skill === null || entry.skill === undefined) ? null : entry.skill;
             });
@@ -4160,8 +4194,11 @@ window.loadTeamsState = function() {
                 u._selectedTarget = ti >= 0 ? ti : null;
             });
         };
-        applyTargets(window.allyTeam, window.enemyTeam, data.ally);
-        applyTargets(window.enemyTeam, window.allyTeam, data.enemy);
+        applyTargets(window.allyTeam, window.enemyTeam, restoredEntries.ally);
+        applyTargets(window.enemyTeam, window.allyTeam, restoredEntries.enemy);
+        // 旧演示占据的空侧才补回已有单位；主动清空的队伍保持原样。
+        if (removedDemoSides.length) window.populateExistingTeams([...new Set(removedDemoSides)]);
+        else window.saveTeamsState();
         return true;
     } catch (e) { return false; }
 };

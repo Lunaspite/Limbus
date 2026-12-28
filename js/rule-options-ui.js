@@ -56,36 +56,19 @@
         try { localStorage.setItem('limbus_playback_speed',speed.value); } catch (_) {}
     });
     document.getElementById('enemy-only').addEventListener('change', () => window.renderTeamPanels());
-    // 只复用用户已有单位库的敌人；未导入时用既有原创测试数据，不假称官方数值。
-    window.loadRuleDemo = function (silent = false) {
+    window.loadExistingRoster = function (silent = false) {
         if (window.isBattleRoundRunning()) return;
-        if ((window.allyTeam.length || window.enemyTeam.length) && !silent && !confirm('替换当前编队？单位库内容不会删除。')) return;
-        const skill = (name, basePower, coinPower, coinCount) => ({
-            name, type:'attack', subtype:'normal', dmgType:'blunt', affinity:'wrath',
-            basePower, coinPower, coinCount, attackWeight:1, effects:[],
-            coins:Array.from({length:coinCount},()=>({coinType:'plus', effects:[]}))
-        });
-        const unit = (name, baseHp, speed, power, hit, enemy) => ({
-            name, type:'ABNO', level:1, baseHp, hpGrowth:1, speedMinBase:speed, speedMaxBase:speed,
-            offenseOffset:0, defenseVar:0, staggerThresholds:[], resistances:{slash:1,pierce:1,blunt:1},
-            sinResistances:{}, passives:[], isEnemy:enemy, demoUnit:true, skills:[skill('基础攻击', power,2,hit),skill('强力攻击',power+3,3,hit)]
-        });
-        const pick = window.unitDatabase.findIndex(u => window.isEnemyRosterUnit(u) && !u.demoUnit && !u.name.startsWith('演示 ·'));
-        const data = [unit('演示 · 哨站守卫',100,5,10,3,false),unit('演示 · 巡逻机关',120,3,8,2,true)];
-        function ensure(u) {
-            const i = window.unitDatabase.findIndex(x => x.name === u.name);
-            if (i >= 0) return i;
-            window.calculateStats(u); window.unitDatabase.push(u);
-            return window.unitDatabase.length-1;
-        }
-        const indices = [ensure(data[0]), pick >= 0 ? pick : ensure(data[1])];
-        if (window.saveData) window.saveData();
+        if ((window.allyTeam.length || window.enemyTeam.length) && !silent && !confirm('恢复默认编队？单位库内容不会删除。')) return;
         window.clearTeams();
-        window.addToTeam('ally', indices[0]); window.addToTeam('enemy', indices[1]);
+        window.populateExistingTeams();
         window.renderTeamPanels();
         if (window.resetCoinBar) window.resetCoinBar();
-        window.log(pick >= 0 ? '已使用单位库中已标记的敌人。' : '单位库暂无已标记的敌人，使用原创测试敌人；可通过数据管理导入自己的敌人数据。','turn');
+        if (window.allyTeam.length && window.enemyTeam.length) {
+            window.log(window.isEnemyRosterUnit(window.enemyTeam[0]) ? '已从单位库选用已标记的敌人。' : '已载入既有单位进行双方对战。','turn');
+        } else {
+            window.log('请从现有单位库选择双方单位。','turn');
+        }
     };
-    document.getElementById('rule-demo').addEventListener('click', () => window.loadRuleDemo());
+    document.getElementById('rule-demo').addEventListener('click', () => window.loadExistingRoster());
     window.refreshBattleRuleUI();
 })();

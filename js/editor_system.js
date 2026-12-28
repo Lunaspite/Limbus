@@ -368,7 +368,7 @@ window.initBattlePage = function() {
         const d = document.getElementById('combat-log');
         if (d) d.innerHTML = '<div class="log-entry log-turn">已恢复上次编队 · 单位状态已重置</div>';
     } else {
-        if (window.loadRuleDemo) window.loadRuleDemo(true); else renderTeamPanels();
+        if (window.loadExistingRoster) window.loadExistingRoster(true); else renderTeamPanels();
     }
 }
 
