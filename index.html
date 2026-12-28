@@ -96,11 +96,11 @@
             </div>
 
             <!-- 战斗场面：SD 小人对峙（左我方 右敌方） -->
-            <section class="stage-workspace"><div id="coin-bar"></div><details open id="stage-fold"><summary>战斗画面 <small>拖动单位到对方以指定目标</small></summary><div class="battle-stage" id="battle-stage"><canvas id="target-lines" aria-hidden="true"></canvas>
+            <section class="stage-workspace"><details open id="stage-fold"><summary>战斗画面 <small>拖动单位到对方以指定目标</small></summary><div class="battle-stage" id="battle-stage"><canvas id="target-lines" aria-hidden="true"></canvas>
                 <div class="stage-side stage-ally" id="stage-ally"></div>
                 <div class="stage-side stage-enemy" id="stage-enemy"></div>
             </div>
-
+                <div class="coin-dock"><div class="coin-dock-label">硬币结算</div><div id="coin-bar"></div></div>
             </details></section>
             <!-- 拼点面板 (边狱巴士风格) -->
             <div class="clash-panel iu-hidden" id="clash-panel">
@@ -123,7 +123,8 @@
 
             <!-- 战斗记录 -->
             <div class="log-panel">
-                <div class="log-panel-title"><span>战斗记录</span><button class="log-clear-btn" onclick="clearCombatLog()" title="清空记录">清空</button></div>
+                <div class="log-panel-title"><span>战斗日志 <small id="log-count">0 条</small></span><div class="log-tools"><button type="button" id="log-export">导出 TXT</button><button class="log-clear-btn" onclick="clearCombatLog()" title="清空记录">清空</button></div></div>
+                <div class="log-toolbar"><select id="log-filter" aria-label="日志类别"><option value="all">全部事件</option><option value="clash">拼点</option><option value="damage">伤害 / 回复</option><option value="status">状态 / 资源</option><option value="warn">警告</option><option value="system">回合 / 行动</option></select><input id="log-search" type="search" placeholder="搜索单位、技能或事件" aria-label="搜索日志"><label><input type="checkbox" id="log-follow" checked> 跟随最新</label></div>
                 <div id="combat-log" class="log-area"></div>
             </div>
         </div>
@@ -180,9 +181,10 @@
     <script src="js/units_official.js?v=20261018a"></script>
     <!-- ★ P4: 官方素材索引（立绘/技能图标/状态图标/技能框；路径由 manifest 生成，勿硬编码） -->
     <script src="js/official-assets.js?v=20261018a"></script>
-    <script src="js/battle_system.js?v=20261228rules4"></script>
-    <script src="js/coin-bar.js?v=20260913c"></script>   <!-- 硬币条可视化(纯渲染, 任务#13) -->
-    <script src="js/editor_system.js?v=20261228rules4"></script>
+    <script src="js/battle_system.js?v=20261228audit"></script>
+    <script src="js/battle-log.js"></script>
+    <script src="js/coin-bar.js?v=20261228dock"></script>   <!-- 硬币条可视化(纯渲染, 任务#13) -->
+    <script src="js/editor_system.js?v=20261228audit"></script>
     <script src="js/music_player.js?v=20260913c"></script>
     <script src="js/main.js?v=20260913c"></script>
     <!-- ★ SD 挑图：点场面小人从 935 张官方素材（art/chibi 等）里挑，或上传本地图（2026-11-09） -->
@@ -190,7 +192,7 @@
     <script src="js/sd_picker.js?v=20261109a"></script>
     <!-- ★ chibi 人物主体包围盒（tools/official/build-chibi-box.mjs 生成）：站位框等比缩放用 -->
     <script src="js/official-chibi-box.js?v=20261206a"></script>
-    <script src="js/stage_view.js?v=20261206a"></script>
+    <script src="js/stage_view.js?v=20261228formation"></script>
     <script src="js/rule-options-ui.js?v=20261228d"></script>
 </body>
 </html>

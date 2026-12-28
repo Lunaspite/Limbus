@@ -66,16 +66,18 @@ window.startCombat = async () => {
     activeBattleRules = selectedBattleRules;
     try {
         if (window.refreshBattleRuleUI) window.refreshBattleRuleUI();
-        clearLog();
         const allyTeam = window.allyTeam || [];
         const enemyTeam = window.enemyTeam || [];
         if(allyTeam.length === 0 || enemyTeam.length === 0) { log("错误: 双方至少需要一个单位", 'warn'); return; }
+        if (window.beginBattleLogRound) window.beginBattleLogRound(); else clearLog();
+        if (window.resetCoinBar) window.resetCoinBar();
         
+        const previousGlobals = [...allyTeam, ...enemyTeam].some(u => u._combatStartDone) ? (window.battleGlobals || {}) : {};
         window.battleGlobals = { 
-            bloodfeast: 0,
-            totalAmmoConsumed: 0, // ★★★ 累计弹药消耗计数器 ★★★
-            allySinResources: { wrath: 0, lust: 0, sloth: 0, gluttony: 0, gloom: 0, pride: 0, envy: 0 },
-            enemySinResources: { wrath: 0, lust: 0, sloth: 0, gluttony: 0, gloom: 0, pride: 0, envy: 0 },
+            bloodfeast: previousGlobals.bloodfeast || 0,
+            totalAmmoConsumed: previousGlobals.totalAmmoConsumed || 0, // ★★★ 累计弹药消耗计数器 ★★★
+            allySinResources: { wrath: 0, lust: 0, sloth: 0, gluttony: 0, gloom: 0, pride: 0, envy: 0, ...(previousGlobals.allySinResources || {}) },
+            enemySinResources: { wrath: 0, lust: 0, sloth: 0, gluttony: 0, gloom: 0, pride: 0, envy: 0, ...(previousGlobals.enemySinResources || {}) },
             sinResources: null, // legacy compat via getter below
             forEachAlly: function(fn) { (window.allyTeam||[]).forEach(u => { if(isAlive(u)) fn(u); }); },
             forEachEnemy: function(fn) { (window.enemyTeam||[]).forEach(u => { if(isAlive(u)) fn(u); }); },
@@ -121,7 +123,6 @@ window.startCombat = async () => {
         const activeEnemies = enemyTeam.filter(u => !checkStaggerSkip(u) && isAlive(u));
         
         if (activeAllies.length === 0 && activeEnemies.length === 0) { processTurnEndAll(); return; }
-        if (clashEnabled() && (activeAllies.length === 0 || activeEnemies.length === 0)) { processTurnEndAll(); return; }
 
         // 获取所有单位行动
         const unitActions = [];
@@ -151,7 +152,7 @@ window.startCombat = async () => {
         //   `_currentSkill` 残留，而对手的可拼点反击是按"对手技能"去配对的 ⇒ 会把一份
         //   本回合根本不存在的技能拖进拼点。这里在源头清空: 只有真正结算到技能的行动
         //   才重新写入 `_currentSkill`(见下方 line ~188)，因此"没出手的单位"本回合没有技能可被配对。
-        unitActions.forEach((a) => { a.unit._currentSkill = null; a.unit._turnDefenseSkill = null; });
+        allUnits.forEach((u) => { u._currentSkill = null; u._turnDefenseSkill = null; u._declaredSkill = null; });
         // ★★★ 轮 93: 「本回合声明使用的技能」——取消判定的**时序**修复 ★★★
         //   轮 76 的 `_cancelledThisTurn` 守卫只在"被取消者**自己行动时**"才置位，
         //   于是存在竞态: A 先行动时去配对手 B 的技能，B 尚未行动 ⇒ 标记还是 false
@@ -165,10 +166,10 @@ window.startCombat = async () => {
         //   —— 这同时覆盖"取消者尚未行动"与"取消者已行动"两种情况，不需要预扫描。
         unitActions.forEach((a) => { a.unit._declaredSkill = a.skill || null; });
         const defSkillOf = (u) => {
-            if (!u || u._cancelledThisTurn) return null;
+            if (!u || u._cancelledThisTurn || u.isStaggered || !u._declaredSkill || _clashResolved.has(u)) return null;
             const ds = u._declaredSkill;
             if (ds && ds.cancelCondition && window.checkCondition(ds.cancelCondition, 0, 0, u, null)) return null;
-            return getTeamSkill(u);
+            return ds;
         };
         for (const action of unitActions) {
             if (!isAlive(action.unit) || action.unit.isStaggered) continue;
@@ -177,7 +178,7 @@ window.startCombat = async () => {
             const attackerSideTeam = action.side === 'ally' ? window.allyTeam : window.enemyTeam;
             const targetSideTeam = action.side === 'ally' ? window.enemyTeam : window.allyTeam;
             let primaryTarget = getUnitTarget(action.unit, targetSideTeam);
-            if (!primaryTarget) break;
+            if (!primaryTarget) continue;
 
             // ★★★ [无差别攻击]: 条件满足时目标不分敌我 (魔女化90层) ★★★
             if (action.skill.indiscriminateCondition &&
@@ -360,7 +361,7 @@ window.startCombat = async () => {
                 for (const sec of _secondaries) {
                     if (!isAlive(sec)) continue;
                     log(`[群体技能] ${action.unit.name} [${action.skill.name}] → 次要目标 ${sec.name}`, 'info');
-                    const secSkill = getTeamSkill(sec);
+                    const secSkill = defSkillOf(sec);
                     // 只有次要目标用**守备技能**时才让它"应对"这次群体攻击; 攻击技能不参与拼点。
                     const secCanRespond = secSkill && ['guard', 'counter', 'evade'].includes(secSkill.type);
                     await resolveInteraction(action.skill, action.unit, secCanRespond ? secSkill : { type: 'none' }, sec);
@@ -606,6 +607,7 @@ async function resolveClash(s1, u1, s2, u2) {
         else if (c2 > 0 && c1 === 0) winner = u2;
         else if (c1 > 0 && c2 > 0) { log("拼点达99次上限, 双方无胜负之分", 'warn'); window.clashPanelEnd('◆ 拼点达次数上限 · 无胜负 ◆'); return; }
     }
+    if (!winner) { log('双方力竭，拼点无胜负', 'warn'); window.clashPanelEnd('◆ 无胜负 ◆'); return; }
     window.clashPanelEnd(`◆ ${sideLabelOf(winner)}·${winner.name} 拼点胜利 ◆`);
 
     // ★★★ 修复死触发器: 《TRIGGERS》里登记了 on_clash_lose("拼点失败"), 但引擎从不 fire,
@@ -710,7 +712,7 @@ async function resolveClash(s1, u1, s2, u2) {
 }
 
 async function resolveInteraction(atkSkill, attacker, defSkill, defender) {
-    if (atkSkill.type !== 'attack' && (clashEnabled() || atkSkill.type !== 'ego')) return;
+    if (!['attack', 'ego'].includes(atkSkill.type)) return;
     if (!isAlive(attacker) || attacker.isStaggered) return;
 
     // ★★★ 援护防御拦截 ★★★
@@ -2035,7 +2037,7 @@ function getUnitTarget(attacker, enemyTeam) {
         return enemyTeam[attacker._selectedTarget];
     }
     // 默认：对方速度最高的存活单位
-    const validTargets = enemyTeam.filter(u => isAlive(u) && (!clashEnabled() || !u.isStaggered));
+    const validTargets = enemyTeam.filter(u => isAlive(u));
     if (validTargets.length === 0) return null;
     // ★★★ 通用词条接线: 攻击欲望 (aggro_up / aggro_down) ★★★
     //   既有的目标选择是"对方速度最高的存活单位"。攻击欲望提升/降低此前是僵尸状态,
@@ -2118,6 +2120,6 @@ function prettifyLog(m) {
     if (_leak) console.warn('[log-i18n] 疑似英文 id 泄漏到战斗日志:', _leak[0], '←', m);
     return s;
 }
-function log(m,t) { const d=document.getElementById('combat-log'); if(d) { const cls = t==='ally'?'log-ally':t==='enemy'?'log-enemy':t==='warn'?'log-warn':t==='turn'?'log-turn':'log-info'; d.insertAdjacentHTML('beforeend', `<div class="log-entry ${cls}"><span class="log-text">${prettifyLog(m)}</span></div>`); d.scrollTop = d.scrollHeight; } }
-window.clearCombatLog = function() { const d = document.getElementById('combat-log'); if (d) d.innerHTML = ''; if (window.resetCoinBar) window.resetCoinBar(); }
+function log(m,t) { if (window.appendBattleLog) { window.appendBattleLog(prettifyLog(m), t); return; } const d=document.getElementById('combat-log'); if(d) { const cls = t==='ally'?'log-ally':t==='enemy'?'log-enemy':t==='warn'?'log-warn':t==='turn'?'log-turn':'log-info'; d.insertAdjacentHTML('beforeend', `<div class="log-entry ${cls}"><span class="log-text">${prettifyLog(m)}</span></div>`); d.scrollTop = d.scrollHeight; } }
+window.clearCombatLog = function() { if (window.resetBattleLog) window.resetBattleLog(false); const d = document.getElementById('combat-log'); if (d) d.innerHTML = ''; if (window.resetCoinBar) window.resetCoinBar(); }
 function clearLog() { const d=document.getElementById('combat-log'); if(d) d.innerHTML=''; }

@@ -20,12 +20,13 @@
   if (window.coinVisualLog === undefined) window.coinVisualLog = [];
 
   const CSS = `
-  #coin-bar { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; margin:8px 0 10px; }
-  .cb-group { display:flex; gap:10px; align-items:flex-end; padding:6px 10px; border:1px solid #2e2e44;
-              border-radius:10px; background:rgba(0,0,0,.25); }
+  #coin-bar { display:flex; gap:8px; flex-wrap:nowrap; align-items:center; margin:0; min-width:0; overflow-x:auto; overflow-y:hidden; padding:4px 4px 15px; min-height:62px; }
+  #coin-bar:empty::after { content:"等待行动"; color:#8d8a80; font-size:.75rem; }
+  .cb-group { display:flex; gap:10px; align-items:flex-end; padding:3px 8px; border:1px solid #514a3d; flex:0 0 auto;
+              border-radius:3px; background:rgba(0,0,0,.25); }
   .cb-unit { font-size:.68rem; color:#c9a35c; margin-right:4px; align-self:center; }
-  .cb-coin { width:46px; height:46px; position:relative; }
-  .cb-coin img { width:46px; height:46px; object-fit:contain; mix-blend-mode:screen;
+  .cb-coin { width:32px; height:32px; position:relative; }
+  .cb-coin img { width:32px; height:32px; object-fit:contain; mix-blend-mode:screen;
                  filter:drop-shadow(0 2px 4px #000); }
   /* ★ U1: 官方素材本就区分正反与裂纹 —— 滤镜只做轻度降亮/氛围，不再靠滤镜"造"反面 */
   .cb-coin.tails img { filter:brightness(.82); }                                                      /* 反面微暗 */

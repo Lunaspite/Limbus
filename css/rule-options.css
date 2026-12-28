@@ -36,3 +36,6 @@
 @media(max-width:500px) { .rule-groups { grid-template-columns:1fr; } .bottom-action-bar .playback-control { font-size:0; } .bottom-action-bar .playback-control select { font-size:.75rem; } }
 .manual-speed-label { display:flex; align-items:center; gap:5px; font-size:.72rem; color:#c8b486; }
 .bottom-action-bar { flex-wrap:wrap; }
+#battlefield .rule-options { background:#191c1e; border-color:#655a45; border-radius:3px; }
+#battlefield .rule-group { background:#202325; border-color:#4d4d43; border-radius:2px; }
+#battlefield .rule-content button { background:#2a2d2e; border-radius:2px; border-color:#75674d; }

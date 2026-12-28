@@ -684,3 +684,18 @@ option { background: #131318; color: #ddd; }
     .editor-wide #sec-nav { flex-wrap: nowrap; overflow-x: auto; }
     .editor-wide #sec-nav .sec-nav-item { flex: none; }
 }
+
+/* Restrained tool-interface finish: engraved edges, clear active tab and consistent controls. */
+#battlefield .top-nav { background:#16191b; border-bottom:1px solid #6f6043; box-shadow:0 1px 0 #08090a; }
+#battlefield .nav-btn { background:#202325; border:1px solid #474a46; border-radius:2px; padding:7px 13px; color:#d4d0c3; box-shadow:inset 0 1px 0 #ffffff09; }
+#battlefield .nav-btn:hover { border-color:#b7a06d; color:#f0dab0; }
+#battlefield .nav-btn.nav-current { background:#333021; border-color:#8e7950; color:#f0d79c; box-shadow:inset 0 -2px 0 #b5a06b; }
+#battlefield .nav-btn.nav-current::after { display:none; }
+#battlefield .team-panel { border-radius:3px; border-color:#4c4940; background:#191c1e; }
+#battlefield .team-panel h4 { letter-spacing:.08em; }
+#battlefield .unit-card { border-radius:3px; box-shadow:inset 0 1px 0 #ffffff09; }
+#battlefield .bottom-action-bar { background:#17191b; border-top:1px solid #6d6049; }
+#battlefield .btn-main { background:linear-gradient(#c1a16b,#997a43); color:#161510; border:1px solid #ddc18c; border-radius:3px; box-shadow:0 2px 0 #4b3b21,inset 0 1px 0 #ffffff35; }
+#battlefield .btn-main:active { transform:translateY(1px); }
+#battlefield .btn-sub,#battlefield .unit-picker { background:#242729; border:1px solid #504d43; border-radius:2px; box-shadow:inset 0 1px 0 #ffffff0b; }
+#battlefield button:focus-visible,#battlefield select:focus-visible,#battlefield input:focus-visible,#battlefield a:focus-visible { outline:2px solid #d0b87f; outline-offset:2px; }

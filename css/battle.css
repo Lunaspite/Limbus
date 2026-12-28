@@ -581,3 +581,55 @@
 @media (max-width: 1099px) {
     .stage-sd { --fh: 118px; }
 }
+
+/* Compact workbench. Three units per rank; stagger alternate ranks without changing team indices. */
+@media (min-width:1100px) {
+    .battle-layout { grid-template-columns:minmax(228px,1fr) minmax(0,2.8fr) minmax(228px,1fr); gap:12px; padding: 12px 14px 112px; }
+}
+.stage-workspace { background:#17191a; border:1px solid #49463d; border-radius:3px; padding:0 8px 8px; overflow-anchor:none; }
+.stage-workspace summary { padding:10px 4px; font-weight:600; }
+.stage-workspace summary small { float:right; font-size:.68rem; }
+.battle-layout .battle-stage {
+    min-height:210px; gap:8px; background:linear-gradient(180deg,#171b20 0%,#292b2d 60%,#38352d 100%);
+    border:1px solid #49473e; border-radius:2px;
+}
+.stage-side { flex:1 1 0; min-width:0; flex-direction:column; align-items:stretch; justify-content:center; gap:4px; padding:12px 0 14px; }
+.stage-row { display:flex; justify-content:center; gap:2px; min-width:0; position:relative; padding-right:10%; }
+.stage-row:nth-child(even) { padding-right:0; padding-left:10%; }
+.stage-enemy .stage-row { padding-right:0; padding-left:10%; }
+.stage-enemy .stage-row:nth-child(even) { padding-left:0; padding-right:10%; }
+.battle-stage .stage-sd { --fh:clamp(90px, 12vw, 126px); width:29%; max-width:106px; height:calc(var(--fh) + 10px); overflow:hidden; isolation:isolate; }
+.stage-sd:before { content:""; position:absolute; left:8%; right:8%; bottom:1px; height:15px; background:#b8aa7340; clip-path:polygon(22% 0,78% 0,100% 50%,78% 100%,22% 100%,0 50%); }
+.stage-enemy .stage-sd:before { background:#b77a6440; }
+.stage-sd-img { z-index:1; }
+.stage-sd .stage-sd-fit { height:var(--fh); }
+.stage-sd:hover:before { background:#d6bc70a0; }
+.coin-dock { display:grid; grid-template-columns:65px minmax(0,1fr); align-items:center; min-height:74px; margin-top:6px; border:1px solid #47443a; background:#121416; }
+.coin-dock-label { padding:0 8px; font-size:.7rem; color:#b4a782; border-right:1px solid #45433a; }
+#battlefield.rules-no-coins .coin-dock { display:none; }
+.clash-panel { border-radius:3px; overflow-anchor:none; }
+.clash-rounds { max-height:116px; overflow-y:auto; }
+.log-panel { border:1px solid #49473e; border-radius:3px; background:#151719; padding:8px; min-height:230px; }
+.log-tools,.log-toolbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.log-panel-title #log-count { color:#99958b; font-weight:400; font-size:.7rem; margin-left:6px; }
+.log-tools button,.log-toolbar select,.log-toolbar input[type=search] { background:#202325; border:1px solid #4b4b43; border-radius:2px; color:#e5dfce; font-size:.74rem; padding:6px 8px; }
+.log-toolbar input[type=search] { min-width:80px; flex:1; }
+.log-toolbar label { color:#bdb8a9; font-size:.71rem; display:flex; align-items:center; gap:2px; }
+.log-toolbar input[type=checkbox] { accent-color:#baa46c; }
+.battle-layout #combat-log { height:260px; min-height:170px; max-height:42vh; overflow:auto; border:1px solid #393b39; background:#101213; }
+.log-panel .log-entry { display:flex; align-items:baseline; gap:8px; font-size:.76rem; padding:5px 7px; border-bottom:1px solid #ffffff0b; letter-spacing:normal; line-height:1.5; }
+.log-panel .log-entry.log-turn { background:#2a2921; text-align:left; }
+.log-panel .log-entry.log-turn:before,.log-panel .log-entry.log-turn:after { content:none; }
+.log-stamp { flex:0 0 65px; color:#979288; font-size:.64rem; font-family:ui-monospace,monospace; white-space:nowrap; }
+.log-text { overflow-wrap:anywhere; }
+@media(max-width:600px) {
+    .battle-stage .stage-sd { --fh:clamp(76px,22vw,110px); }
+    .stage-workspace summary small { float:none; display:block; }
+    .stage-row { gap:0; }
+    .coin-dock { grid-template-columns:49px minmax(0,1fr); }
+    .coin-dock-label { padding:0 4px; }
+}
+.coin-dock #coin-bar:empty::after { content:"等待行动"; color:#a09c90; font-size:.76rem; padding-left:10px; }
+.side-sin-bar .sin-side-label { flex:0 0 auto; white-space:nowrap; letter-spacing:0; }
+.side-sin-bar .sin-pip { padding:2px 3px; }
+#battlefield .unit-card-mini { border-radius:3px; box-shadow:inset 0 1px 0 #ffffff09; }

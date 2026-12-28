@@ -10,10 +10,10 @@
                        gloom: '#2FA8E0', pride: '#6A7BE8', envy: '#C04FE0' };
     // 罪孽图标（来源 art/sin_logo，已复制为 assets/sin/*.png）
     var SIN_ICONS  = {
-        wrath: 'assets/sin/wrath.png',       lust: 'assets/sin/lust.png',
-        sloth: 'assets/sin/sloth.png',       gluttony: 'assets/sin/gluttony.png',
-        gloom: 'assets/sin/gloom.png',       pride: 'assets/sin/pride.png',
-        envy: 'assets/sin/envy.png'
+        wrath: 'assets/official/core/sin_logo/暴怒logo.png',       lust: 'assets/official/core/sin_logo/色欲logo.png',
+        sloth: 'assets/official/core/sin_logo/怠惰logo.png',       gluttony: 'assets/official/core/sin_logo/暴食logo.png',
+        gloom: 'assets/official/core/sin_logo/忧郁logo.png',       pride: 'assets/official/core/sin_logo/傲慢logo.png',
+        envy: 'assets/official/core/sin_logo/嫉妒logo.png'
     };
 
     // ---- SD 小人索引（2026-11-08）：唯一来源 art/chibi（站姿 Q 版），键=officialId ----
@@ -250,7 +250,11 @@
         var box = document.getElementById(side === 'ally' ? 'stage-ally' : 'stage-enemy');
         if (!box) return;
         var team = (side === 'ally' ? window.allyTeam : window.enemyTeam) || [];
-        box.innerHTML = team.map(stageFigureHtml).join('');
+        const rows = [];
+        for (let i = 0; i < team.length; i += 3) {
+            rows.push('<div class="stage-row">' + team.slice(i, i + 3).map(stageFigureHtml).join('') + '</div>');
+        }
+        box.innerHTML = rows.join('');
     }
 
     window.renderBattleStage = function () {
@@ -292,7 +296,7 @@
 
     let drag = null;
     function figures(side) {
-        return document.getElementById('stage-' + side).children;
+        return document.getElementById('stage-' + side).querySelectorAll('.stage-sd');
     }
     function drawTargets() {
         const canvas = document.getElementById('target-lines');
@@ -337,7 +341,7 @@
             const el = e.target.closest('.stage-sd');
             if (!el || e.button !== 0 || !e.isPrimary) return;
             suppressClick = false;
-            const side = el.parentElement.id === 'stage-ally' ? 'ally' : 'enemy';
+            const side = el.closest('.stage-side').id === 'stage-ally' ? 'ally' : 'enemy';
             const index = Array.from(figures(side)).indexOf(el);
             drag = {side, unit:window[side+'Team'][index], id:e.pointerId, x:e.clientX, y:e.clientY, active:false};
         });

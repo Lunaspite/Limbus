@@ -66,3 +66,17 @@ ctx.setBattleRules({...full,hitMode:'single',moraleCoinBias:true});assert.equal(
 ctx.setBattleRules({...full,manualSpeed:true,clash:false});[a,b]=setup();a._manualSpeed=1;b._manualSpeed=20;await round();assert.equal(a.currentSpeed,1);assert.equal(b.currentSpeed,20);assert.ok(logs.find(x=>x.includes('◆')).includes('B'));
 ctx.setBattleRules({...full,manualSpeed:false,clash:false});[a,b]=setup();a._manualSpeed=1;b._manualSpeed=20;await round();assert.equal(a.currentSpeed,5);assert.equal(b.currentSpeed,3);
 console.log('PASS: 手动速度覆盖、关闭手动速度恢复自动、固定/单次命中停用理智偏置');
+// A skipped/staggered side remains a legal target but cannot declare a clash.
+ctx.setBattleRules(full);[a,b]=setup();b.isStaggered=true;b._selectedTarget=0;a._selectedTarget=undefined;await round();
+assert.ok(b.currentHp<b.hp,'混乱者依然会受攻击');assert.equal(a.currentHp,a.hp);assert.ok(!events.includes('on_clash_start'));
+// A non-clashing special attack still deals damage in the complete rule set.
+ctx.setBattleRules(full);const special=make('特殊攻击',10,5);special.skills[0].type='ego';[a,b]=setup(special);b._selectedSkill=-1;await round();
+assert.ok(b.currentHp<b.hp,'特殊攻击不能因启用拼点而被静默丢弃');
+// Resource state spans rounds, not fresh roster instances.
+ctx.setBattleRules({...full,clash:false});[a,b]=setup();await round();const firstResource=ctx.battleGlobals.allySinResources.wrath;await round();
+assert.equal(ctx.battleGlobals.allySinResources.wrath,firstResource+1);[a,b]=setup();await round();assert.equal(ctx.battleGlobals.allySinResources.wrath,1);
+// 3-on-5 formation: explicit target selection remains stable across larger teams.
+ctx.setBattleRules({...full,clash:false});[a,b]=setup();for(let i=0;i<2;i++)ctx.addToTeam('ally',0);for(let i=0;i<4;i++)ctx.addToTeam('enemy',1);
+ctx.allyTeam.forEach((u,i)=>{u._selectedTarget=i+2;});ctx.enemyTeam.forEach(u=>u._selectedSkill=-1);await round();
+assert.ok(ctx.enemyTeam.slice(2).every(u=>u.currentHp<u.hp));assert.ok(ctx.enemyTeam.slice(0,2).every(u=>u.currentHp===u.hp));
+console.log('PASS: 混乱目标、特殊攻击、跨回合资源、3 对 5 指定目标');

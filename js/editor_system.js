@@ -20,17 +20,20 @@ window.resetCombat = function() {
     if (window.saveTeamsState) window.saveTeamsState();
     renderTeamPanels();
     const d = document.getElementById('combat-log');
-    if(d) d.innerHTML = '<div class="log-entry log-turn">战斗已重置 · 全部单位恢复</div>';
+    if (window.resetBattleLog) { window.resetBattleLog(true); window.log("战斗已重置 · 全部单位恢复", "turn"); }
+    else if(d) d.innerHTML = '<div class="log-entry log-turn">战斗已重置 · 全部单位恢复</div>';
     // ★ P5: 硬币条一并复位，避免上一场的硬币残留在界面上
     if (window.resetCoinBar) window.resetCoinBar();
 }
 
 window.clearAllTeams = function() {
+    if (window.resetCoinBar) window.resetCoinBar();
     window.clearTeams();
     if (window.saveTeamsState) window.saveTeamsState();
     renderTeamPanels();
     const d = document.getElementById('combat-log');
-    if(d) d.innerHTML = '<div class="log-entry log-turn">编队已清空</div>';
+    if (window.resetBattleLog) { window.resetBattleLog(true); window.log("编队已清空", "turn"); }
+    else if(d) d.innerHTML = '<div class="log-entry log-turn">编队已清空</div>';
 }
 
 window.addToTeamFromSelect = function(side) {
@@ -366,7 +369,8 @@ window.initBattlePage = function() {
     if (window.loadTeamsState && window.loadTeamsState()) {
         renderTeamPanels();
         const d = document.getElementById('combat-log');
-        if (d) d.innerHTML = '<div class="log-entry log-turn">已恢复上次编队 · 单位状态已重置</div>';
+        if (window.resetBattleLog) { window.resetBattleLog(true); window.log("已恢复上次编队 · 单位状态已重置", "turn"); }
+        else if (d) d.innerHTML = '<div class="log-entry log-turn">已恢复上次编队 · 单位状态已重置</div>';
     } else {
         if (window.loadExistingRoster) window.loadExistingRoster(true); else renderTeamPanels();
     }
