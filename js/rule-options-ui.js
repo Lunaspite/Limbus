@@ -56,6 +56,12 @@
         try { localStorage.setItem('limbus_playback_speed',speed.value); } catch (_) {}
     });
     document.getElementById('enemy-only').addEventListener('change', () => window.renderTeamPanels());
+    for (const side of ['ally','enemy']) {
+        document.getElementById(`${side}-sinner-filter`)?.addEventListener('change', () => window.refreshUnitPicker(side));
+        document.getElementById(`${side}-unit-sort`)?.addEventListener('change', () => window.refreshUnitPicker(side));
+    }
+    window.refreshUnitPicker?.('ally');
+    window.refreshUnitPicker?.('enemy');
     window.loadExistingRoster = function (silent = false) {
         if (window.isBattleRoundRunning()) return;
         if ((window.allyTeam.length || window.enemyTeam.length) && !silent && !confirm('恢复默认编队？单位库内容不会删除。')) return;

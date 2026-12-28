@@ -79,6 +79,10 @@
                 <div class="team-panel ally" id="ally-team-panel">
                     <div id="ally-sin-bar" class="sin-bar side-sin-bar"></div>
                     <h4>我 方 编 队</h4>
+                    <div class="picker-tools">
+                        <label>罪人<select id="ally-sinner-filter" class="picker-filter" title="按原版十二罪人筛选候选单位"><option value="">全部罪人</option></select></label>
+                        <label>排序<select id="ally-unit-sort" class="picker-sort" title="候选单位排序方式"><option value="default">默认顺序</option><option value="name">按名称</option><option value="level-desc">等级 高→低</option><option value="level-asc">等级 低→高</option></select></label>
+                    </div>
                     <select id="ally-unit-select" class="unit-picker" onchange="addToTeamFromSelect('ally')">
                         <option value="">-- 添加单位 --</option>
                     </select>
@@ -89,6 +93,10 @@
                     <div id="enemy-sin-bar" class="sin-bar side-sin-bar"></div>
                     <h4>敌 方 编 队</h4>
                     <label class="enemy-source-label">候选范围<select id="enemy-only"><option value="false">所有单位</option><option value="true">仅敌人</option></select></label>
+                    <div class="picker-tools">
+                        <label>罪人<select id="enemy-sinner-filter" class="picker-filter" title="按原版十二罪人筛选候选单位"><option value="">全部罪人</option></select></label>
+                        <label>排序<select id="enemy-unit-sort" class="picker-sort" title="候选单位排序方式"><option value="default">默认顺序</option><option value="name">按名称</option><option value="level-desc">等级 高→低</option><option value="level-asc">等级 低→高</option></select></label>
+                    </div>
                     <select id="enemy-unit-select" class="unit-picker" onchange="addToTeamFromSelect('enemy')">
                         <option value="">-- 添加单位 --</option>
                     </select>
