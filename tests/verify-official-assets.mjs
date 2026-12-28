@@ -230,12 +230,13 @@ console.log('\n=== ⑨ 覆盖台账：无立绘的 12 个教程人格 ===');
 console.log('\n=== ⑩ UI 接入（立绘真的用得上） ===');
 {
   // ★ 2026-10-18: 改为动态发现根目录页面（原先硬编码 5 个，删掉 skill_editor.html 后会 ENOENT）
-  const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html') && f !== 'preview-visual.html').sort();
-  // 历史预览已归档；旧入口是跳转，而不是需要加载素材脚本的运行页面。
+  const pages = fs.readdirSync(ROOT).filter((f) => f.endsWith('.html')).sort();
+  // 历史预览已归档到 development/previews/；旧入口跳转页也一并归档，不是需要加载素材脚本的运行页面。
   const preview = 'development/previews/preview-visual.html';
   pages.push(preview);
-  const redirect = fs.readFileSync(path.join(ROOT,'preview-visual.html'),'utf8');
-  check('旧预览入口指向归档预览', redirect.includes(preview) && fs.existsSync(path.join(ROOT,preview)));
+  const redirectPath = 'development/previews/legacy-preview-redirect.html';
+  const redirect = fs.readFileSync(path.join(ROOT, redirectPath),'utf8');
+  check('旧预览入口指向归档预览', redirect.includes('preview-visual.html') && fs.existsSync(path.join(ROOT,preview)));
   const noScript = pages.filter((p) => !fs.readFileSync(path.join(ROOT,p), 'utf8').includes('js/official-assets.js'));
   check('应用页面与归档预览都引入了 js/official-assets.js', noScript.length === 0, noScript.join(',') || pages.length+'/'+pages.length);
   // ⚠ 顺序检查只对**同时引了 units_official.js** 的页面有意义（preview-visual 等纯预览页不引基线）
