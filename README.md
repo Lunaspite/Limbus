@@ -6,7 +6,7 @@
 
 - [答辩演示说明](docs/答辩-战斗规则配置.md)
 - [回归兼容性报告](docs/graduation/COMPATIBILITY-2026-12-27.md)
-- [项目铁律（输入控件规范）](AGENTS.md)
+- [项目铁律与 AI 协作配置](development/ai-config/AI协作配置.md)
 - [存量输入整改清单](docs/audits/编辑器输入铁律-存量整改清单.md)
 
 ## 目录说明
@@ -24,7 +24,8 @@
 | `development/archive/`、`development/legacy-tools/` | 历史打包壳、旧报告生成工具 |
 | `tools/`、`tests/`（历史环境专用验证在 `tests/legacy/`） | 开发、构建及自动化验证 |
 | `wiki-cache/`、`wiki-queue.json` | 开发用本地证据与任务队列 |
-| `development/archive/tool-workspaces/`、`reasonix.toml`、`SKILL.md` | 历史工具工作区及配置 |
+| `development/ai-config/` | 原 `AGENTS.md` 项目铁律与 `SKILL.md` 维基检索技能的合并归档 |
+| `development/archive/tool-workspaces/`、`reasonix.toml` | 历史工具工作区及配置 |
 
 历史文件改为分类归档，未丢弃原始内容；旧文档中的路径可能仍然指向迁移前位置，按上表查找同名文件。历史预览的旧 URL 保留跳转。素材和运行入口保持不变；测试入口统一迁移至 tests/。历史文档的旧 .dsh-* 路径可在 tests/ 或 development/archive/tool-workspaces/ 找到同名文件。
 
