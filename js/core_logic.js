@@ -1346,6 +1346,12 @@ window.loadData = function() {
     //   顺序必须在 EXTRA_DEFAULT_UNITS 之后 —— 鸿璐/橘雪莉要先在库里占位, 基线里 id=10616 的
     //   官方鸿璐才会被"已被预设锚定"判据跳过, 不然会出现两个鸿璐。
     if (window.mergeOfficialUnits) window.mergeOfficialUnits();
+    // The optional legacy pack still works in archive tests. Do not erase a saved custom skin.
+    const retiredName = '鸿路 东部5协会3科 科长';
+    if (!window.EXTRA_DEFAULT_UNITS?.some(u => u.name === retiredName)) {
+        window.unitDatabase = window.unitDatabase.filter(u =>
+            u.name !== retiredName || u.avatar || u.chibi);
+    }
     if(window.refreshStatusTypes) window.refreshStatusTypes();
     // ★★★ 追加人格的 Wiki 校正 (必须在合并之后 —— createDefaultDB() 里拿不到 EXTRA_DEFAULT_UNITS) ★★★
     if (window.applyExtraUnitWikiFixes) window.applyExtraUnitWikiFixes();
@@ -1380,7 +1386,6 @@ window.applyExtraUnitWikiFixes = function() {
     // ⚠⚠ 原实现在这里直接 `return` —— 一旦列表里没有鸿璐(例如只加载 core_logic 的回归脚本),
     //    后面**浮士德 / 良秀 / 奥提斯 / 罗佳**的全部校正都会被静默跳过, 且只留一行 warning。
     //    改为: 只跳过鸿璐这一段, 其余校正无条件执行。
-    if (!honglu) console.warn('[wiki-fix] 未找到鸿璐人格，跳过 Cinq协会东部3科 的校正');
     let touched = 0;
     // ★★★ 罗佳 深泪/泪锋接线 —— 旧存档加载路径的兜底 (2026-09-28) ★★★
     //   createDefaultDB() 只在"无存档"时执行; 命中 localStorage 旧存档(lc_sim_units_v40)时
@@ -2409,7 +2414,7 @@ window.getStatusRuntime = function(id) {
     return rt;
 };
 
-window.addStatus = function(unit, id, pot, count) {
+window.addStatus = function(unit, id, pot, count, previewOnly = false) {
     if (!unit || unit.currentHp <= 0) return; // ★★★ 阵亡单位不受状态影响 ★★★
     if(!unit.statuses) unit.statuses = {};
     if(!unit.statuses[id]) unit.statuses[id] = { potency:0, count:0 };
@@ -2448,6 +2453,7 @@ window.addStatus = function(unit, id, pot, count) {
     }
 
     // Log status change if significant
+    if (previewOnly === true) return; // pure preview on private status copies
     if ((count > 0 || pot > 0) && window.log) {
         const parts = [];
         if (potencyOn && Number(pot) > 0) parts.push(`强度+${Math.floor(Number(pot))}`);

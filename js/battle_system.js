@@ -436,6 +436,18 @@ window.clashPanelStart = function(u1, s1, u2, s2) {
     const an = document.getElementById('clash-atk-name'), dn = document.getElementById('clash-def-name');
     if (an) { an.textContent = `[${sideLabelOf(u1)}] ${u1.displayName||u1.name}`; an.style.color = u1.side === 'enemy' ? 'var(--enemy)' : 'var(--ally)'; }
     if (dn) { dn.textContent = `[${sideLabelOf(u2)}] ${u2.displayName||u2.name}`; dn.style.color = u2.side === 'enemy' ? 'var(--enemy)' : 'var(--ally)'; }
+    if (an && dn) {
+        const odds = window.estimateClashOdds(s1,u1,s2,u2);
+        if (odds) {
+            for (const [el,chance] of [[an,odds],[dn,oddsBadge(odds.lose,odds.win,odds.conditional)]]) {
+                const badge=document.createElement('span');
+                badge.className='clash-chance '+chance.cls;
+                badge.textContent=(chance.conditional?'条件胜率 ':'胜率 ')+chance.label;
+                badge.title=chance.title;
+                el.appendChild(badge);
+            }
+        }
+    }
     const as = document.getElementById('clash-atk-skill'), ds = document.getElementById('clash-def-skill');
     const aIsDef = s1 && ['guard','counter'].includes(s1.type);
     const aLvlTxt = aIsDef ? `防${u1.defenseLevel || 0}` : `攻${u1.offenseLevel || 0}`;
@@ -1568,7 +1580,155 @@ function coinSignOf(skill) {
     return skill.coins.some(c => c && c.coinType === 'minus') ? '-' : '+';
 }
 
-function rollSkill(skill, unit, target, coins, isDef, startCoinIdx = 0) {
+// Distribution of the actual roll, preserving whether any tails occurred.
+function addMass(map, key, p) {
+    if (p) map.set(key, (map.get(key) || 0) + p);
+}
+function clashDistribution(base, powers, p, penalty, budget) {
+    let allHeads = base, headMass = 1, tails = new Map();
+    for (const power of powers) {
+        if ((budget.left -= tails.size + 1) < 0) return null;
+        const next = new Map();
+        for (const [v, mass] of tails) {
+            addMass(next, v + power, mass * p);
+            addMass(next, v, mass * (1-p));
+        }
+        addMass(next, allHeads, headMass * (1-p));
+        headMass *= p;
+        allHeads += power;
+        tails = next;
+    }
+    const result = new Map();
+    for (const [v, mass] of tails) addMass(result, Math.max(0,v-penalty), mass);
+    addMass(result, Math.max(0,allHeads), headMass);
+    return [...result].sort((a,b)=>a[0]-b[0]);
+}
+function compareRolls(left, right) {
+    let i=0, lower=0, win=0, tie=0;
+    for (const [v,p] of left) {
+        while (i<right.length && right[i][0]<v) lower+=right[i++][1];
+        win+=p*lower;
+        if (i<right.length && right[i][0]===v) tie+=p*right[i][1];
+    }
+    return [win, Math.max(0,1-win-tie), tie];
+}
+function oddsSnapshot(u,s) {
+    const statuses={...u.statuses};
+    for (const key of ['bleed','paralyze']) if (statuses[key]) statuses[key]={...statuses[key]};
+    return {...u,statuses,currentHp:u.currentHp??Infinity,_currentSkill:s,_turnDefenseSkill:null,_panicTails:false};
+}
+function oddsCost(u) {
+    const bleed=u.statuses.bleed;
+    if (bleed?.potency>0) {
+        const mult=Number(u.flags?.dmgTakenMult);
+        u.currentHp-=mult>0 && mult!==1 ? Math.round(bleed.potency*mult) : bleed.potency;
+        if (--bleed.count<=0) bleed.potency=0;
+    }
+    u.currentHp-=window.panicFxOf?.(u)?.clashHpCost||0;
+}
+function oddsText(p) {
+    const v=Math.max(0,Math.min(100,p*100));
+    if (v>1e-10 && v<0.005) return '<0.01%';
+    if (v>99.995 && v<100-1e-10) return '>99.99%';
+    return v.toFixed(2)+'%';
+}
+function oddsBadge(win,lose,conditional=false) {
+    win=Math.min(1,Math.max(0,win));
+    const draw=Math.max(0,1-win-lose);
+    const tone=win<0.5 ? 'risk-'+Math.min(9,Math.floor(win*20)) : win>0.50000000001?'favoured':'even';
+    return {win,lose,draw,conditional,label:oddsText(win),cls:'chance-'+tone,
+        title:'按当前技能和状态计算 · 胜 '+oddsText(win)+' · 负 '+oddsText(lose)+' · 无胜负 '+oddsText(draw)+
+        (conditional?' · 未预演额外联动或自定义条件':'')};
+}
+// Complete clash at the current snapshot. Each loss advances one coin even for
+// indestructible/severed coins. A tie consumes one of the engine's 99 attempts.
+window.estimateClashOdds = function(sa,ua,sb,ub) {
+    if (!sa || !sb || !ua || !ub || !clashEnabled() || coinMode()==='single') return null;
+    const na=sa.coinCount, nb=sb.coinCount;
+    if (![na,nb].every(n=>Number.isInteger(n)&&n>=1&&n<=100)) return null;
+    const a=oddsSnapshot(ua,sa),b=oddsSnapshot(ub,sb);
+    const budget={left:180000}, cacheA=new Map(),cacheB=new Map();
+    const tracked=new Set(['paralyze','bleed']);
+    let conditional=false;
+    // Only deterministic local status changes can be advanced without firing
+    // the live event bus (which can spend resources, log and mutate allies).
+    function effects(s) {
+        const read=list=>(list||[]).filter(e=>e?.trigger==='on_clash_win').filter(e=>{
+            const p=e.params||{};
+            if (['gain_status_next_turn','mod_damage_mult'].includes(e.action)) return false;
+            if (['gain_status','apply_status'].includes(e.action) && p.status_id &&
+                (!e.condition || e.condition.type==='none') &&
+                (!p.potency_mode || p.potency_mode==='fixed') && (!p.count_mode || p.count_mode==='fixed') &&
+                ![p,e].some(o=>o.per_skill_max || o.per_turn_max)) {
+                tracked.add(p.status_id);
+                if (p.count_base) conditional=true;
+                return true;
+            }
+            conditional=true;
+            return false;
+        });
+        const base=read(s.effects);
+        return Array.from({length:s.coinCount},(_,i)=>base.concat(read(s.coins?.[i]?.effects)));
+    }
+    const ea=effects(sa),eb=effects(sb);
+    const copy=u=>{
+        const statuses={...u.statuses};
+        for(const id of tracked) if(statuses[id]) statuses[id]={...statuses[id]};
+        return {...u,statuses};
+    };
+    function advance(list,winner,loser) {
+        for (const e of list) {
+            const p=e.params;
+            window.addStatus(e.action==='gain_status'?winner:loser,p.status_id,p.potency_base||0,p.count_base||0,true);
+        }
+    }
+    const signature=u=>Array.from(tracked,id=>{
+        const st=u.statuses[id];
+        return st ? st.potency+':'+st.count : '';
+    }).join('/');
+    const roll=(cache,s,u,t,n,key)=>{
+        if (!cache.has(key)) cache.set(key,rollSkill(s,u,t,n,isDef(s),s.coinCount-n,budget));
+        return cache.get(key);
+    };
+    function consume(u,n) {
+        if (window.getStatusPotency(u,'paralyze')>0 && window.getStatusVal(u,'paralyze')>0) {
+            if ((u.statuses.paralyze.count-=n)<=0) u.statuses.paralyze.potency=0;
+        }
+    }
+    let win=0,lose=0,states=[{x:na,y:nb,l:a,r:b,mass:1}];
+    for (let round=0;round<99 && states.length;round++) {
+        const next=new Map();
+        for (const {x,y,l,r,mass} of states) {
+            if ((budget.left-=10)<0) return null;
+            oddsCost(l); oddsCost(r);
+            if (l.currentHp<=0 || r.currentHp<=0) continue;
+            const sig=signature(l)+'|'+signature(r);
+            const left=roll(cacheA,sa,l,r,x,x+'|'+sig),right=roll(cacheB,sb,r,l,y,y+'|'+sig);
+            if (!left || !right) return null;
+            const [w,loss,tie]=compareRolls(left,right);
+            consume(l,x); consume(r,y);
+            function step(i,j,p) {
+                if (!p) return;
+                if (!j) {win+=mass*p; return;}
+                if (!i) {lose+=mass*p; return;}
+                const one=copy(l),two=copy(r);
+                if (i<x) advance(eb[nb-y],two,one);
+                if (j<y) advance(ea[na-x],one,two);
+                const key=[i,j,one.currentHp,two.currentHp,signature(one),signature(two)].join('|');
+                const prior=next.get(key);
+                if (prior) prior.mass+=mass*p;
+                else next.set(key,{x:i,y:j,l:one,r:two,mass:mass*p});
+            }
+            step(x,y-1,w); step(x-1,y,loss);
+            if (coinMode()!=='fixed' || window.getStatusVal(l,'paralyze') || window.getStatusVal(r,'paralyze')) step(x,y,tie);
+        }
+        states=Array.from(next.values());
+    }
+    return oddsBadge(win,lose,conditional);
+
+};
+
+function rollSkill(skill, unit, target, coins, isDef, startCoinIdx = 0, preview = null) {
     let modClash = (unit.tempModifiers && unit.tempModifiers.mod_clash_power) || 0;
     // ★ 2026-10-12 复核(任务#4): Wiki《过热（我方）》原文 ——
     //   「基础攻击技能的拼点威力-(总计消耗的[虎标弹]与[猛虎标弹]数之和/2)(最多-10)」
@@ -1644,6 +1804,7 @@ function rollSkill(skill, unit, target, coins, isDef, startCoinIdx = 0) {
             power = 1;
         }
 
+        if (preview) { sides.push(isMinusCoin ? -power : power); continue; }
         // 麻痹状态下硬币强制反面（消耗1层麻痹），否则正常投掷
         if (forceTails) {
             if (unit.statuses && unit.statuses.paralyze) {
@@ -1665,6 +1826,10 @@ function rollSkill(skill, unit, target, coins, isDef, startCoinIdx = 0) {
     }
     // ★★★ 恐慌·抑郁 (Wiki 原文): 「若拼点时硬币掷出过反面，则本次拼点威力-1」/ 陷入恐慌 -3 ★★★
     const _depPen = (window.panicFxOf && window.panicFxOf(unit) && window.panicFxOf(unit).clashPenaltyOnTails) || 0;
+    if (preview) {
+        const p=forceTails ? 0 : coinMode()==='fixed' ? Number(prob>=0) : Math.max(0,Math.min(1,prob/100));
+        return clashDistribution(val,sides,p,_depPen,preview);
+    }
     if (_depPen && unit._panicTails) val -= _depPen;
     unit._panicTails = false;
     return { val: Math.max(0, val), sides };

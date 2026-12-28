@@ -23,3 +23,29 @@
     text-shadow:0 1px 2px #000;
 }
 #battlefield .stage-portrait { object-fit:cover; object-position:center; }
+
+#battlefield #battle-stage {
+    background:linear-gradient(180deg,rgba(11,14,18,.33),rgba(7,9,12,.1) 52%,rgba(9,10,12,.45)),
+        var(--scene,linear-gradient(#1d2226,#39372f)) center 64% / cover no-repeat;
+}
+#battlefield .scene-picker {display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 6px;color:#ceb991;font-size:.79rem}
+#stage-scene {width:auto;background:#191c1e;color:#f3dcad;border:1px solid #766548;padding:4px 10px}
+#battlefield .stage-sd-img {filter:drop-shadow(0 2px 3px #090707bd)}
+#battlefield .unit-card-mini:has(.clash-ribbon){padding-top:27px}
+#battlefield .clash-ribbon {font-size:.72rem;padding:1px 3px 1px 9px;letter-spacing:0;background:#211f1b}
+.clash-chance {display:inline-block;vertical-align:middle;white-space:nowrap;font:600 .75rem/1.35 system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;letter-spacing:0;padding:2px 5px;margin-left:3px;
+    border-radius:3px;color:#fff9e9;background:#564c39;box-shadow:inset 0 0 0 1px #ffe1b345;cursor:help}
+.chance-favoured {background:#1b6053}
+.chance-risk-9 {background:#a75a51}
+.chance-risk-8 {background:#a45149}
+.chance-risk-7 {background:#a14540}
+.chance-risk-6 {background:#9d3836}
+.chance-risk-5 {background:#992f2e}
+.chance-risk-4 {background:#902427}
+.chance-risk-3 {background:#861b22}
+.chance-risk-2 {background:#7b131d}
+.chance-risk-1 {background:#6c0a16}
+.chance-risk-0 {background:#570412}
+#battlefield .clash-unit-name {white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+#battlefield .clash-side {min-width:0}
