@@ -4,6 +4,10 @@
 
 打开根目录 `index.html`（原完整战斗首页）。建议使用静态 HTTP 服务：在仓库根目录运行 `python -m http.server 8000`，浏览器打开 `http://localhost:8000/`。程序不需要后端，运行时不依赖 Node.js。
 
+- [毕业设计正文（中文及英文摘要）](docs/graduation/毕业设计正文.md)
+- [毕业设计 Word 稿](docs/graduation/毕业设计正文.docx)
+- [2026-12-29 实测验收与开发历程](docs/graduation/2026-12-29-交付验收.md)
+- [预设数据结构审计](docs/graduation/2026-12-29-预设数据审计.md)
 - [答辩演示说明](docs/答辩-战斗规则配置.md)
 - [回归兼容性报告](docs/graduation/COMPATIBILITY-2026-12-27.md)
 - [项目铁律与 AI 协作配置](development/ai-config/AI协作配置.md)

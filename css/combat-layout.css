@@ -49,3 +49,54 @@
 .chance-risk-0 {background:#570412}
 #battlefield .clash-unit-name {white-space:normal;overflow-wrap:anywhere;line-height:1.45}
 #battlefield .clash-side {min-width:0}
+
+/* Compact four-column formations; the sprite's trimmed subject bottom is the foot anchor.
+   Reserve the upper portion of the scene for the background rather than centering ranks in the air. */
+#battlefield #battle-stage {
+    --figure-height:clamp(54px,7.2vw,75.6px);
+    --rank-height:calc(var(--figure-height) + 10px);
+    --ground-padding:36px;
+    min-height:max(210px, calc(2 * var(--rank-count,1) * (var(--rank-height) + 4px) + 2 * var(--ground-padding)));
+    background-position:center bottom;
+    align-items:stretch;
+}
+#battlefield #battle-stage .stage-side {
+    justify-content:flex-end;
+    padding:0 0 var(--ground-padding);
+    gap:4px;
+}
+#battlefield #battle-stage .stage-row {
+    padding-inline:0;
+    gap:2px;
+    align-items:flex-end;
+}
+#battlefield #battle-stage .stage-sd {
+    --fh:var(--figure-height);
+    flex:0 1 24%;
+    width:24%;
+    max-width:63.6px;
+    min-width:0;
+    height:var(--rank-height);
+}
+#battlefield #battle-stage .stage-sd::before {
+    bottom:3px;
+    height:14px;
+    background:#17130fb0;
+    clip-path:ellipse(50% 48% at 50% 50%);
+}
+#battlefield #battle-stage .stage-portrait,
+#battlefield #battle-stage .stage-sd .stage-sd-absent {
+    inset:auto 4% 10px;
+    width:92%;
+    height:var(--fh);
+    aspect-ratio:auto;
+    object-fit:contain;
+    object-position:center bottom;
+}
+@media(max-width:600px) {
+    #battlefield #battle-stage {
+        --figure-height:clamp(32.4px,10.2vw,58.8px);
+        --ground-padding:28px;
+    }
+    #battlefield #battle-stage .stage-row { gap:1px; }
+}

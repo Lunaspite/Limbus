@@ -1,0 +1,6 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> limbussim-pro@1.0.0 audit:input
+> node tests/audit-input-iron-rule.mjs
+
+静态表单扫描：受限显示名 6，违规 0

@@ -1,0 +1,16 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> limbussim-pro@1.0.0 test
+> node tests/sweep-all.mjs
+
+
+===== limbussimPro 一键自检 =====
+✅ node --check     31/31
+✅ eslint           error=0 warning=98
+✅ verifier         63/63 全绿
+✅ battle-run 0..6  7/7 未结束=0 异常=0
+✅ sweep-audit      0 问题
+✅ sweep-actions    42/42 生效
+✅ sweep-skills     完全留痕 39 / 部分 0 / 异常 0
+
+✅ 全部通过

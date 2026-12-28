@@ -1,0 +1,21 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> limbussim-pro@1.0.0 test
+> node tests/sweep-all.mjs
+
+
+===== limbussimPro 一键自检 =====
+✅ node --check     31/31
+✅ eslint           error=0 warning=98
+✅ verifier         62/62 全绿
+✅ battle-run 0..6  7/7 未结束=0 异常=0
+✅ sweep-audit      0 问题
+✅ sweep-actions    42/42 生效
+✅ sweep-skills     完全留痕 39 / 部分 0 / 异常 0
+
+✅ 全部通过
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

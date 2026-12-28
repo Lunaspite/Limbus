@@ -264,8 +264,8 @@
         if (!box) return;
         var team = (side === 'ally' ? window.allyTeam : window.enemyTeam) || [];
         const rows = [];
-        for (let i = 0; i < team.length; i += 3) {
-            rows.push('<div class="stage-row">' + team.slice(i, i + 3).map(stageFigureHtml).join('') + '</div>');
+        for (let i = 0; i < team.length; i += 4) {
+            rows.push('<div class="stage-row">' + team.slice(i, i + 4).map(stageFigureHtml).join('') + '</div>');
         }
         box.innerHTML = rows.join('');
     }
@@ -273,6 +273,11 @@
     window.renderBattleStage = function () {
         renderStageSide('ally');
         renderStageSide('enemy');
+        const stage = document.getElementById('battle-stage');
+        if (stage) {
+            const count = Math.max(window.allyTeam?.length || 0, window.enemyTeam?.length || 0);
+            stage.style.setProperty('--rank-count', String(Math.max(1, Math.ceil(count / 4))));
+        }
         drawTargets();
     };
 
