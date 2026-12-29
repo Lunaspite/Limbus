@@ -3,6 +3,7 @@
 毕业综合训练项目：基于纯前端 Web 技术的可配置回合制战斗规则引擎设计与实现。
 
 - [正式演示 · 完整战斗模拟器](https://lunaspite.github.io/Limbus/)
+- [高级规则工作台 · 内置编队与完整规则](https://lunaspite.github.io/Limbus/engine/compat.html)
 - [原创通用规则工作台 · 哨站检修答辩案例](https://lunaspite.github.io/Limbus/engine/index.html)
 - [窄视口验收页（390 × 844 CSS 像素）](development/previews/mobile-acceptance.html)
 

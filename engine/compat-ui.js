@@ -1,4 +1,4 @@
-/* global RuleEngine */
+/* global RuleEngine, WorkbenchRoster */
 (function(){
   'use strict';
   const $=id=>document.getElementById(id),clone=x=>JSON.parse(JSON.stringify(x));
@@ -11,17 +11,18 @@
     {name:defName,type:'guard',subtype:'standard',basePower:9,coinPower:2,coinCount:1,effects:[],coins:[{coinType:'plus',coinPower:2,effects:[]}]}
   ]});
   const example=()=>({profile,version:1,name:'海岸哨站 · 完整规则实验',maxRounds:30,units:[unit('守夜人',90,5,'警戒斩',6,'架盾'),unit('巡航机械',100,4,'冲击',7,'护甲')],statuses:[],panicTypes:[],roster:{ally:[{unit:0}],enemy:[{unit:1}]}});
-  let pack=RuleEngine.validate(example()),draft=clone(pack),instance,plans={},busy=false;
+  let pack=RuleEngine.validate(WorkbenchRoster.create()),draft=clone(pack),instance,plans={},busy=false;
   const titles={battle:['完整回合','声明双方行动后结算整回合，查看每个行动的结果。'],editor:['规则库','导入、配置编队、编辑完整规则数据。'],vocab:['规则字典','选择要了解的规则类别。']};
   function notice(txt,error=false){const n=$('compat-notice');n.hidden=!txt;n.textContent=txt;n.classList.toggle('error',error);}
   function viewTo(v){if(busy)return;Object.keys(titles).forEach(k=>{$('compat-'+k).hidden=k!==v;});document.querySelectorAll('[data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('compat-title').textContent=titles[v][0];$('compat-description').textContent=titles[v][1];if(v==='editor')renderDraft();if(v==='vocab')catalog();}
   document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>viewTo(b.dataset.view));
+  $('compat-change-roster').onclick=()=>viewTo('editor');
   function restart(){instance=RuleEngine.create(pack,Number($('compat-seed').value));plans={};renderBattle();}
   function renderBattle(){
-    const s=instance.snapshot();$('compat-pack-name').textContent=pack.name;$('compat-round').textContent=s.round?'已结算 '+s.round+' 回合':'准备回合';$('compat-phase').textContent=s.phase==='error'?'结算失败':s.phase==='ended'?s.winner?(s.winner==='ally'?'甲方':'乙方')+'胜利':'平局':'等待声明';
+    const s=instance.snapshot();$('compat-pack-name').textContent=pack.name;$('compat-round').textContent=s.round?'已结算 '+s.round+' 回合':'准备回合';$('compat-phase').textContent=s.phase==='error'?'结算失败':s.phase==='ended'?s.winner?(s.winner==='ally'?'我方':'敌方')+'胜利':'平局':'等待声明';
     const teams=$('compat-teams');teams.replaceChildren();
     for(const side of ['ally','enemy']){
-      const group=e('section','team'+(side==='enemy'?' enemy':'')),units=s.units.filter(u=>u.team===side);group.append(e('h3','',side==='ally'?'甲方编队':'乙方编队'));
+      const group=e('section','team'+(side==='enemy'?' enemy':'')),units=s.units.filter(u=>u.team===side);group.append(e('h3','',side==='ally'?'我 方 编 队':'敌 方 编 队'));
       for(const u of units){
         const card=e('article','unit'+(u.hp<=0?' dead':'')),top=e('div','unit-top');top.append(e('strong','unit-name',u.name),e('small','',u.staggered?'混乱':'速度 '+u.speed));
         const row=e('div','meter-label');row.append(e('span','','生命'),e('span','',u.hp+' / '+u.maxHp));const meter=e('div','meter'),fill=e('span');fill.style.width=Math.min(100,Math.max(0,100*u.hp/u.maxHp))+'%';meter.append(fill);meter.setAttribute('role','progressbar');meter.setAttribute('aria-label',u.name+' 生命');meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax',u.maxHp);meter.setAttribute('aria-valuenow',u.hp);
@@ -32,12 +33,12 @@
     }
     const cmd=$('compat-commands');cmd.replaceChildren();
     for(const u of s.units.filter(u=>u.hp>0)){
-      const row=e('div','compat-command'),label=e('strong','',u.name+' · '+(u.team==='ally'?'甲方':'乙方'));
+      const row=e('div','compat-command'),label=e('strong','',u.name+' · '+(u.team==='ally'?'我方':'敌方'));
       const sl=e('label','field','技能'),skill=e('select');skill.append(option('auto','自动选择'),option('-1','不行动'));u.skills.forEach(k=>skill.append(option(k.id,k.name+' · '+(vocab.skillTypes[k.type]||k.type)+' '+(k.basePower??0)+' / '+(k.coinCount??0)+' 枚')));
       const tl=e('label','field','目标'),target=e('select');target.append(option('auto','自动目标'));s.units.filter(v=>v.team!==u.team&&v.hp>0).forEach(v=>target.append(option(v.id,v.name)));const prior=plans[u.id]||{};skill.value=prior.skill??'auto';target.value=prior.target??'auto';if(!Array.from(target.options).some(o=>o.value===target.value))target.value='auto';
       const change=()=>{plans[u.id]={skill:skill.value==='auto'?null:skill.value==='-1'?-1:skill.value,target:target.value==='auto'?null:target.value};};skill.onchange=change;target.onchange=change;skill.disabled=target.disabled=busy||s.phase!=='active';sl.append(skill);tl.append(target);row.append(label,sl,tl);cmd.append(row);
     }
-    const resources=$('compat-resources');resources.replaceChildren();for(const side of ['ally','enemy'])resources.append(e('div','',(side==='ally'?'甲方':'乙方')+' · '+(Object.entries(s.resources[side]).map(([k,v])=>k+': '+v).join(' · ')||'尚未生成资源')));resources.append(e('div','','场地资源 '+s.resources.bloodfeast+' · 本轮弹药消耗 '+s.resources.totalAmmoConsumed));
+    const resources=$('compat-resources');resources.replaceChildren();for(const side of ['ally','enemy'])resources.append(e('div','',(side==='ally'?'我方':'敌方')+' · '+(Object.entries(s.resources[side]).map(([k,v])=>k+': '+v).join(' · ')||'尚未生成资源')));resources.append(e('div','','场地资源 '+s.resources.bloodfeast+' · 本轮弹药消耗 '+s.resources.totalAmmoConsumed));
     const log=$('compat-log');log.replaceChildren();s.log.slice(-300).forEach(r=>{const row=e('div','event '+(r.type==='turn'?'round':r.type==='warn'?'damage':''));row.append(e('small','','R'+r.round),document.createTextNode(r.text));log.append(row);});log.scrollTop=log.scrollHeight;
     $('compat-step').disabled=$('compat-finish').disabled=busy||s.phase!=='active';$('compat-reset').disabled=$('compat-auto-plan').disabled=busy;
   }
@@ -48,16 +49,19 @@
   function renderDraft(){
     $('compat-name').value=draft.name;$('compat-max').value=draft.maxRounds;
     const host=$('compat-roster');host.replaceChildren();
+    const enemies=draft.units.map((u,i)=>({u,i})).filter(({u})=>WorkbenchRoster.isEnemy(u));
+    $('compat-roster-source').textContent=' · '+draft.units.length+' 个模板；'+(enemies.length?enemies.length+' 个专用敌人优先列出。':'暂无专用敌人标记，可使用任意模板作为敌方。');
     for(const side of ['ally','enemy']){
-      const group=e('section','team'+(side==='enemy'?' enemy':''));group.append(e('h3','',side==='ally'?'甲方':'乙方'));
-      draft.roster[side].forEach((entry,i)=>{const row=e('div','roster-row'),select=e('select');select.setAttribute('aria-label',side+'-'+i);draft.units.forEach((u,j)=>select.append(option(j,u.displayName||u.name)));select.value=entry.unit;select.onchange=()=>{entry.unit=Number(select.value);};row.append(select,btn('移除',()=>{if(draft.roster[side].length>1){draft.roster[side].splice(i,1);renderDraft();}},'danger small'));group.append(row);});
-      group.append(btn('+ 添加出战单位',()=>{if(draft.roster[side].length<20){draft.roster[side].push({unit:0});renderDraft();}}));host.append(group);
+      const group=e('section','team'+(side==='enemy'?' enemy':''));group.append(e('h3','',side==='ally'?'我方':'敌方'));
+      draft.roster[side].forEach((entry,i)=>{const row=e('div','roster-row'),select=e('select');select.setAttribute('aria-label',side+'-'+i);const candidates=draft.units.map((u,j)=>({u,j}));if(side==='enemy')candidates.sort((a,b)=>Number(WorkbenchRoster.isEnemy(b.u))-Number(WorkbenchRoster.isEnemy(a.u)));candidates.forEach(({u,j})=>select.append(option(j,(WorkbenchRoster.isEnemy(u)?'【敌】':'')+(u.displayName||u.name))));select.value=entry.unit;select.onchange=()=>{entry.unit=Number(select.value);};row.append(select,btn('移除',()=>{if(draft.roster[side].length>1){draft.roster[side].splice(i,1);renderDraft();}},'danger small'));group.append(row);});
+      group.append(btn('+ 添加出战单位',()=>{if(draft.roster[side].length<20){draft.roster[side].push({unit:side==='enemy'?(enemies[0]?.i??draft.roster[side][0].unit):draft.roster[side][0].unit});renderDraft();}}));host.append(group);
     }
   }
   function applyDraft(p){const checked=RuleEngine.validate(p);if(checked.profile!==profile)throw Error('此页面仅接收完整规则配置档');draft=checked;renderDraft();}
   $('compat-name').onchange=()=>{draft.name=$('compat-name').value;};$('compat-max').onchange=()=>{draft.maxRounds=Number($('compat-max').value);};
   $('compat-apply').onclick=()=>{if(busy)return;try{const p=RuleEngine.validate(draft);const next=RuleEngine.create(p,Number($('compat-seed').value));instance=next;pack=p;draft=clone(p);plans={};renderBattle();viewTo('battle');notice('规则已应用。旧存档未修改。');}catch(err){notice(err.message,true);}};
   $('compat-import').onclick=()=>$('compat-file').click();$('compat-file').onchange=async ev=>{const file=ev.target.files[0];if(!file)return;try{if(file.size>25*1024*1024)throw Error('文件超过 25 MB');applyDraft(JSON.parse(await file.text()));notice('导入成功，检查编队后应用。');}catch(err){notice(err.message,true);}finally{ev.target.value='';}};
+  $('compat-builtin').onclick=()=>{try{applyDraft(WorkbenchRoster.create());notice('已载入模拟器内置库，检查编队后应用。');}catch(err){notice(err.message,true);}};
   $('compat-example').onclick=()=>{applyDraft(example());notice('已恢复原创示例草稿。');};
   $('compat-export').onclick=()=>{try{download('complete-rule-pack.json',RuleEngine.validate(draft));}catch(err){notice(err.message,true);}};
   $('compat-export-old').onclick=()=>{try{const p=RuleEngine.validate(draft);download('legacy-rule-library.json',{version:p.sourceVersion||'39.1',units:p.units,statuses:p.statuses,panicTypes:p.panicTypes});}catch(err){notice(err.message,true);}};
@@ -76,3 +80,4 @@
   $('compat-search').oninput=catalog;
   restart();renderDraft();
 })();
+
