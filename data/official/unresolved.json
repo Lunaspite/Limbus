@@ -79,18 +79,18 @@
  "scripts": {
   "note": "P9b 后：只有 script-map.json 里 status=approved 的文法会生成效果（GiveBuffOn* 白名单 + 关键字符已落引擎状态）。本台账保留**全部**脚本名与「已生成/总引用」，未落地部分按频次排，供 P9c/后续消化。",
   "updatedFor": "P9b (--through=4)",
-  "count": 1243,
-  "generated": 1298,
+  "count": 1227,
+  "generated": 1258,
   "byFrequency": [
    {
     "scriptName": "GiveBuffOnSucceedAttack",
-    "refs": 1180,
-    "generated": 969
+    "refs": 1165,
+    "generated": 933
    },
    {
     "scriptName": "GiveBuffOnUse",
     "refs": 213,
-    "generated": 140
+    "generated": 139
    },
    {
     "scriptName": "SuperCoin",
@@ -100,7 +100,7 @@
    {
     "scriptName": "GiveBuffOnSucceedAttackHead",
     "refs": 86,
-    "generated": 80
+    "generated": 77
    },
    {
     "scriptName": "GiveBuffOnSuccessCriticalAttack",
@@ -113,19 +113,14 @@
     "generated": 0
    },
    {
-    "scriptName": "CoinScaleAdderOnStartTurnViaBuffCheck",
-    "refs": 58,
-    "generated": 0
-   },
-   {
     "scriptName": "GiveBuffOnWinDuel",
     "refs": 58,
     "generated": 40
    },
    {
-    "scriptName": "GiveBuffOnBattleStart",
-    "refs": 29,
-    "generated": 5
+    "scriptName": "CoinScaleAdderOnStartTurnViaBuffCheck",
+    "refs": 52,
+    "generated": 0
    },
    {
     "scriptName": "CoinScaleAdderOnStartTurnViaBuffCheckDevideByStackWithLimit2",
@@ -138,12 +133,17 @@
     "generated": 0
    },
    {
-    "scriptName": "VibrationExplosionOnSucceedAttackAndLoseTargetVibrationTurn1",
+    "scriptName": "GiveBuffOnBattleStart",
     "refs": 27,
-    "generated": 0
+    "generated": 5
    },
    {
     "scriptName": "AttackDmgUpByRatioViaBuffCheck",
+    "refs": 24,
+    "generated": 0
+   },
+   {
+    "scriptName": "VibrationExplosionOnSucceedAttackAndLoseTargetVibrationTurn1",
     "refs": 24,
     "generated": 0
    },
@@ -173,11 +173,6 @@
     "generated": 0
    },
    {
-    "scriptName": "SwitchVibrationOnSucceedAttack",
-    "refs": 15,
-    "generated": 0
-   },
-   {
     "scriptName": "AddTauntOnUse3",
     "refs": 14,
     "generated": 0
@@ -198,22 +193,17 @@
     "generated": 0
    },
    {
-    "scriptName": "IgnoreDefenseSkill",
-    "refs": 13,
-    "generated": 0
-   },
-   {
     "scriptName": "ParryingPowerResultAdderSelfViaBuffCheck",
     "refs": 13,
     "generated": 0
    },
    {
-    "scriptName": "UseBuffAllStackOnEndAttack",
+    "scriptName": "SwitchVibrationOnSucceedAttack",
     "refs": 13,
     "generated": 0
    },
    {
-    "scriptName": "AttackDmgUpByRatioOnUseViaBuffCheck",
+    "scriptName": "IgnoreDefenseSkill",
     "refs": 12,
     "generated": 0
    },
@@ -223,12 +213,12 @@
     "generated": 0
    },
    {
-    "scriptName": "AddTauntOnUse4",
-    "refs": 11,
+    "scriptName": "UseBuffAllStackOnEndAttack",
+    "refs": 12,
     "generated": 0
    },
    {
-    "scriptName": "CannotReusedSkill",
+    "scriptName": "AddTauntOnUse4",
     "refs": 11,
     "generated": 0
    },
@@ -254,6 +244,11 @@
    },
    {
     "scriptName": "AttackDmgUpOnUseViaBuffCheckDivideByStack",
+    "refs": 10,
+    "generated": 0
+   },
+   {
+    "scriptName": "CannotReusedSkill",
     "refs": 10,
     "generated": 0
    },
@@ -303,17 +298,17 @@
     "generated": 0
    },
    {
-    "scriptName": "VibrationExplosionOnSucceedAttackViaBuffCheckAndLoseTargetVibrationTurn1",
-    "refs": 8,
-    "generated": 0
-   },
-   {
     "scriptName": "AddShieldOnDiscardedByHpRatioViaBuffCheckDeivdeByStack",
     "refs": 7,
     "generated": 0
    },
    {
     "scriptName": "AttackDmgUp100PerNegativeBuffCountWithLimit300",
+    "refs": 7,
+    "generated": 0
+   },
+   {
+    "scriptName": "AttackDmgUpByRatioOnUseViaBuffCheck",
     "refs": 7,
     "generated": 0
    },
@@ -339,6 +334,11 @@
    },
    {
     "scriptName": "MarkSubKeywordChargeBodyArt",
+    "refs": 7,
+    "generated": 0
+   },
+   {
+    "scriptName": "VibrationExplosionOnSucceedAttackViaBuffCheckAndLoseTargetVibrationTurn1",
     "refs": 7,
     "generated": 0
    },
@@ -369,11 +369,6 @@
    },
    {
     "scriptName": "GiveBuffOnSuccessAttackUsingBuffTurn_Charge2",
-    "refs": 6,
-    "generated": 0
-   },
-   {
-    "scriptName": "GiveNoirNailUseCharge1031502_over12_add1_use4_2",
     "refs": 6,
     "generated": 0
    },
@@ -419,11 +414,6 @@
    },
    {
     "scriptName": "AttackDmgMultiplierDivideByLessThenTargetNum_1",
-    "refs": 5,
-    "generated": 0
-   },
-   {
-    "scriptName": "AttackDmgMultiplierOnUseDivideByLessThenTargetNum_1",
     "refs": 5,
     "generated": 0
    },
@@ -534,6 +524,11 @@
    },
    {
     "scriptName": "AddShieldOnBattleStartSelfByHpRatioViaBuffStack",
+    "refs": 4,
+    "generated": 0
+   },
+   {
+    "scriptName": "AttackDmgMultiplierOnUseDivideByLessThenTargetNum_1",
     "refs": 4,
     "generated": 0
    },
@@ -883,11 +878,6 @@
     "generated": 0
    },
    {
-    "scriptName": "CommonSkillSlotEffect",
-    "refs": 3,
-    "generated": 0
-   },
-   {
     "scriptName": "CriticalDmgUpByRatioViaBuffCheckDevideByStack",
     "refs": 3,
     "generated": 0
@@ -1109,11 +1099,6 @@
    },
    {
     "scriptName": "SkillPowerResultAdderViaBuffCheckDevideByStackWithLimit3",
-    "refs": 3,
-    "generated": 0
-   },
-   {
-    "scriptName": "SkillPowerResultAdderViaNailSumDivide1031501_3",
     "refs": 3,
     "generated": 0
    },
@@ -1503,17 +1488,17 @@
     "generated": 0
    },
    {
-    "scriptName": "CoinScaleAdderOnStartTurnViaNailSumDivide1031502_2",
-    "refs": 2,
-    "generated": 0
-   },
-   {
     "scriptName": "CoinScaleAdderSelfViaTargetSinkingAndWhite_div6_limit2",
     "refs": 2,
     "generated": 0
    },
    {
     "scriptName": "CoinScaleAdderViaBuffCheckDevideByStackWithLimit4",
+    "refs": 2,
+    "generated": 0
+   },
+   {
+    "scriptName": "CommonSkillSlotEffect",
     "refs": 2,
     "generated": 0
    },
@@ -1964,11 +1949,6 @@
    },
    {
     "scriptName": "LastCoinDmgUpOnSucceedAttackByRatio10",
-    "refs": 2,
-    "generated": 0
-   },
-   {
-    "scriptName": "LastCoinResultAdderOnBAViaMaxResonanceToLimit1031502_1_4",
     "refs": 2,
     "generated": 0
    },
@@ -3778,11 +3758,6 @@
     "generated": 0
    },
    {
-    "scriptName": "CoinScaleAdderOnStartTurnViaAllTargetNailSumDivide1031506_2",
-    "refs": 1,
-    "generated": 0
-   },
-   {
     "scriptName": "CoinScaleAdderOnStartTurnViaBuffCheckDevideByStackWithLimit10",
     "refs": 1,
     "generated": 0
@@ -4279,11 +4254,6 @@
    },
    {
     "scriptName": "GiveBuffAndUseBuffAllStackOnEndAttack10716_DuelEdgeAlly",
-    "refs": 1,
-    "generated": 0
-   },
-   {
-    "scriptName": "GiveBuffBCC1031504",
     "refs": 1,
     "generated": 0
    },
@@ -4913,11 +4883,6 @@
     "generated": 0
    },
    {
-    "scriptName": "GiveChargeTurnOnUseToSelfAndLeastChargeLeNoirAlly1031501_4",
-    "refs": 1,
-    "generated": 0
-   },
-   {
     "scriptName": "GiveHpDmgOnSucceedAttackHeadTarget7",
     "refs": 1,
     "generated": 0
@@ -5068,11 +5033,6 @@
     "generated": 0
    },
    {
-    "scriptName": "HealMpBCCToSelfAndLowestMpLeNoirAlly1031504_6",
-    "refs": 1,
-    "generated": 0
-   },
-   {
     "scriptName": "HealMpOnBattleStartSelf5Between10",
     "refs": 1,
     "generated": 0
@@ -5143,11 +5103,6 @@
     "generated": 0
    },
    {
-    "scriptName": "ImmortalTargetUntilSkillEnd1031505",
-    "refs": 1,
-    "generated": 0
-   },
-   {
     "scriptName": "IsActionable1041505",
     "refs": 1,
     "generated": 0
@@ -5159,11 +5114,6 @@
    },
    {
     "scriptName": "KillSpider1041505",
-    "refs": 1,
-    "generated": 0
-   },
-   {
-    "scriptName": "LastCoinResultAdderOnBAViaMaxResonanceToLimit1031502_2_8",
     "refs": 1,
     "generated": 0
    },
@@ -5234,11 +5184,6 @@
    },
    {
     "scriptName": "MpHealOnKill10112_1_15_1",
-    "refs": 1,
-    "generated": 0
-   },
-   {
-    "scriptName": "NoirNailBurst1031506_nail3_lose1_ratio300_cap9000",
     "refs": 1,
     "generated": 0
    },
@@ -5398,11 +5343,6 @@
     "generated": 0
    },
    {
-    "scriptName": "RegisterAsAttackOnSkillChange1031506",
-    "refs": 1,
-    "generated": 0
-   },
-   {
     "scriptName": "ReleaseBloodArmorByMaxResonanceAndAdditionalOnUse_limit4",
     "refs": 1,
     "generated": 0
@@ -5518,16 +5458,6 @@
     "generated": 0
    },
    {
-    "scriptName": "ResonanceLevelUpToAllLeNoirAlliesOBS1031506_2_2",
-    "refs": 1,
-    "generated": 0
-   },
-   {
-    "scriptName": "ResonanceLevelUpToFastestLeNoirOBS1031503_2_2",
-    "refs": 1,
-    "generated": 0
-   },
-   {
     "scriptName": "Retreat10212",
     "refs": 1,
     "generated": 0
@@ -5578,11 +5508,6 @@
     "generated": 0
    },
    {
-    "scriptName": "ShieldByNoirShieldUpBCC1031504",
-    "refs": 1,
-    "generated": 0
-   },
-   {
     "scriptName": "ShootArrow1021305",
     "refs": 1,
     "generated": 0
@@ -5619,11 +5544,6 @@
    },
    {
     "scriptName": "Skill1051503SuperCoinChanger",
-    "refs": 1,
-    "generated": 0
-   },
-   {
-    "scriptName": "SkillChangeSpecialBCC1031504",
     "refs": 1,
     "generated": 0
    },

@@ -69,6 +69,7 @@ const TARGET_ACTION = scriptMap.grammar.target;   // { Self:{action:'gain_status
  */
 const genStats = { ok: 0, skip: {} };
 const generatedByName = new Map();   // scriptName → 已生成次数（台账用）
+const genScriptsBySkill = new Map(); // skillId → 生成过效果的脚本名（剔除占位技能后重算生成量）
 function effectOf(script) {
   if (!script || !script.scriptName) return null;
   const rule = approvedScripts.get(script.scriptName);
@@ -123,6 +124,12 @@ const skillNames = (() => {
 })();
 const DMG_OF_WIKI = { '斩击': 'slash', '突刺': 'pierce', '打击': 'blunt' };
 const nameStats = { applied: 0, partial: [], skipped: [], mismatch: [] };
+/* ---------- 占位技能剔除（2026-12-29 用户裁定） ----------
+ * Wiki 没有名称记录的槽位（name 仍是「技能 #id」）不留在基线：占位名会以「技能 #1030605」
+ * 的形式出现在选技能界面，属于无取证的假数据。剔除的 skillId 记入 META.droppedPlaceholders
+ * 供 verify-official-units 对账；若某人格全部技能都是占位（10315），整条人格不导入，
+ * 必须在 excluded-personas.json 登记（下方有空技能守卫强制）。 */
+const PLACEHOLDER_NAME = /^技能 #\d+$/;
 
 /* 对齐口径（2026-10-22 晚修正，替代"第 4 位即守备"的位置假设）：
  *   本地 skills[] = skillSlots 按 skillId 升序 + defenseSkillIdList；
@@ -255,8 +262,10 @@ function buildSkill(skillId) {
   coinList.forEach((c) => (c.abilityScriptList || []).forEach((s) => { if (s && s.scriptName) scripts.push(s.scriptName); }));
   scripts.forEach((n) => unresolvedScripts.set(n, (unresolvedScripts.get(n) || 0) + 1));
   stats.effectsSkipped += scripts.length;
+  const genNames = [];
+  const genEffect = (s) => { const e = effectOf(s); if (e && s && s.scriptName) genNames.push(s.scriptName); return e; };
   const skillEffects = [];
-  (raw.abilityScriptList || []).forEach((s) => { const e = effectOf(s); if (e) skillEffects.push(e); });
+  (raw.abilityScriptList || []).forEach((s) => { const e = genEffect(s); if (e) skillEffects.push(e); });
 
   const sk = {
     name: '技能 #' + skillId,
@@ -272,7 +281,7 @@ function buildSkill(skillId) {
       const op = String(c.operatorType || 'ADD');
       stats.coinsOp[op] = (stats.coinsOp[op] || 0) + 1;
       const coinEffects = [];
-      (c.abilityScriptList || []).forEach((s) => { const e = effectOf(s); if (e) coinEffects.push(e); });
+      (c.abilityScriptList || []).forEach((s) => { const e = genEffect(s); if (e) coinEffects.push(e); });
       return {
         coinType: /MINUS|SUB/.test(op) || Number(c.scale) < 0 ? 'minus' : 'plus',
         coinPower: Number(c.scale) || 0,
@@ -289,6 +298,7 @@ function buildSkill(skillId) {
     if (type === 'guard' || type === 'evade') sk.defenseOffset = corr;
     else sk.offenseOffset = corr;
   }
+  genScriptsBySkill.set(String(skillId), genNames);
   return sk;
 }
 
@@ -356,6 +366,8 @@ function buildUnit(pers) {
   if (pers.panicTypeRaw !== null) unit.officialPanicTypeRaw = pers.panicTypeRaw;
   // 技能中文名（有 Wiki 取证才写，否则保持「技能 #id」占位）
   applySkillNames(unit, pers.officialId);
+  // 占位技能剔除：命名后仍是「技能 #id」的槽位直接移出基线（见文件头 PLACEHOLDER_NAME 说明）
+  unit.skills = (unit.skills || []).filter((sk) => !PLACEHOLDER_NAME.test(sk.name || ''));
   if (nm._unresolved) unit.officialNameUnresolved = true;
   return unit;
 }
@@ -391,8 +403,47 @@ const all = idxPers
 
 const batchCount = { 1: 0, 2: 0, 3: 0, 4: 0 };
 all.forEach((u) => { batchCount[u.officialBatch] = (batchCount[u.officialBatch] || 0) + 1; });
+// 空技能守卫：剔除占位技能后某人格一个技能都不剩 → 不能进基线（游戏无法选技能），
+// 必须在 excluded-personas.json 显式登记原因后再重跑，不允许静默输出空壳人格。
+const emptySkillUnits = all.filter((u) => !Array.isArray(u.skills) || !u.skills.length);
+if (emptySkillUnits.length) {
+  console.error('  ❌ 以下人格剔除占位技能后没有任何技能，请先登记到 data/official/maps/excluded-personas.json：'
+    + emptySkillUnits.map((u) => u.officialId + '(' + u.name + ')').join(', '));
+  process.exit(1);
+}
 const units = all.filter((u) => u.officialBatch <= THROUGH);
 const includedKidIds = storyKidIds.filter((id) => !excludedIds.has(String(id)));
+
+// 剔除占位技能的台账（按实际输出 units 统计，供 verify-official-units 对账）
+const droppedPlaceholders = { count: 0, skillIds: [], byPersonality: {} };
+{
+  const persById = new Map(idxPers.map((p) => [String(p.officialId), p]));
+  for (const u of units) {
+    const p = persById.get(String(u.officialId));
+    if (!p) continue;
+    const kept = new Set((u.skills || []).map((s) => String(s.officialSkillId)));
+    const srcIds = [...(p.skillSlots || []).map((s) => s.skillId), ...(p.defenseSkillIdList || [])];
+    const dropped = srcIds.filter((id) => idxSkills[String(id)] && !kept.has(String(id)));
+    if (!dropped.length) continue;
+    dropped.forEach((id) => droppedPlaceholders.skillIds.push(id));
+    droppedPlaceholders.byPersonality[u.officialId] = dropped;
+  }
+  droppedPlaceholders.count = droppedPlaceholders.skillIds.length;
+}
+
+// 生成量只统计最终留在基线里的技能：占位技能被剔除后，它们的效果不再计入 META / 台账
+{
+  const keptSkillIds = new Set();
+  units.forEach((u) => (u.skills || []).forEach((s) => keptSkillIds.add(String(s.officialSkillId))));
+  let ok = 0;
+  generatedByName.clear();
+  for (const [sid, names] of genScriptsBySkill) {
+    if (!keptSkillIds.has(String(sid))) continue;
+    ok += names.length;
+    names.forEach((n) => generatedByName.set(n, (generatedByName.get(n) || 0) + 1));
+  }
+  genStats.ok = ok;
+}
 
 console.log('=== build-units ===');
 console.log('  跳过（link 已锚定）: ' + (idxPers.length - all.length - excludedIds.size));
@@ -404,6 +455,8 @@ console.log('  技能中文名（Wiki 取证）: ' + nameStats.applied + ' 个�
   + (nameStats.skipped.length ? ' / 数量不符跳过 ' + nameStats.skipped.length + ': ' + nameStats.skipped.slice(0, 3).join(',') : '')
   + (nameStats.mismatch.length ? ' / 类型不符丢弃 ' + nameStats.mismatch.length + ': ' + (process.argv.includes('--verbose-mismatch') ? nameStats.mismatch : nameStats.mismatch.slice(0, 3)).join(',') : ''));
 console.log('  本次输出 --through=' + THROUGH + ' → ' + units.length + ' 个');
+console.log('  占位技能剔除: ' + droppedPlaceholders.count + ' 个 / ' + Object.keys(droppedPlaceholders.byPersonality).length + ' 个人格'
+  + (droppedPlaceholders.count ? ' → ' + droppedPlaceholders.skillIds.join(',') : ''));
 console.log('  硬币 operatorType: ' + JSON.stringify(stats.coinsOp));
 console.log('  无 coinList 的技能: ' + stats.coinListMissing + ' / 技能表缺失: ' + stats.skillMissing);
 console.log('  脚本引用总数: ' + stats.effectsSkipped + ' 次 / 脚本名 ' + unresolvedScripts.size + ' 个');
@@ -441,8 +494,8 @@ const header = [
     excluded: {
       count: excludedIds.size,
       source: 'data/official/maps/excluded-personas.json',
-      rule: '缺立绘或缺战场小人 → 不进基线；补图后从清单移除 id 并重跑本脚本即可恢复',
-      note: '2026-12-06 用户裁定。证据见 data/official/persona-asset-audit.json。',
+      rule: '缺立绘/缺战场小人 → 不进基线（补图后移除 id 重跑即可恢复）；全部技能无 Wiki 名称的占位人格（10315）→ 整条不导入',
+      note: '2026-12-06 用户裁定（资产）；2026-12-29 追加占位人格 10315。证据见 data/official/persona-asset-audit.json 与 skill-names.json。',
     },
     skillNames: {
       applied: nameStats.applied,
@@ -451,6 +504,12 @@ const header = [
       rule: '对齐优先级 ① skillIds（Wiki 模板 `N技能-图标`=官方 skillId）→ ② 槽号（officialSkillId % 100）→ ③ 位置（HTML 通道无槽号时，页面顺序 === 本地 skills[] 顺序）；长度必须等于技能数，唯一例外是「Wiki 页记录数少于本地槽数且带 skillIds」→ 只命名对得上的槽、其余保持占位（partial）；逐条类型校验（斩击/突刺/打击↔dmgType，守备↔guard|evade，反击按 Wiki 标注的攻击属性）；任一条不符则整条丢弃',
       skipped: nameStats.skipped.length,
       mismatch: nameStats.mismatch.length,
+    },
+    droppedPlaceholders: {
+      count: droppedPlaceholders.count,
+      skillIds: droppedPlaceholders.skillIds,
+      byPersonality: droppedPlaceholders.byPersonality,
+      rule: 'Wiki 无名称记录的槽位（命名后仍为「技能 #id」）不再进入基线，占位名不展示给玩家；全部技能都是占位的人格整条不导入（见 excluded-personas.json）',
     },
   }) + ';',
   '  window.OFFICIAL_UNIT_BASELINE = [',

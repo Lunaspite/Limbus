@@ -7,7 +7,7 @@ vm.createContext(c);
 for (const file of ['constants','core_logic','units_yukari','units_donquixote','units_official','battle_system','sd-library'])
     vm.runInContext(fs.readFileSync('js/'+file+'.js','utf8'),c);
 c.loadData();
-assert.equal(c.unitDatabase.length,164);
+assert.equal(c.unitDatabase.length,163);   // 7 预设 + 157 官方基线 - 1 个被预设占锚（10305）
 const stage=fs.readFileSync('js/stage_view.js','utf8');
 vm.runInContext(stage.slice(stage.indexOf('var CHIBI_INDEX'),stage.indexOf('function buildPips')),c);
 for (const unit of c.unitDatabase) assert.ok(fs.existsSync(unit.avatar||unit.chibi||c.officialSdOf(unit)),unit.name);
