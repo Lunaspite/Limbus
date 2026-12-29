@@ -11,8 +11,14 @@
  *   另补 `error` 事件处理（解码失败时 <audio> 不一定 reject play()，而是触发 error）。
  */
 (function () {
-    let playlist = [];   // {name, url}
-    let curIdx = -1;
+    // 预设曲目：音频取自本地 LCT 终端资源（E:\LCT终端\_internal\assets\audio）的 WAV 文件，
+    // 仅作本地演示预设；版权归原出处，公开分发前请替换为自有或已获授权的音频。
+    const PRESET_TRACKS = [
+        { name: 'bgm_ambient', url: 'assets/audio/bgm_ambient.wav' },
+        { name: 'opening_bgm', url: 'assets/audio/opening_bgm.wav' }
+    ];
+    let playlist = PRESET_TRACKS.map(t => ({ name: t.name, url: t.url, preset: true }));   // {name, url, preset?}
+    let curIdx = 0;
     let loop = true;
     const audio = new Audio();
     audio.volume = 0.7;
@@ -63,11 +69,24 @@
 
     window.musicLoadFiles = function (files) {
         if (!files || files.length === 0) return;
-        // 释放旧 blob
-        playlist.forEach(t => URL.revokeObjectURL(t.url));
+        // 释放旧 blob（预设曲目是普通相对路径，不 revoke）
+        playlist.forEach(t => { if (t.url.startsWith('blob:')) URL.revokeObjectURL(t.url); });
         playlist = Array.from(files).map(f => ({ name: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f) }));
+        curIdx = -1;
         renderList();
         playIndex(0);
+    };
+
+    /** 恢复预设曲目列表（导入本地音乐后可用它切回预设） */
+    window.musicUsePresets = function () {
+        playlist.forEach(t => { if (t.url.startsWith('blob:')) URL.revokeObjectURL(t.url); });
+        playlist = PRESET_TRACKS.map(t => ({ name: t.name, url: t.url, preset: true }));
+        curIdx = 0;
+        audio.pause();
+        audio.removeAttribute('src');
+        if (typeof audio.load === 'function') audio.load();
+        renderList();
+        setPlayingUI(false);
     };
 
     function renderList() {
@@ -91,6 +110,8 @@
     window.musicTogglePlay = function () {
         if (!playlist.length) { const inp = $('music-file-input'); if (inp) inp.click(); return; }
         if (audio.paused) {
+            // 预设曲目在首次点击前还没有装载 src，先装载再播放
+            if (!audio.src) { playIndex(curIdx); return; }
             playSafe();
         } else {
             audio.pause();
@@ -143,4 +164,11 @@
         if (loop || playlist.length > 1) playIndex(curIdx + 1);
         else setPlayingUI(false);
     });
+
+    // 初始渲染预设曲目（不自动播放：避免被浏览器自动播放策略拦截）
+    if (playlist.length) {
+        renderList();
+        const el = $('music-now');
+        if (el) el.textContent = '♪ 点击播放: ' + playlist[curIdx].name;
+    }
 })();

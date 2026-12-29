@@ -24,7 +24,7 @@
 |---|---|
 | `index.html`、`editor.html`、`status_editor.html`、`data_manager.html`、`unit_editor.html`、`adventure.html` | 原版运行页面；入口不改 |
 | `js/`、`css/`、`engine/` | 战斗内核、界面样式、编辑器、高级规则工作台 |
-| `assets/`、`art/`、`image/` | 图像、图标和原有运行素材；保留路径以兼容动态资源索引 |
+| `assets/`、`art/`、`image/` | 图像、图标、预设 BGM（`assets/audio/`）和原有运行素材；保留路径以兼容动态资源索引 |
 | `data/` | 构建数据、源表、映射及素材索引（开发工具输入） |
 | `docs/graduation/毕业综合训练项目论文-整合终稿.docx` | 论文整合终稿（含答辩、验收、历史考证附录） |
 | `docs/项目技术资料汇编.docx` | 设计、审计、历史交接、提交说明整合 Word |
@@ -39,6 +39,8 @@
 | `development/previews/legacy-preview-redirect.html` | 旧预览入口跳转页（指向同目录 `preview-visual.html`） |
 
 历史文件改为分类归档，未丢弃原始内容；旧文档中的路径可能仍然指向迁移前位置，按上表查找同名文件。旧预览入口跳转页已归档至 `development/previews/legacy-preview-redirect.html`。素材和运行入口保持不变；测试入口统一迁移至 tests/。历史文档的旧 .dsh-* 路径可在 tests/ 或 development/archive/tool-workspaces/ 找到同名文件。
+
+音乐播放器（`js/music_player.js`）预置两首 BGM：`assets/audio/bgm_ambient.wav`、`assets/audio/opening_bgm.wav`，点击底栏 ♪ 面板中的曲目即可播放；导入本地音乐后可用“恢复预设曲目”切回。两首预设音频取自本地 LCT 终端资源（`E:\LCT终端\_internal\assets\audio`），仅作本地演示预设，版权归原出处；公开分发前请替换为自有或已获授权的音频。同目录另保留 5 个短音效（opening_impact / opening_pulse / opening_riser / sfx_select / sfx_transition），暂未接入播放器列表。
 
 ## 只导出答辩运行版
 
