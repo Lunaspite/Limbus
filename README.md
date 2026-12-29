@@ -3,7 +3,7 @@
 毕业综合训练项目：基于纯前端 Web 技术的可配置回合制战斗规则引擎设计与实现。
 
 - [正式演示 · 完整战斗模拟器](https://lunaspite.github.io/Limbus/)
-- [高级规则工作台 · 内置编队与完整规则](https://lunaspite.github.io/Limbus/engine/compat.html)
+- [高级规则工作台（待完善） · 内置编队与完整规则](https://lunaspite.github.io/Limbus/engine/compat.html)
 - [原创通用规则工作台 · 哨站检修答辩案例](https://lunaspite.github.io/Limbus/engine/index.html)
 - [窄视口验收页（390 × 844 CSS 像素）](development/previews/mobile-acceptance.html)
 
@@ -24,7 +24,7 @@
 | 路径 | 用途 |
 |---|---|
 | `index.html`、`editor.html`、`status_editor.html`、`data_manager.html`、`unit_editor.html`、`adventure.html` | 原版运行页面；入口不改 |
-| `js/`、`css/`、`engine/` | 战斗内核、界面样式、编辑器、高级规则工作台 |
+| `js/`、`css/`、`engine/` | 战斗内核、界面样式、编辑器、高级规则工作台（待完善） |
 | `assets/`、`art/`、`image/` | 图像、图标、预设 BGM（`assets/audio/`）和原有运行素材；保留路径以兼容动态资源索引 |
 | `data/` | 构建数据、源表、映射及素材索引（开发工具输入） |
 | `docs/graduation/毕业综合训练项目论文-整合终稿.docx` | 论文整合终稿（含答辩、验收、历史考证附录） |

@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/battle.css">
     <link rel="stylesheet" href="css/rule-options.css">
-    <link rel="stylesheet" href="css/combat-layout.css?v=20261229-defense-nav1">
+    <link rel="stylesheet" href="css/combat-layout.css?v=20261229-slots1">
     <link rel="stylesheet" href="css/player-guide.css">
     <link rel="stylesheet" href="css/page-utils.css">
     <link rel="stylesheet" href="css/js-utils.css">
@@ -69,7 +69,7 @@
                 </div>
                 <p class="rule-description" id="rule-description"></p>
                 <p class="rule-note">规则独立生效，冲突项自动禁用。切换仅影响后续回合，不改写单位、技能和状态定义。</p>
-                <a class="rule-secondary" href="engine/compat.html">高级规则包工作台 ›</a>
+                <a class="rule-secondary" href="engine/compat.html">高级规则包工作台（待完善） ›</a>
             </div>
         </details>
 
@@ -107,7 +107,7 @@
             </div>
 
             <!-- 战斗场面：SD 小人对峙（左我方 右敌方） -->
-            <section class="stage-workspace"><details open id="stage-fold"><summary>战斗画面 <small>拖动单位到对方以指定目标</small></summary>
+            <section class="stage-workspace"><details open id="stage-fold"><summary>战斗画面 <small>拖动技能六边形或依次点击两方技能槽，金线提示拼点</small></summary>
                 <label class="scene-picker">战场背景
                     <select id="stage-scene" aria-label="战场背景">
                         <option value="alley">巷道</option><option value="shelter">避难所</option>
@@ -118,6 +118,7 @@
                 <div class="stage-side stage-ally" id="stage-ally"></div>
                 <div class="stage-side stage-enemy" id="stage-enemy"></div>
             </div>
+                <div id="stage-action-readout" role="status">蓝线：我方 · 红线：敌方 · 金线：拼点 · 虚线：自动目标</div>
                 <div class="coin-dock"><div class="coin-dock-label">硬币结算</div><div id="coin-bar"></div></div>
             </details></section>
             <!-- 拼点面板 (边狱巴士风格) -->
@@ -199,10 +200,10 @@
     <script src="js/units_official.js?v=20261228wardrobe1"></script>
     <!-- ★ P4: 官方素材索引（立绘/技能图标/状态图标/技能框；路径由 manifest 生成，勿硬编码） -->
     <script src="js/official-assets.js?v=20261228wardrobe1"></script>
-    <script src="js/battle_system.js?v=20261228odds1"></script>
+    <script src="js/battle_system.js?v=20261229-slots1"></script>
     <script src="js/battle-log.js?v=20261228wardrobe1"></script>
     <script src="js/coin-bar.js?v=20261228wardrobe1"></script>   <!-- 硬币条可视化(纯渲染, 任务#13) -->
-    <script src="js/editor_system.js?v=20261229search1"></script>
+    <script src="js/editor_system.js?v=20261229-slots1"></script>
     <script src="js/music_player.js?v=20261229preset1"></script>
     <script src="js/main.js?v=20261228wardrobe1"></script>
     <!-- ★ SD 挑图：点场面小人从 935 张官方素材（art/chibi 等）里挑，或上传本地图（2026-11-09） -->
@@ -210,7 +211,7 @@
     <script src="js/sd_picker.js?v=20261229search1"></script>
     <!-- ★ chibi 人物主体包围盒（tools/official/build-chibi-box.mjs 生成）：站位框等比缩放用 -->
     <script src="js/official-chibi-box.js?v=20261228wardrobe1"></script>
-    <script src="js/stage_view.js?v=20261229formation1"></script>
+    <script src="js/stage_view.js?v=20261229-slots1"></script>
     <script src="js/rule-options-ui.js?v=20261228wardrobe1"></script>
     <script src="js/player-guide.js?v=20261228wardrobe1"></script>
 </body>

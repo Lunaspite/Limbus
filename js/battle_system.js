@@ -61,9 +61,34 @@ function sortBattleActions(actions) {
     return actions.sort((a,b) => b.unit.currentSpeed - a.unit.currentSpeed);
 }
 
+// UI-only action declarations. Weak keys avoid changes to unit data, saves and RNG.
+let uiRoundActions = new WeakMap();
+function actionConfig(u, slot) {
+    return slot === 0 ? {skill:u._selectedSkill,target:u._selectedTarget,targetSlot:u._selectedTargetSlot}
+        : (u._actionSlots?.[slot-1] || {});
+}
+window.getBattleActionPlans = function(u, foes = []) {
+    const count = battleRules().multipleActions ? window.getUnitActionSlotCount(u) : 1;
+    const copy = {...u}; // The rotating skill pool advances on this copy only, once per slot.
+    const recorded = uiRoundActions.get(u);
+    return Array.from({length:count}, (_,slot) => {
+        const config = actionConfig(u,slot);
+        const actual = recorded?.[slot];
+        const available = isAlive(u) && !u.isStaggered;
+        const locked = !!activeBattleRules && !!recorded;
+        const skill = locked ? (actual?.uiUsedSkill || actual?.skill || null) : available ? getTeamSkill(copy,config.skill ?? null) : null;
+        const target = skill ? (locked && actual.uiTarget ? actual.uiTarget : getUnitTarget(u,foes,locked?actual.target:config.target??null)) : null;
+        const state = locked ? (actual?.cancelled ? 'cancelled' : actual?.uiSkipped ? 'skipped' : !actual ? 'idle' : actual?.uiResolved || actual?.finished ? 'done' : 'declared') : 'preview';
+        const last = !activeBattleRules && actual ? {skill:actual.uiUsedSkill||actual.skill,target:actual.uiTarget||null,state:actual.cancelled?'cancelled':actual.uiResolved||actual.finished?'done':'skipped'} : null;
+        return {slot,skill,target,targetSlot:battleRules().multipleActions?(locked?actual?.targetSlot:config.targetSlot)??null:null,
+            autoSkill:config.skill==null,autoTarget:config.target==null,locked,state,last,
+            clash:locked?actual?.uiClash||null:null};
+    });
+};
 window.startCombat = async () => {
     if (activeBattleRules) return;
     activeBattleRules = selectedBattleRules;
+    uiRoundActions = new WeakMap();
     try {
         if (window.refreshBattleRuleUI) window.refreshBattleRuleUI();
         const allyTeam = window.allyTeam || [];
@@ -132,8 +157,7 @@ window.startCombat = async () => {
             for (const u of team) {
                 const count = multi ? window.getUnitActionSlotCount(u) : 1;
                 for (let slot = 0; slot < count; slot++) {
-                    const config = slot === 0 ? { skill: u._selectedSkill, target: u._selectedTarget, targetSlot: u._selectedTargetSlot }
-                        : (u._actionSlots?.[slot - 1] || {});
+                    const config = actionConfig(u,slot);
                     const skill = getTeamSkill(u, config.skill ?? null);
                     if (!skill) continue;
                     unitActions.push({ unit:u, skill: multi ? JSON.parse(JSON.stringify(skill)) : skill, side, slot,
@@ -142,6 +166,9 @@ window.startCombat = async () => {
                 }
             }
         }
+        allUnits.forEach(u=>uiRoundActions.set(u,[]));
+        unitActions.forEach(a=>{uiRoundActions.get(a.unit)[a.slot]=a;});
+        if (window.updateBattleUI) window.updateBattleUI();
         const actionTarget = (a, foes) => getUnitTarget(a.unit, foes, a.target);
         if (unitActions.length === 0) { log("无可用技能", 'warn'); processTurnEndAll(); return; }
         
@@ -279,14 +306,14 @@ window.startCombat = async () => {
             return true;
         };
         for (const action of unitActions) {
-            if (!isAlive(action.unit) || action.unit.isStaggered) continue;
+            if (!isAlive(action.unit) || action.unit.isStaggered) { if (!action.uiResolved) action.uiSkipped=true; continue; }
             if (multi && _clashResolved.has(action)) continue;
             
             const enemySide = action.side === 'ally' ? activeEnemies : activeAllies;
             const attackerSideTeam = action.side === 'ally' ? window.allyTeam : window.enemyTeam;
             const targetSideTeam = action.side === 'ally' ? window.enemyTeam : window.allyTeam;
             let primaryTarget = actionTarget(action, targetSideTeam);
-            if (!primaryTarget) continue;
+            if (!primaryTarget) { if (!action.uiResolved) action.uiSkipped=true; continue; }
 
             // ★★★ [无差别攻击]: 条件满足时目标不分敌我 (魔女化90层) ★★★
             if (action.skill.indiscriminateCondition &&
@@ -302,9 +329,11 @@ window.startCombat = async () => {
             log(`◆ <strong class="iu2-c-fff">${action.unit.displayName||action.unit.name}</strong>${multi ? " [槽"+(action.slot+1)+"]" : ""} [${action.skill.displayName||action.skill.name}] → ${primaryTarget.displayName||primaryTarget.name}`, action.side==='ally'?'ally':'enemy');
             
             // ★★★ 攻击前再次确认目标存活 ★★★
-            if (!isAlive(primaryTarget)) continue;
-            
-            if (!prepareAction(action, primaryTarget)) continue;
+            if (!isAlive(primaryTarget)) { if (!action.uiResolved) action.uiSkipped=true; continue; }
+            if (!action.uiResolved) action.uiTarget=primaryTarget;
+            if (!prepareAction(action, primaryTarget)) { window.renderBattleStage?.(); continue; }
+            if (!action.uiResolved) action.uiUsedSkill=action.skill;
+            window.renderBattleStage?.();
             // ★★★ 拼点去重(见循环上方 _clashResolved 注释): 本单位的技能已在本回合的
             //   那次拼点里裁决过 → 不再重复进入拼点/伤害阶段。
             //   "使用时"类效果上面已经结算过, 因此不会漏掉 Wiki 的 on_use 语义。★★★
@@ -343,10 +372,16 @@ window.startCombat = async () => {
             const responseReady = !mayClash || !multi || prepareAction(response, action.unit);
             if (mayClash && responseReady && isAlive(action.unit) && isAlive(primaryTarget) && !primaryTarget.isStaggered) {
                 defSkill = response.skill;
+                action.uiClash={unit:response.unit,slot:response.slot};
+                response.uiClash={unit:action.unit,slot:action.slot};
+                response.uiTarget=action.unit;
+                response.uiUsedSkill=defSkill;
+                window.renderBattleStage?.();
                 await resolveClash(action.skill, action.unit, defSkill, primaryTarget);
                 // ★★★ 拼点去重: 双方本回合的技能都已在这次拼点里裁决 → 标记, 后续行动不再重复裁决 ★★★
                 _clashResolved.add(action);
                 _clashResolved.add(response);
+                action.uiResolved=response.uiResolved=true;
             } else {
                 // ★★★ 单方面攻击触发器 ★★★
                 triggerAllEvents('on_one_sided', action.unit, primaryTarget);
@@ -357,6 +392,7 @@ window.startCombat = async () => {
             }
             
             action.finished = true;
+            action.uiResolved=true;
             if(window.updateBattleUI) window.updateBattleUI();
             action.unit._chaosImmune = false; // ★★★ 清除混乱免疫 ★★★
 

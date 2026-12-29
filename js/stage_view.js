@@ -235,7 +235,7 @@
     //   现在由 tools/official/build-chibi-box.mjs 生成 OFFICIAL_CHIBI_BOX，
     //   只把 [原图宽,原图高,包围盒x,y,宽,高] 写成 CSS 变量，缩放/定位由 CSS 算（响应式自适应框高）。
     //   自定义头像 unit.avatar 没有包围盒 → 退回 contain + 底部对齐，不猜。
-    function stageFigureHtml(unit) {
+    function stageSpriteHtml(unit) {
         var name = (unit && unit.name) ? (unit.displayName || unit.name) : '';
         // ★ 自定义小人（unit.chibi）优先于官方映射；unit.avatar 仍为最高优先级（用户手动挑图/上传）
         var src = window.battleOutfit?.(unit) || (unit && unit.avatar) || (unit && unit.chibi) || (window.officialSdOf ? window.officialSdOf(unit) : '');
@@ -259,13 +259,32 @@
              + (box ? '' : ' stage-sd-fit') + '" alt="' + name + '"></div>';
     }
 
+    const escapeText = value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const unitName=u=>u?(u.displayName||u.name||'未命名'):'无';
+    const getPlans=(unit,side)=>window.getBattleActionPlans?.(unit,window[side==='ally'?'enemyTeam':'allyTeam']||[])||[];
+    function skillGlyph(s) {
+        if (!s) return '—';
+        return ({guard:'守',evade:'闪',counter:'反',ego:'E'})[s.type] || ({slash:'斩',pierce:'刺',blunt:'打'})[s.dmgType] || '攻';
+    }
+    function stageFigureHtml(unit,side) {
+        const plans=getPlans(unit,side);
+        const badges=plans.map(p=>{
+            const color=SIN_COLORS[p.skill?.affinity]||'#a79a7d';
+            const name=unitName(p.skill), target=unitName(p.target);
+            const state=({cancelled:'取消',skipped:'未执行',done:'已结算',idle:'不行动',declared:'已声明',preview:'预计'})[p.state];
+            const label=unitName(unit)+' · 槽'+(p.slot+1)+' · '+state+'：'+name+' → '+target+(Number.isInteger(p.targetSlot)?' · 目标槽'+(p.targetSlot+1):'')+(p.autoSkill?' · 自动技能':'')+(p.autoTarget?' · 自动目标':'');
+            const image=p.skill&&window.officialSkillIconOf?.(p.skill.officialSkillId);
+            return '<button type="button" class="stage-skill-hex'+(!p.skill?' empty':'')+'" data-slot="'+p.slot+'" data-state="'+p.state+'" title="'+escapeText(label)+'" aria-label="'+escapeText(label)+'" style="--slot-color:'+color+'"'+(window.isBattleRoundRunning?.()?' aria-disabled="true"':'')+'><span class="stage-skill-face"><span class="stage-skill-symbol">'+skillGlyph(p.skill)+'</span>'+(image?'<img class="stage-skill-image" src="'+escapeText(image)+'" alt="">':'')+'</span><span class="stage-skill-number">'+(p.slot+1)+'</span></button>';
+        }).join('');
+        return '<div class="stage-figure">'+stageSpriteHtml(unit)+'<div class="stage-skill-rack" aria-label="行动槽">'+badges+'</div></div>';
+    }
     function renderStageSide(side) {
         var box = document.getElementById(side === 'ally' ? 'stage-ally' : 'stage-enemy');
         if (!box) return;
         var team = (side === 'ally' ? window.allyTeam : window.enemyTeam) || [];
         const rows = [];
         for (let i = 0; i < team.length; i += 4) {
-            rows.push('<div class="stage-row">' + team.slice(i, i + 4).map(stageFigureHtml).join('') + '</div>');
+            rows.push('<div class="stage-row">' + team.slice(i, i + 4).map(u=>stageFigureHtml(u,side)).join('') + '</div>');
         }
         box.innerHTML = rows.join('');
     }
@@ -312,86 +331,138 @@
             .observe(el, { childList: true });
     }
 
-    let drag = null;
+    let drag = null, selectedSource = null;
     function figures(side) {
-        return document.getElementById('stage-' + side).querySelectorAll('.stage-sd');
+        return document.getElementById('stage-' + side)?.querySelectorAll('.stage-figure')||[];
+    }
+    const badgeOf=(figure,slot)=>figure?.querySelector('.stage-skill-hex[data-slot="'+slot+'"]');
+    const sideOf=u=>(window.allyTeam||[]).includes(u)?'ally':(window.enemyTeam||[]).includes(u)?'enemy':null;
+    const usable=p=>p?.skill && !['cancelled','skipped','idle'].includes(p.state);
+    function compatible(a,b) {
+        const attack=s=>['attack','ego'].includes(s?.type);
+        const def=s=>s&&(['attack','ego'].includes(s.type)||['enhanced','awakening','corrosion'].includes(s.subtype));
+        return (attack(a)&&def(b))||(attack(b)&&def(a));
+    }
+    // The preview is intentionally not a new battle rule; actual pairing is supplied by the engine.
+    function linkOf(unit,plan,plans) {
+        const target=plan.clash?.unit||plan.target;
+        if (!target) return null;
+        const opponents=plans.get(target)||[];
+        const candidates=opponents.filter(p=>usable(p)&&(!Number.isInteger(plan.targetSlot)||p.slot===plan.targetSlot));
+        const reciprocal=candidates.find(p=>p.target===unit&&(!Number.isInteger(p.targetSlot)||p.targetSlot===plan.slot));
+        const slot=plan.clash?.slot??(Number.isInteger(plan.targetSlot)?plan.targetSlot:(reciprocal||candidates[0])?.slot);
+        const clash=!!plan.clash||!!(target!==unit&&sideOf(target)!==sideOf(unit)&&reciprocal&&compatible(plan.skill,reciprocal.skill)&&window.getBattleRules?.().clash&&!plan.locked);
+        return {target,slot,clash};
     }
     function drawTargets() {
-        const canvas = document.getElementById('target-lines');
+        const canvas=document.getElementById('target-lines');
         if (!canvas || !canvas.clientWidth) return;
-        const rect = canvas.getBoundingClientRect();
-        const ratio = window.devicePixelRatio || 1;
-        canvas.width = Math.round(rect.width * ratio);
-        canvas.height = Math.round(rect.height * ratio);
-        const ctx = canvas.getContext('2d');
-        ctx.scale(ratio, ratio);
-        function center(el) {
-            const r = el.getBoundingClientRect();
-            return [r.left + r.width / 2 - rect.left, r.top + r.height / 2 - rect.top];
-        }
-        for (const side of ['ally','enemy']) {
-            const other = side === 'ally' ? 'enemy' : 'ally';
-            const team = window[side + 'Team'] || [];
-            team.forEach((unit, i) => {
-                const from = figures(side)[i];
-                const to = figures(other)[unit._selectedTarget];
-                const moving = drag && drag.active && drag.unit === unit;
-                if (!from || (!moving && !to)) return;
-                const [x,y] = center(from);
-                const [u,v] = moving ? [drag.x - rect.left,drag.y - rect.top] : center(to);
-                const bend = side === 'ally' ? -24 : 24;
-                const mx = (x+u)/2, my = (y+v)/2 + bend;
-                ctx.strokeStyle = ctx.fillStyle = side === 'ally' ? '#80cfeb' : '#ff937e';
-                ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.moveTo(x,y); ctx.quadraticCurveTo(mx,my,u,v); ctx.stroke();
-                const angle = Math.atan2(v-my,u-mx);
-                ctx.beginPath(); ctx.moveTo(u,v);
-                for (const offset of [-0.48,0.48]) ctx.lineTo(u-12*Math.cos(angle+offset),v-12*Math.sin(angle+offset));
-                ctx.closePath(); ctx.fill();
+        const rect=canvas.getBoundingClientRect(), ratio=window.devicePixelRatio||1;
+        canvas.width=Math.round(rect.width*ratio);canvas.height=Math.round(rect.height*ratio);
+        const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
+        const plans=new Map(),elements=new Map();
+        for(const side of ['ally','enemy']){
+            const fs=figures(side);
+            (window[side+'Team']||[]).forEach((u,i)=>{
+                plans.set(u,getPlans(u,side));elements.set(u,fs[i]);
+                fs[i]?.querySelectorAll('.stage-skill-hex').forEach(b=>{
+                    b.classList.remove('clash-mark');
+                    b.classList.toggle('slot-selected',selectedSource?.unit===u&&Number(b.dataset.slot)===selectedSource.slot);
+                });
             });
+        }
+        const center=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2-rect.left,r.top+r.height/2-rect.top];};
+        function arrow(from,to,side,clash,auto,slot,moving){
+            const [x,y]=center(from),[u,v]=to;
+            if(Math.hypot(u-x,v-y)<2)return;
+            const bend=(side==='ally'?-1:1)*(18+slot*3),mx=(x+u)/2,my=(y+v)/2+bend;
+            ctx.strokeStyle=ctx.fillStyle=clash?'#f4d38a':side==='ally'?'#80cfeb':'#ff937e';
+            ctx.lineWidth=clash?2.5:1.7;ctx.globalAlpha=moving||clash?1:.83;
+            ctx.setLineDash(auto&&!moving&&!clash?[4,3]:[]);
+            const angle=Math.atan2(v-my,u-mx), endX=u-7*Math.cos(angle), endY=v-7*Math.sin(angle);
+            ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(mx,my,endX,endY);ctx.stroke();ctx.setLineDash([]);
+            ctx.beginPath();ctx.moveTo(endX,endY);
+            for(const offset of [-.5,.5])ctx.lineTo(endX-8*Math.cos(angle+offset),endY-8*Math.sin(angle+offset));
+            ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+        }
+        for(const [unit,list] of plans){
+            const figure=elements.get(unit),side=sideOf(unit);
+            for(const p of list){
+                if(!usable(p))continue;
+                const from=badgeOf(figure,p.slot);if(!from)continue;
+                const moving=drag?.active&&drag.unit===unit&&drag.slot===p.slot;
+                if(moving){arrow(from,[drag.x-rect.left,drag.y-rect.top],side,false,false,p.slot,true);continue;}
+                const link=linkOf(unit,p,plans);
+                if(!link||!elements.get(link.target))continue;
+                const targetFigure=elements.get(link.target);
+                const toBadge=Number.isInteger(link.slot)?badgeOf(targetFigure,link.slot):null;
+                const to=toBadge||targetFigure.querySelector('.stage-sd');if(!to)continue;
+                if(link.clash){from.classList.add('clash-mark');toBadge?.classList.add('clash-mark');}
+                arrow(from,center(to),side,link.clash,p.autoTarget,p.slot,false);
+            }
         }
     }
     function initTargeting() {
-        const stage = document.getElementById('battle-stage');
-        if (!stage) return;
-        let suppressClick = false;
-        stage.addEventListener('pointerdown', e => {
-            const el = e.target.closest('.stage-sd');
-            if (!el || e.button !== 0 || !e.isPrimary) return;
-            suppressClick = false;
-            const side = el.closest('.stage-side').id === 'stage-ally' ? 'ally' : 'enemy';
-            const index = Array.from(figures(side)).indexOf(el);
-            drag = {side, unit:window[side+'Team'][index], id:e.pointerId, x:e.clientX, y:e.clientY, active:false};
+        const stage=document.getElementById('battle-stage');
+        if(!stage)return;
+        let suppressClick=false;
+        function locate(el){
+            const figure=el?.closest('.stage-figure');if(!figure)return null;
+            const side=figure.closest('.stage-side').id==='stage-ally'?'ally':'enemy';
+            const index=Array.from(figures(side)).indexOf(figure),unit=window[side+'Team']?.[index];
+            const badge=el.closest('.stage-skill-hex');
+            return unit?{side,index,unit,slot:badge?Number(badge.dataset.slot):null,badge}:null;
+        }
+        function readout(text){const el=document.getElementById('stage-action-readout');if(el)el.textContent=text;}
+        function bind(source,dest){
+            if(!dest||dest.side===source.side)return false;
+            const idx=window[source.side+'Team'].indexOf(source.unit);
+            return idx>=0 && window.setStageSlotTarget?.(source.side,idx,source.slot??0,dest.index,dest.slot);
+        }
+        stage.addEventListener('pointerdown',e=>{
+            const source=locate(e.target);
+            if(!source||e.button!==0||!e.isPrimary||window.isBattleRoundRunning?.())return;
+            if(!usable(getPlans(source.unit,source.side)[source.slot??0]))return;
+            suppressClick=false;
+            drag={...source,slot:source.slot??0,id:e.pointerId,x:e.clientX,y:e.clientY,active:false};
         });
-        stage.addEventListener('pointermove', e => {
-            if (!drag || e.pointerId !== drag.id) return;
-            if (!drag.active && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5) return;
-            drag.active=true; drag.x=e.clientX; drag.y=e.clientY;
-            stage.setPointerCapture(e.pointerId); drawTargets();
+        stage.addEventListener('pointermove',e=>{
+            if(!drag||e.pointerId!==drag.id)return;
+            if(!drag.active&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;
+            drag.active=true;drag.x=e.clientX;drag.y=e.clientY;
+            if(!stage.hasPointerCapture(e.pointerId))stage.setPointerCapture(e.pointerId);
+            drawTargets();
         });
-        function finish(e) {
-            if (!drag || e.pointerId !== drag.id) return;
-            const source=drag; drag=null;
-            if (source.active && e.type==='pointerup') {
-                suppressClick=true;
-                const other=source.side==='ally'?'enemy':'ally';
-                const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('.stage-sd');
-                const dest=Array.from(figures(other)).indexOf(hit);
-                const idx=window[source.side+'Team'].indexOf(source.unit);
-                if (dest>=0 && idx>=0) {
-                    window.setUnitTarget(source.side,idx,String(dest));
-                    window.renderTeamPanels();
-                }
+        function finish(e){
+            if(!drag||e.pointerId!==drag.id)return;
+            const source=drag;drag=null;
+            if(source.active&&e.type==='pointerup'){
+                suppressClick=true;selectedSource=null;
+                const hit=document.elementFromPoint(e.clientX,e.clientY);
+                if(bind(source,locate(hit)))readout('已指定目标 · 第 '+(source.slot+1)+' 槽');
             }
             drawTargets();
         }
-        stage.addEventListener('pointerup',finish);
-        stage.addEventListener('pointercancel',finish);
-        stage.addEventListener('pointerleave',e=>{if(drag && !drag.active) finish(e);});
+        stage.addEventListener('pointerup',finish);stage.addEventListener('pointercancel',finish);
+        stage.addEventListener('pointerleave',e=>{if(drag&&!drag.active)finish(e);});
         stage.addEventListener('dragstart',e=>e.preventDefault());
-        stage.addEventListener('click',e=>{if(suppressClick){e.stopImmediatePropagation(); suppressClick=false;}},true);
+        stage.addEventListener('click',e=>{
+            if(suppressClick){e.stopImmediatePropagation();suppressClick=false;return;}
+            const hit=locate(e.target);
+            if(!hit?.badge)return;
+            e.stopPropagation();
+            readout(hit.badge.getAttribute('aria-label'));
+            if(window.isBattleRoundRunning?.())return;
+            if(selectedSource&&!window[selectedSource.side+'Team'].includes(selectedSource.unit))selectedSource=null;
+            if(selectedSource&&bind(selectedSource,hit)){selectedSource=null;readout('已指定目标 · '+unitName(hit.unit)+' / 第 '+(hit.slot+1)+' 槽');}
+            else if(usable(getPlans(hit.unit,hit.side)[hit.slot])){
+                selectedSource=selectedSource?.unit===hit.unit&&selectedSource.slot===hit.slot?null:hit;
+                if(selectedSource)readout(hit.badge.getAttribute('aria-label')+' · 点击敌方技能槽指定目标');
+            }
+            drawTargets();
+        },true);
         document.addEventListener('change',drawTargets);
-        new ResizeObserver(drawTargets).observe(stage);
+        if(typeof ResizeObserver!=='undefined')new ResizeObserver(drawTargets).observe(stage);
     }
     function initScene() {
         const stage = document.getElementById('battle-stage');
@@ -422,6 +493,7 @@
         stage.addEventListener('error', e => {
             const img = e.target;
             if (img.tagName !== 'IMG') return;
+            if (img.classList.contains('stage-skill-image')) { img.remove(); return; }
             const label = document.createElement('span');
             label.className = 'stage-sd-absent';
             label.textContent = (img.alt || '?').slice(0, 2);

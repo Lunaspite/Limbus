@@ -72,5 +72,6 @@ const one={...unit(),skills:[s,fixed],_selectedSkill:0},two={...unit(),skills:[f
 assert.match(c.slotChance(one,0,[one],[two],c.getBattleRules()),/50.00%/);
 one._selectedSkill=-1;
 assert.equal(c.slotChance(one,0,[one],[two],c.getBattleRules()),'');
+c.setBattleRules({...c.getBattleRules(),multipleActions:true});one._actionSlotCount=2;
 one._actionSlots=[{skill:0,target:0,targetSlot:0}];two._selectedTargetSlot=1;
 assert.match(c.slotChance(one,1,[one],[two],{...c.getBattleRules(),multipleActions:true}),/50.00%/);
