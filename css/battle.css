@@ -178,6 +178,10 @@
 .picker-tools { display: flex; gap: 5px; flex-wrap: wrap; }
 .picker-tools label { display: flex; align-items: center; gap: 4px; flex: 1 1 120px; min-width: 0; font-size: 0.72rem; color: #c5ad85; }
 .picker-tools select { flex: 1 1 auto; min-width: 0; max-width: 100%; background: #171b1e; color: #efdbb4; border: 1px solid #716049; border-radius: 2px; padding: 4px 5px; font-size: 0.74rem; }
+/* 按名字检索候选单位：独占一行 */
+.picker-tools label.picker-search-label { flex: 1 1 100%; }
+.picker-tools input.picker-search { flex: 1 1 auto; min-width: 0; max-width: 100%; background: #171b1e; color: #efdbb4; border: 1px solid #716049; border-radius: 2px; padding: 4px 5px; font-size: 0.74rem; }
+.picker-tools input.picker-search::placeholder { color: #7d7362; }
 
 /* ---- 音乐播放器 ---- */
 .music-fab {
