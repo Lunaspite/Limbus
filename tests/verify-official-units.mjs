@@ -157,11 +157,14 @@ console.log('\n=== ⑤ 技能壳 ===');
   const DEF = { ATTACK: 'attack', GUARD: 'guard', DEFEND: 'guard', COUNTER: 'counter', EVADE: 'evade' };
   // 只重算"文件里实际存在的"人格（分批期间是部分态）
   const present = new Set(BASE.map((u) => String(u.officialId)));
+  const droppedIds = ((META.droppedPlaceholders && META.droppedPlaceholders.skillIds) || []).map(String);
+  const droppedSet = new Set(droppedIds);
   const want = {};
   norm.items.filter((p) => present.has(String(p.officialId))).forEach((p) => {
     (p.skillSlots || []).concat((p.defenseSkillIdList || []).map((id) => ({ skillId: id }))).forEach((slot) => {
       const sk = idxSkills[String(slot.skillId)];
       if (!sk) return;
+      if (droppedSet.has(String(slot.skillId))) return;   // 占位技能已从基线剔除，不计入分布
       const t = DEF[sk.defType];
       if (t) want[t] = (want[t] || 0) + 1;
     });
@@ -170,6 +173,47 @@ console.log('\n=== ⑤ 技能壳 ===');
     JSON.stringify(kinds) === JSON.stringify({ attack: want.attack, guard: want.guard, counter: want.counter, evade: want.evade }),
     JSON.stringify(kinds) + ' vs ' + JSON.stringify(want));
   check('守备技能存在（GUARD 映射不能漏）', kinds.guard > 0, String(kinds.guard));
+  // 占位技能剔除对账（2026-12-29）：META.droppedPlaceholders 必须与源表槽位、基线逐项对得上
+  {
+    const dp = META.droppedPlaceholders || {};
+    const ids = (dp.skillIds || []).map(String);
+    const byPers = dp.byPersonality || {};
+    const flat = Object.values(byPers).flat().map(String);
+    check('占位剔除台账：count = skillIds 长度 = byPersonality 展开长度，且无重复',
+      dp.count === ids.length && ids.length === flat.length && new Set(ids).size === ids.length,
+      String(dp.count));
+    const persMap = new Map(norm.items.map((p) => [String(p.officialId), p]));
+    const badDrop = [];
+    const perBad = [];
+    Object.entries(byPers).forEach(([pid, arr]) => {
+      const p = persMap.get(String(pid));
+      const unit = BASE.find((u) => String(u.officialId) === String(pid));
+      const srcIds = [...(p ? (p.skillSlots || []).map((s) => s.skillId) : []), ...(p ? (p.defenseSkillIdList || []) : [])];
+      const slots = new Set(srcIds.map(String));
+      const kept = new Set(((unit && unit.skills) || []).map((s) => String(s.officialSkillId)));
+      (arr || []).forEach((id) => {
+        if (!slots.has(String(id))) badDrop.push(pid + ' 槽位不存在:' + id);
+        if (kept.has(String(id))) badDrop.push(pid + ' 仍留在基线:' + id);
+        if (!idxSkills[String(id)]) badDrop.push(pid + ' 源表无此技能:' + id);
+      });
+      if (!unit) { badDrop.push(pid + ' 不在基线'); return; }
+      const n = srcIds.filter((id) => idxSkills[String(id)]).length;
+      if (n !== unit.skills.length + (arr || []).length) perBad.push(pid + ': ' + n + ' ≠ ' + unit.skills.length + '+' + (arr || []).length);
+    });
+    check('被剔除的占位技能都来自本人格源表槽位、且已不在基线', badDrop.length === 0, badDrop.slice(0, 3).join(','));
+    check('每个人格：源表槽位数 = 基线技能数 + 剔除占位数', perBad.length === 0, perBad.slice(0, 3).join(' | '));
+    check('基线内不再有任何「技能 #id」占位名',
+      BASE.every((u) => (u.skills || []).every((s) => !/^技能 #\d+$/.test(s.name))));
+    // 全局独立重算：源表槽位数 - 基线技能数 = 剔除数
+    let srcSlots = 0;
+    BASE.forEach((u) => {
+      const p = persMap.get(String(u.officialId));
+      if (!p) return;
+      srcSlots += [...(p.skillSlots || []).map((s) => s.skillId), ...(p.defenseSkillIdList || [])].filter((id) => idxSkills[String(id)]).length;
+    });
+    const baseSkills = BASE.reduce((n, u) => n + (u.skills || []).length, 0);
+    check('源表槽位数 - 基线技能数 = 剔除占位数', srcSlots - baseSkills === ids.length, (srcSlots - baseSkills) + ' vs ' + ids.length);
+  }
   // 技能名只允许两个来源：① skill-names.json 里逐字相符的 Wiki 取证名；② 「技能 #id」占位。
   // 任何第三种（凭空冒出的中文名，或与取证表不一致的名字）都算伪造，直接失败。
   {
@@ -211,11 +255,11 @@ console.log('\n=== ⑤ 技能壳 ===');
         phantom.push(u.officialId + '#' + (i + 1) + '=' + s.name);
       });
     });
-    check('技能名只允许「Wiki 取证」或「技能 #id 占位」两种', phantom.length === 0,
+    check('基线技能名 100% 来自 Wiki 取证（无占位、无凭空命名）', phantom.length === 0 && placeholder === 0,
       phantom.length ? phantom.slice(0, 3).join(',') : ('Wiki ' + wikiNamed + ' 条 / 占位 ' + placeholder + ' 条'));
-    // 取证表里有 17 个人格，其中 5 个是预设锚定的（不进基线），所以只比「基线内命中数」。
+    // 取证表里有 187 个人格，其中 5 个是预设锚定的（不进基线），所以只比「基线内命中数」。
     // 基线内命中 ≠ 全部生效：多技能槽人格长度对不上会被跳过，类型不符会被整条丢弃，
-    // 「Wiki 页记录数少于本地槽数」则只命名对得上的槽（partial，其余仍是占位）。
+    // 「Wiki 页记录数少于本地槽数」则只命名对得上的槽（partial，其余占位槽已按 2026-12-29 裁定剔除）。
     // 因此恒等式是 inBase = applied + partial + skipped + mismatch。
     const inBase = BASE.filter((u) => SKILL_NAMES[String(u.officialId)]).length;
     const sn = META.skillNames || {};
@@ -223,17 +267,14 @@ console.log('\n=== ⑤ 技能壳 ===');
       inBase === (sn.applied || 0) + (sn.partial || 0) + (sn.skipped || 0) + (sn.mismatch || 0),
       inBase + ' vs ' + (sn.applied || 0) + '+' + (sn.partial || 0) + '+' + (sn.skipped || 0) + '+' + (sn.mismatch || 0)
         + '（取证表共 ' + Object.keys(SKILL_NAMES).length + ' 条，含 5 个预设）');
-    check('未被取证的人格仍是占位名（不能凭空命名）',
-      BASE.filter((u) => !SKILL_NAMES[String(u.officialId)]).every((u) => (u.skills || []).every((s) => /^技能 #\d+$/.test(s.name))));
-    // 部分命名（Wiki 页只记录了 n−1 个技能）必须"两头都有证据"：既有 Wiki 名、又留着占位。
-    // 用「混合状态人格数」独立重算，防止把"整体失败"记成 partial 蒙混过关。
-    const mixedPers = BASE.filter((u) => {
-      const sk = u.skills || [];
-      const w = sk.filter((s) => s.nameSource === 'wiki').length;
-      return w > 0 && w < sk.length;
-    }).length;
-    check('部分命名人格数 = 混合状态人格数（既有 Wiki 名又留占位）',
-      mixedPers === (sn.partial || 0), mixedPers + ' vs ' + (sn.partial || 0));
+    check('基线内每个人格都有技能名取证记录（10315 占位人格已整条排除）',
+      BASE.every((u) => SKILL_NAMES[String(u.officialId)]));
+    // 部分命名人格：Wiki 只记录了 n−k 个技能，剩余占位槽已被剔除。
+    // 用「有占位剔除记录的人格数」独立重算，防止把"整体失败"记成 partial 蒙混过关。
+    const droppedPers = Object.keys((META.droppedPlaceholders && META.droppedPlaceholders.byPersonality) || {}).map(String);
+    const baseDroppedPers = droppedPers.filter((pid) => BASE.some((u) => String(u.officialId) === pid));
+    check('部分命名人格数 = 有占位剔除记录的人格数',
+      baseDroppedPers.length === (sn.partial || 0), baseDroppedPers.length + ' vs ' + (sn.partial || 0));
     // ⑥ 多槽槽号自洽：slotNumbers 必须与 names 等长、槽号为正整数且唯一。
     const badSlots = Object.entries(SKILL_NAMES).filter(([, rec]) => {
       const nums = slotsOf(rec);

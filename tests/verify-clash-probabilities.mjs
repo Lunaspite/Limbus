@@ -7,7 +7,7 @@ vm.createContext(c);
 for (const file of ['constants','core_logic','units_yukari','units_donquixote','units_official','battle_system','sd-library'])
     vm.runInContext(fs.readFileSync('js/'+file+'.js','utf8'),c);
 c.loadData();
-assert.equal(c.unitDatabase.length,164);
+assert.equal(c.unitDatabase.length,163);   // 7 预设 + 157 官方基线 - 1 个被预设占锚（10305）
 const stage=fs.readFileSync('js/stage_view.js','utf8');
 vm.runInContext(stage.slice(stage.indexOf('var CHIBI_INDEX'),stage.indexOf('function buildPips')),c);
 for (const unit of c.unitDatabase) assert.ok(fs.existsSync(unit.avatar||unit.chibi||c.officialSdOf(unit)),unit.name);
@@ -72,5 +72,6 @@ const one={...unit(),skills:[s,fixed],_selectedSkill:0},two={...unit(),skills:[f
 assert.match(c.slotChance(one,0,[one],[two],c.getBattleRules()),/50.00%/);
 one._selectedSkill=-1;
 assert.equal(c.slotChance(one,0,[one],[two],c.getBattleRules()),'');
+c.setBattleRules({...c.getBattleRules(),multipleActions:true});one._actionSlotCount=2;
 one._actionSlots=[{skill:0,target:0,targetSlot:0}];two._selectedTargetSlot=1;
 assert.match(c.slotChance(one,1,[one],[two],{...c.getBattleRules(),multipleActions:true}),/50.00%/);

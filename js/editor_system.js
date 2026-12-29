@@ -98,24 +98,36 @@ window.spOrbSvg = function(sp) {
     </svg>`;
 }
 
-// Read selections on a copy: getTeamSkill may advance a rotating skill group.
-function previewSlot(u,slot) {
-    const plan = slot ? (u._actionSlots?.[slot-1] || {}) :
-        {skill:u._selectedSkill,target:u._selectedTarget,targetSlot:u._selectedTargetSlot};
-    const skill=getTeamSkill({...u},plan.skill??null);
-    return {...plan,skill};
+// Preview and actual declarations use the same read-only interface as the battlefield.
+function previewSlot(u,slot,foes) {
+    return window.getBattleActionPlans(u,foes)[slot] || {};
+}
+function planName(x) { return x ? String(x.displayName || x.name || '未命名') : '无'; }
+function planText(x) { return String(x).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function autoPlanLabel(plan,kind) {
+    if(kind==='skill'&&!plan.autoSkill)return '自动选择技能';
+    if(kind==='target'&&!plan.autoTarget)return '指认: 自动';
+    const value=kind==='skill'?plan.skill:plan.target;
+    return (kind==='skill'?'自动技能':'自动目标')+' · '+(plan.locked?'':'预计 ')+planText(planName(value));
+}
+function planResult(plan) {
+    const last=plan.last;
+    if(!last || !(plan.autoSkill||plan.autoTarget))return '';
+    const state=last.state==='cancelled'?'已取消':last.state==='skipped'?'未执行':'已结算';
+    return '<small class="auto-plan-result">上轮'+state+'：'+planText(planName(last.skill))+
+        (last.target?' → '+planText(planName(last.target)):'')+'</small>';
 }
 function slotChance(unit,slot,team,foes,rules) {
     if (!rules.clash || unit.currentHp<=0 || unit.isStaggered || !window.estimateClashOdds) return '';
-    const mine=previewSlot(unit,slot);
+    const mine=previewSlot(unit,slot,foes);
     if (!mine.skill) return '';
-    const foe=getUnitTarget(unit,foes,mine.target??null);
+    const foe=mine.target;
     if (!foe || foe.isStaggered) return '';
     const count=rules.multipleActions?window.getUnitActionSlotCount(foe):1;
     for (let k=0;k<count;k++) {
         if (rules.multipleActions && Number.isInteger(mine.targetSlot) && mine.targetSlot!==k) continue;
-        const opp=previewSlot(foe,k);
-        if (!opp.skill || getUnitTarget(foe,team,opp.target??null)!==unit) continue;
+        const opp=previewSlot(foe,k,team);
+        if (!opp.skill || opp.target!==unit) continue;
         if (rules.multipleActions && Number.isInteger(opp.targetSlot) && opp.targetSlot!==slot) continue;
         const attack=s=>['attack','ego'].includes(s.type);
         if (!(attack(mine.skill) && (attack(opp.skill)||window.isDef(opp.skill)) ||
@@ -128,7 +140,7 @@ function slotChance(unit,slot,team,foes,rules) {
     return '';
 }
 
-function renderActionSlotExtras(unit, side, idx, enemies, rules) {
+function renderActionSlotExtras(unit, side, idx, enemies, rules, plans=window.getBattleActionPlans(unit,enemies)) {
     if (!rules.multipleActions) return '';
     const count = window.getUnitActionSlotCount(unit);
     const disabled = window.isBattleRoundRunning?.() ? 'disabled' : '';
@@ -140,12 +152,12 @@ function renderActionSlotExtras(unit, side, idx, enemies, rules) {
       <label class="action-slot-label">第 1 槽 <select ${disabled} aria-label="第1槽目标行动槽" onchange="setUnitSlotPlan('${side}',${idx},0,'targetSlot',this.value)">${targetSlots(unit._selectedTargetSlot,unit._selectedTarget)}</select></label>`;
     for (let slot=1;slot<count;slot++) {
         const plan=unit._actionSlots?.[slot-1] || {};
-        const skills = '<option value="auto">自动选择技能</option><option value="-1" '+(plan.skill===-1?'selected':'')+'>无技能</option>'+(unit.skills||[]).map((sk,i)=>`<option value="${i}" ${plan.skill===i?'selected':''}>${sk.displayName||sk.name}</option>`).join('');
-        const targets = '<option value="">指认: 自动</option>'+enemies.map((enemy,i)=>`<option value="${i}" ${plan.target===i?'selected':''}>${enemy.displayName||enemy.name}</option>`).join('');
+        const skills = '<option value="auto">'+autoPlanLabel(plans[slot],'skill')+'</option><option value="-1" '+(plan.skill===-1?'selected':'')+'>无技能</option>'+(unit.skills||[]).map((sk,i)=>`<option value="${i}" ${plan.skill===i?'selected':''}>${sk.displayName||sk.name}</option>`).join('');
+        const targets = '<option value="">'+autoPlanLabel(plans[slot],'target')+'</option>'+enemies.map((enemy,i)=>`<option value="${i}" ${plan.target===i?'selected':''}>${enemy.displayName||enemy.name}</option>`).join('');
         html += `<div class="action-slot-plan"><span>第 ${slot+1} 槽 ${slotChance(unit,slot,side==='ally'?window.allyTeam:window.enemyTeam,enemies,rules)}</span>
           <select ${disabled} aria-label="第${slot+1}槽技能" onchange="setUnitSlotPlan('${side}',${idx},${slot},'skill',this.value)">${skills}</select>
           <select ${disabled} aria-label="第${slot+1}槽目标" onchange="setUnitSlotPlan('${side}',${idx},${slot},'target',this.value)">${targets}</select>
-          <select ${disabled} aria-label="第${slot+1}槽目标行动槽" onchange="setUnitSlotPlan('${side}',${idx},${slot},'targetSlot',this.value)">${targetSlots(plan.targetSlot,plan.target)}</select></div>`;
+          <select ${disabled} aria-label="第${slot+1}槽目标行动槽" onchange="setUnitSlotPlan('${side}',${idx},${slot},'targetSlot',this.value)">${targetSlots(plan.targetSlot,plan.target)}</select>${planResult(plans[slot])}</div>`;
     }
     return html;
 }
@@ -177,6 +189,22 @@ window.setUnitSlotPlan = function(side, idx, slot, field, value) {
     window.saveTeamsState?.();window.renderTeamPanels?.();
 };
 
+window.setStageSlotTarget = function(side,idx,slot,targetIndex,targetSlot=null) {
+    if (window.isBattleRoundRunning?.() || !['ally','enemy'].includes(side)) return false;
+    const team=side==='ally'?window.allyTeam:window.enemyTeam, foes=side==='ally'?window.enemyTeam:window.allyTeam;
+    const u=team?.[idx], foe=foes?.[targetIndex], multi=window.getBattleRules().multipleActions;
+    const count=multi?window.getUnitActionSlotCount(u):1, targetCount=multi?window.getUnitActionSlotCount(foe):1;
+    if (!u || !foe || u.currentHp<=0 || foe.currentHp<=0 || !Number.isInteger(slot) || slot<0 || slot>=count ||
+        !Number.isInteger(targetIndex) || targetIndex<0 || (targetSlot!==null && (!Number.isInteger(targetSlot)||targetSlot<0||targetSlot>=targetCount))) return false;
+    if (slot===0) {u._selectedTarget=targetIndex;u._selectedTargetSlot=multi?targetSlot:null;}
+    else {
+        const slots=u._actionSlots||(u._actionSlots=[]);
+        const p=slots[slot-1]||(slots[slot-1]={});
+        p.target=targetIndex;p.targetSlot=targetSlot;
+    }
+    window.saveTeamsState?.();window.renderTeamPanels?.();
+    return true;
+};
 window.renderTeamSide = function(side) {
     const container = document.getElementById(`${side}-team-units`);
     const team = side === 'ally' ? (window.allyTeam || []) : (window.enemyTeam || []);
@@ -219,9 +247,10 @@ window.renderTeamSide = function(side) {
         // 技能选择下拉
         // ★ 三态：自动(null/undefined) / 无技能(-1, 真的不行动) / 指定技能(索引)
         //   原实现把「无技能」也存成 null ⇒ 与「自动」撞车 ⇒ 引擎兜底 skills[0]，"无技能"形同虚设。
+        const plans=window.getBattleActionPlans(unit,enemyTeam);
         const _noSkill = unit._selectedSkill === -1;
         const _auto = (unit._selectedSkill === undefined || unit._selectedSkill === null);
-        let skillOpts = '<option value="auto"' + (_auto ? ' selected' : '') + '>自动选择技能</option>'
+        let skillOpts = '<option value="auto"' + (_auto ? ' selected' : '') + '>'+autoPlanLabel(plans[0],'skill')+'</option>'
             + '<option value="-1"' + (_noSkill ? ' selected' : '') + '>无技能 (本回合不行动)</option>';
         if (unit.skills && unit.skills.length > 0) {
             skillOpts += unit.skills.map((s, si) => {
@@ -233,7 +262,7 @@ window.renderTeamSide = function(side) {
         }
 
         // 指认目标下拉 (LC 集中遭遇战)
-        let targetOpts = '<option value="">指认: 自动</option>';
+        let targetOpts = '<option value="">'+autoPlanLabel(plans[0],'target')+'</option>';
         enemyTeam.forEach((eu, ei) => {
             if (eu.currentHp > 0) {
                 targetOpts += `<option value="${ei}" ${unit._selectedTarget===ei?'selected':''}>指认: ${eu.displayName||eu.name}</option>`;
@@ -244,14 +273,9 @@ window.renderTeamSide = function(side) {
         const attackersOnMe = [];
         const firstChance=slotChance(unit,0,team,enemyTeam,rules);
         const oppTeamArr = enemyTeam;
-        oppTeamArr.forEach((eu, ei) => {
-            if (eu.currentHp <= 0) return;
-            const sel = eu._selectedTarget;
-            const targetsMe = (sel === undefined || sel === null)
-                ? (getUnitTarget(eu, team) === unit)
-                : (team[sel] === unit);
-            if (!targetsMe) return;
-            attackersOnMe.push(eu.displayName||eu.name);
+        oppTeamArr.forEach(eu => {
+            const incoming=window.getBattleActionPlans(eu,team).filter(p=>p.skill && p.target===unit && !['cancelled','skipped','done'].includes(p.state));
+            if (incoming.length) attackersOnMe.push(planText(planName(eu))+(incoming.length>1?' ×'+incoming.length:''));
         });
 
         html += `<div class="unit-card-mini ${sideClass}${staggeredClass}${deadClass}" id="unit-${side}-${idx}">
@@ -281,7 +305,8 @@ window.renderTeamSide = function(side) {
                     ${rules.multipleActions ? `<span class="action-slot-label">第 1 槽 ${firstChance}</span>` : ''}
                     <select ${window.isBattleRoundRunning?.() ? 'disabled' : ''} onchange="setUnitSkill('${side}',${idx},this.value)" title="选择使用的技能">${skillOpts}</select>
                     <select ${window.isBattleRoundRunning?.() ? 'disabled' : ''} onchange="setUnitTarget('${side}',${idx},this.value)" title="${rules.clash ? '指认攻击目标: 双方互相指认时触发拼点' : '选择本次技能目标'}">${targetOpts}</select>
-                    ${renderActionSlotExtras(unit,side,idx,enemyTeam,rules)}
+                    ${planResult(plans[0])}
+                    ${renderActionSlotExtras(unit,side,idx,enemyTeam,rules,plans)}
                 </div>
                 <div class="unit-status-mini">${renderStatusChips(unit)}</div>
             </div>

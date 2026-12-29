@@ -1,9 +1,9 @@
 {
  "schema": 1,
  "generatedAt": "2026-12-06T13:59:33.489Z",
- "note": "缺立绘或缺战场小人的人格，不进 js/units_official.js 基线。补图后从本清单移除 id 并重跑 tools/official/build-units.mjs 即可恢复；不猜、不拿立绘冒充小人。",
+ "note": "不进 js/units_official.js 基线的人格：① 缺立绘或缺战场小人（补图后移除 id 重跑 tools/official/build-units.mjs 即可恢复）；② 全部技能无 Wiki 名称的占位人格（10315，技能名无取证，保留只会暴露「技能 #id」假数据）。不猜、不拿立绘冒充小人。",
  "source": "data/official/persona-asset-audit.json",
- "count": 38,
+ "count": 39,
  "ids": [
   {
    "officialId": 10202,
@@ -232,6 +232,12 @@
    "name": "官方人格 #400036",
    "reason": "缺立绘 + 缺战场小人",
    "evidence": "data/official/persona-asset-audit.json（appearance 与 CHIBI_INDEX 逐条比对）"
+  },
+  {
+   "officialId": 10315,
+   "name": "官方人格 #10315",
+   "reason": "全部技能无 Wiki 名称（占位人格）",
+   "evidence": "data/official/maps/skill-names.json 无该 id（灰机 Wiki 查无此人：第 8 赛季新人格，名称与技能名均未收录）；6 个技能若保留会全部显示为「技能 #id」占位"
   }
  ]
 }
