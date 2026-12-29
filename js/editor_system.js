@@ -199,10 +199,10 @@ window.renderTeamSide = function(side) {
         const _sd = unit.chibi || window.officialSdOf?.(unit) || unit.portrait || window.officialPortraitOf?.(unit);
         const costume = window.battleOutfit?.(unit);
         const avatarHtml = costume || unit.avatar
-            ? `<img src="${costume || unit.avatar}" class="unit-avatar" onerror="this.parentElement.querySelector('.unit-avatar').outerHTML='<div class=\\'unit-avatar avatar-absent\\'>?</div>'">`
+            ? `<img src="${costume || unit.avatar}" class="unit-avatar" title="点击更换内置战斗小人" onerror="this.parentElement.querySelector('.unit-avatar').outerHTML='<div class=\\'unit-avatar avatar-absent\\'>?</div>'">`
             : (_sd
-                ? `<img src="${_sd}" class="unit-avatar" onerror="this.outerHTML='<div class=\\'unit-avatar avatar-absent\\'>?</div>'">`
-                : `<div class="unit-avatar avatar-absent">?</div>`);
+                ? `<img src="${_sd}" class="unit-avatar" title="点击更换内置战斗小人" onerror="this.outerHTML='<div class=\\'unit-avatar avatar-absent\\'>?</div>'">`
+                : `<div class="unit-avatar avatar-absent" title="点击更换内置战斗小人">?</div>`);
 
         // 混乱阈值杠 (血条上的黄色刻度)
         let thresholds = unit.currentThresholds;
@@ -290,14 +290,59 @@ window.renderTeamSide = function(side) {
     });
     container.innerHTML = html;
     
-    // 填充单位选择器
+    // 填充单位选择器（支持按角色筛选 + 排序）
+    if (window.refreshUnitPicker) window.refreshUnitPicker(side);
+}
+
+// 原版口径：按「十二罪人」筛选（优先官方基线 officialName.sinner，其次名称匹配），其余归"其他"。
+// 参照 LCT 终端主界面（左列十二罪人图标点选 → 中间显示该罪人人格）与灰机 Wiki 人格筛选首维度。
+window.SINNER_ORDER = ['李箱','浮士德','堂吉诃德','良秀','默尔索','鸿璐','希斯克利夫','以实玛利','罗佳','辛克莱','奥提斯','格里高尔'];
+window.unitSinnerOf = function(u) {
+    if (!u) return '';
+    if (u.officialName && u.officialName.sinner) return u.officialName.sinner;
+    const nm = u.displayName || u.name || '';
+    for (const s of window.SINNER_ORDER) if (nm.includes(s)) return s;
+    if (nm.includes('鸿路')) return '鸿璐';
+    return '其他';
+}
+
+// 填充某一侧的罪人筛选下拉（全部罪人 + 候选单位中出现过的罪人，按原版顺序）
+window.refreshSinnerFilter = function(side) {
+    const f = document.getElementById(`${side}-sinner-filter`);
+    if (!f || !window.unitDatabase) return;
+    const current = f.value;
+    const present = new Set(window.unitDatabase.map(u => window.unitSinnerOf(u)).filter(Boolean));
+    const list = window.SINNER_ORDER.filter(s => present.has(s))
+        .concat(present.has('其他') ? ['其他'] : []);
+    f.innerHTML = '<option value="">全部罪人</option>' + list.map(s => `<option value="${s}">${s}</option>`).join('');
+    f.value = present.has(current) ? current : '';
+}
+
+// 按角色筛选 + 排序 + 按名字搜索后重建候选单位下拉，保留当前选中值
+window.refreshUnitPicker = function(side) {
     const sel = document.getElementById(`${side}-unit-select`);
-    if (sel && window.unitDatabase) {
-        const current = sel.value;
-        sel.innerHTML = '<option value="">-- 添加单位 --</option>' + 
-            window.unitDatabase.map((u,i) => ({u,i})).filter(({u}) => side !== 'enemy' || document.getElementById('enemy-only')?.value !== 'true' || window.isEnemyRosterUnit(u)).map(({u,i}) => `<option value="${i}">${u.displayName||u.name} (Lv.${u.level})</option>`).join('');
-        sel.value = current;
-    }
+    if (!sel || !window.unitDatabase) return;
+    if (window.refreshSinnerFilter) window.refreshSinnerFilter(side);
+    const sinner = document.getElementById(`${side}-sinner-filter`)?.value || '';
+    const sort = document.getElementById(`${side}-unit-sort`)?.value || 'default';
+    const enemyOnly = side === 'enemy' && document.getElementById('enemy-only')?.value === 'true';
+    const kw = (document.getElementById(`${side}-unit-search`)?.value || '').trim().toLowerCase();
+    const current = sel.value;
+    const matchKw = (u) => {
+        if (!kw) return true;
+        const hay = [(u.displayName || ''), (u.name || ''), String(u.officialId ?? '')].join(' ').toLowerCase();
+        return hay.includes(kw);
+    };
+    let rows = window.unitDatabase.map((u,i) => ({u,i}))
+        .filter(({u}) => !enemyOnly || window.isEnemyRosterUnit(u))
+        .filter(({u}) => !sinner || window.unitSinnerOf(u) === sinner)
+        .filter(({u}) => matchKw(u));
+    if (sort === 'name') rows.sort((a,b) => (a.u.displayName||a.u.name||'').localeCompare(b.u.displayName||b.u.name||'', 'zh'));
+    else if (sort === 'level-desc') rows.sort((a,b) => (b.u.level||0) - (a.u.level||0));
+    else if (sort === 'level-asc') rows.sort((a,b) => (a.u.level||0) - (b.u.level||0));
+    sel.innerHTML = (rows.length ? '<option value="">-- 添加单位 --</option>' : `<option value="">-- 没有匹配「${kw}」的单位 --</option>`) +
+        rows.map(({u,i}) => `<option value="${i}">${u.displayName||u.name} (Lv.${u.level})</option>`).join('');
+    sel.value = rows.some(({i}) => String(i) === current) ? current : '';
 }
 
 // ★★★ 设置单位选择的技能 ★★★

@@ -53,7 +53,7 @@ if (typeof globalThis.triggerEvents !== 'function' || typeof globalThis.executeA
 
 /* ---------- 从生成物里取"真实挂载"的被动 ---------- */
 const unitSrc = fs.readFileSync(path.join(ROOT, 'js/units_official.js'), 'utf8');
-const m = unitSrc.match(/window\.OFFICIAL_UNIT_BASELINE = (\[[\s\S]*?\]);\n\}\)\(\);/);
+const m = unitSrc.match(/window\.OFFICIAL_UNIT_BASELINE = (\[[\s\S]*?\]);\s*\}\)\(\);/);
 if (!m) { console.error('❌ 无法解析 units_official 基线'); process.exit(1); }
 const BASE = JSON.parse(m[1]);
 

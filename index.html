@@ -79,6 +79,11 @@
                 <div class="team-panel ally" id="ally-team-panel">
                     <div id="ally-sin-bar" class="sin-bar side-sin-bar"></div>
                     <h4>我 方 编 队</h4>
+                    <div class="picker-tools">
+                        <label>罪人<select id="ally-sinner-filter" class="picker-filter" title="按原版十二罪人筛选候选单位"><option value="">全部罪人</option></select></label>
+                        <label>排序<select id="ally-unit-sort" class="picker-sort" title="候选单位排序方式"><option value="default">默认顺序</option><option value="name">按名称</option><option value="level-desc">等级 高→低</option><option value="level-asc">等级 低→高</option></select></label>
+                        <label class="picker-search-label">搜索<input type="search" id="ally-unit-search" class="picker-search" data-ui-search="true" placeholder="按名字检索…" autocomplete="off" oninput="refreshUnitPicker('ally')"></label>
+                    </div>
                     <select id="ally-unit-select" class="unit-picker" onchange="addToTeamFromSelect('ally')">
                         <option value="">-- 添加单位 --</option>
                     </select>
@@ -89,6 +94,11 @@
                     <div id="enemy-sin-bar" class="sin-bar side-sin-bar"></div>
                     <h4>敌 方 编 队</h4>
                     <label class="enemy-source-label">候选范围<select id="enemy-only"><option value="false">所有单位</option><option value="true">仅敌人</option></select></label>
+                    <div class="picker-tools">
+                        <label>罪人<select id="enemy-sinner-filter" class="picker-filter" title="按原版十二罪人筛选候选单位"><option value="">全部罪人</option></select></label>
+                        <label>排序<select id="enemy-unit-sort" class="picker-sort" title="候选单位排序方式"><option value="default">默认顺序</option><option value="name">按名称</option><option value="level-desc">等级 高→低</option><option value="level-asc">等级 低→高</option></select></label>
+                        <label class="picker-search-label">搜索<input type="search" id="enemy-unit-search" class="picker-search" data-ui-search="true" placeholder="按名字检索…" autocomplete="off" oninput="refreshUnitPicker('enemy')"></label>
+                    </div>
                     <select id="enemy-unit-select" class="unit-picker" onchange="addToTeamFromSelect('enemy')">
                         <option value="">-- 添加单位 --</option>
                     </select>
@@ -152,7 +162,7 @@
             <h5>战斗BGM
                 <button class="music-close" onclick="toggleMusicPanel()" title="关闭"><span data-icon="close"></span></button>
             </h5>
-            <div class="music-now" id="music-now">未加载曲目 — 点击下方导入本地音乐</div>
+            <div class="music-now" id="music-now">♪ 导入本地音乐后播放</div>
             <input type="number" step="1" class="music-seek" id="music-seek" min="0" max="100" value="0" oninput="musicSeek(this.value)">
             <div class="music-controls">
                 <button onclick="musicPrev()" title="上一首"><span data-icon="swap"></span></button>
@@ -167,6 +177,7 @@
             </div>
             <div class="music-list" id="music-list"></div>
             <button class="music-load-btn" onclick="document.getElementById('music-file-input').click()">导入本地音乐 (可多选)</button>
+            <button class="music-load-btn" onclick="musicUsePresets()">清空本地播放列表</button>
             <input type="file" id="music-file-input" class="iu-hidden" accept="audio/*" multiple onchange="musicLoadFiles(this.files)">
         </div>
     </div>
@@ -191,12 +202,12 @@
     <script src="js/battle_system.js?v=20261228odds1"></script>
     <script src="js/battle-log.js?v=20261228wardrobe1"></script>
     <script src="js/coin-bar.js?v=20261228wardrobe1"></script>   <!-- 硬币条可视化(纯渲染, 任务#13) -->
-    <script src="js/editor_system.js?v=20261228odds1"></script>
-    <script src="js/music_player.js?v=20261228qa2"></script>
+    <script src="js/editor_system.js?v=20261229search1"></script>
+    <script src="js/music_player.js?v=20261229preset1"></script>
     <script src="js/main.js?v=20261228wardrobe1"></script>
     <!-- ★ SD 挑图：点场面小人从 935 张官方素材（art/chibi 等）里挑，或上传本地图（2026-11-09） -->
     <script src="js/sd-library.js?v=20261228odds1"></script>
-    <script src="js/sd_picker.js?v=20261228qa2"></script>
+    <script src="js/sd_picker.js?v=20261229search1"></script>
     <!-- ★ chibi 人物主体包围盒（tools/official/build-chibi-box.mjs 生成）：站位框等比缩放用 -->
     <script src="js/official-chibi-box.js?v=20261228wardrobe1"></script>
     <script src="js/stage_view.js?v=20261229formation1"></script>

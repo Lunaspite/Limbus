@@ -39,6 +39,8 @@ const violations = inputTags.filter((t) => {
   const ty = typeOf(t.attrs);
   if (['number','file'].includes(ty)) return false;
   if (ty==='text' && t.attrs.includes('data-display-name')) return false;
+  // 界面检索框（只过滤候选列表，不参与规则逻辑）：必须显式标注 data-ui-search
+  if (ty==='search' && t.attrs.includes('data-ui-search')) return false;
   return true;
 });
 check('① 无"参数型自由文本"（非数字/非名字/非下拉 一律不合规）',

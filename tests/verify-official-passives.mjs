@@ -113,7 +113,7 @@ console.log('\n=== ⑦ 人格 id 不凭空造 ===');
 console.log('\n=== ⑧ 单位库被动 = 台账 approved/partial（不多不少） ===');
 {
   const src = fs.readFileSync(path.join(ROOT, 'js/units_official.js'), 'utf8');
-  const m = src.match(/window\.OFFICIAL_UNIT_BASELINE = (\[[\s\S]*?\]);\n\}\)\(\);/);
+  const m = src.match(/window\.OFFICIAL_UNIT_BASELINE = (\[[\s\S]*?\]);\s*\}\)\(\);/);
   check('能解析基线', !!m);
   const BASE = JSON.parse(m[1]);
 

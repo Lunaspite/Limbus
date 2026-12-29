@@ -162,7 +162,7 @@ console.log('\n=== ⑥ 逐出现判定（不是整名一刀切） ===');
 console.log('\n=== ⑦ 生成物对账（units ↔ 官方原始数据） ===');
 {
   const src = fs.readFileSync(path.join(ROOT, 'js/units_official.js'), 'utf8');
-  const m = src.match(/window\.OFFICIAL_UNIT_BASELINE = (\[[\s\S]*?\]);\n\}\)\(\);/);
+  const m = src.match(/window\.OFFICIAL_UNIT_BASELINE = (\[[\s\S]*?\]);\s*\}\)\(\);/);
   check('能从 units_official.js 解析出基线', !!m);
   const BASE = JSON.parse(m[1]);
   let total = 0;

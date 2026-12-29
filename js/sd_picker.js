@@ -32,6 +32,7 @@
         if (window.saveTeamsState) { try { window.saveTeamsState(); } catch (_) {} }
         if (window.renderTeamPanels) { try { window.renderTeamPanels(); } catch (_) {} }
         if (window.renderBattleStage) { try { window.renderBattleStage(); } catch (_) {} }
+        if (document.getElementById('unit-list-container') && window.renderUnitList) { try { window.renderUnitList(window._unitListKeyword || ''); } catch (_) {} }
         if (document.getElementById('editor-area') && window.startEditUnit) { try { window.startEditUnit(idx); } catch (_) {} }
     }
 
@@ -75,7 +76,7 @@
             '<div style="width:min(1080px,92vw);height:min(700px,86vh);background:#0d0d12;border:1px solid rgba(201,163,92,.28);display:flex;flex-direction:column">' +
                 '<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #23232b">' +
                     '<span id="sd-title" style="color:#c9a35c;letter-spacing:.2em;font-size:.76rem">选择外观</span>' +
-                    '<select id="sd-kw" aria-label="选择形象" style="max-width:160px"><option value="">全部形象</option></select>' +
+                    '<input id="sd-search" type="search" data-ui-search="true" placeholder="搜索名字 / 编号" autocomplete="off" aria-label="按名字或编号搜索形象" style="width:180px;background:#171b1e;color:#efdbb4;border:1px solid #716049;border-radius:2px;padding:4px 7px;font-size:.74rem">' +
                     '<span id="sd-tabs" style="display:flex;gap:6px"></span>' +
                     '<span style="flex:1"></span>' +
                     '<label style="background:none;border:1px solid #3c3c44;color:#c9c4b8;padding:4px 11px;cursor:pointer;font-size:.74rem">上传本地图<input id="sd-upload" type="file" accept="image/*" style="display:none"></label>' +
@@ -96,19 +97,15 @@
             b.dataset.tag = t;
             b.textContent = TAG_LABEL[t] + ' ' + n;
             b.onclick = function () {
-                curTag = t; curKw=''; modal.querySelector('#sd-kw').value='';
+                curTag = t; curKw=''; var s=modal.querySelector('#sd-search'); if (s) s.value='';
                 [].forEach.call(tabs.children, function (c) { c.classList.toggle('on', c.dataset.tag === t); });
                 renderGrid();
             };
             tabs.appendChild(b);
         });
 
-        var select=modal.querySelector('#sd-kw');
-        window.SD_LIBRARY.forEach(x=>select.appendChild(new window.Option(x.name+' · '+TAG_LABEL[x.tag], x.tag+'|'+x.src)));
-        modal.querySelector('#sd-kw').onchange = function () { curKw = this.value;
-            if(curKw) curTag=curKw.split('|')[0];
-            [].forEach.call(tabs.children, c=>c.classList.toggle('on', c.dataset.tag===curTag));
-            renderGrid(); };
+        var search = modal.querySelector('#sd-search');
+        if (search) search.oninput = function () { curKw = this.value; renderGrid(); };
         modal.querySelector('#sd-close').onclick = close;
         // ★ 2026-11-09：上传本地图（压缩到 256px 高再存 base64）
         var up = modal.querySelector('#sd-upload');
@@ -132,10 +129,11 @@
 
     function renderGrid() {
         var grid = modal.querySelector('#sd-grid');
+        var kw = (curKw || '').trim().toLowerCase();
         var pool = window.SD_LIBRARY.filter(function (x) {
             if (x.tag !== curTag) return false;
-            if (!curKw) return true;
-            return x.tag+'|'+x.src===curKw;
+            if (!kw) return true;
+            return String(x.name || '').toLowerCase().includes(kw) || String(x.id || '').includes(kw);
         });
         // 同名去重：同一个 id 只留一张
         var seen = {};
@@ -170,13 +168,15 @@
     function open(idx) {
         if (!modal) build();
         curIdx = idx;
+        curKw = '';
+        var s = modal.querySelector('#sd-search'); if (s) s.value = '';
         modal.style.display = 'flex';
         renderGrid();
     }
 
     function close() { if (modal) modal.style.display = 'none'; }
 
-    // 事件委托：编辑器列表头像 + 战斗页场面小人（.stage-sd）点一下就开面板
+    // 事件委托：编辑器列表头像 + 战斗页场面小人（.stage-sd）+ 编队卡片头像 点一下就开面板
     document.addEventListener('click', function (e) {
         var img = e.target.closest('#unit-list-container .unit-thumb, #unit-list-container .unit-avatar');
         if (img) {
@@ -193,6 +193,22 @@
             e.stopPropagation();
             e.preventDefault();
             open(parseInt(fig.dataset.unitIdx, 10));
+            return;
+        }
+        // ★ 2026-12-29：战斗页编队卡片上的头像也能点开内置小人库
+        var teamAv = e.target.closest('#ally-team-units .unit-avatar, #enemy-team-units .unit-avatar');
+        if (teamAv) {
+            var mini = teamAv.closest('.unit-card-mini');
+            var m = mini && /^unit-(ally|enemy)-(\d+)$/.exec(mini.id || '');
+            if (!m) return;
+            var team = m[1] === 'ally' ? (window.allyTeam || []) : (window.enemyTeam || []);
+            var member = team[parseInt(m[2], 10)];
+            if (!member || !window.unitDatabase) return;
+            var dbIdx = window.unitDatabase.findIndex(function (d) { return d && d.name === member.name; });
+            if (dbIdx < 0) return;
+            e.stopPropagation();
+            e.preventDefault();
+            open(dbIdx);
         }
     }, true);
 
